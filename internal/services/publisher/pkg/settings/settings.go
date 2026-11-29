@@ -51,6 +51,7 @@ const (
 const (
 	CHeaderFriendName = "Hls-Publisher-Friend-Name"
 	CHeaderMessageNID = "Hls-Publisher-Message-Nid"
+	CHeaderMessageUID = "Hls-Publisher-Message-Uid"
 )
 
 const (

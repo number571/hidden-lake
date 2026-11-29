@@ -33,7 +33,7 @@ func Response(
 		respBytes = []byte(x)
 	default:
 		contentType = CApplicationJSON
-		respBytes = encoding.SerializeJSON(x)
+		respBytes, _ = encoding.SerializeJSON(x)
 	}
 
 	pW.Header().Set(cContentTypeHeader, contentType)

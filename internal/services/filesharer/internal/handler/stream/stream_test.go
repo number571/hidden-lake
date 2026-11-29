@@ -258,7 +258,8 @@ func (p *tsHLSClient) FetchRequest(c context.Context, s string, r request.IReque
 	switch {
 	case strings.Contains(r.GetPath(), "/info"):
 		fileInfo := newFileInfoFromBytes("file.txt", p.fFileBytes)
-		resp = response.NewResponseBuilder().WithCode(200).WithBody(encoding.SerializeJSON(fileInfo))
+		d, _ := encoding.SerializeJSON(fileInfo)
+		resp = response.NewResponseBuilder().WithCode(200).WithBody(d)
 	case strings.Contains(r.GetPath(), "/load"):
 		switch p.fErrType {
 		case 3:
@@ -327,7 +328,8 @@ func (p *sFileInfo) GetSize() uint64 {
 }
 
 func (p *sFileInfo) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *sFileInfo) ToString() string {

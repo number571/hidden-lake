@@ -72,14 +72,13 @@ func (p *SResponse) WithBody(pBody []byte) IResponseBuilder {
 }
 
 func (p *SResponse) ToBytes() []byte {
-	return joiner.NewBytesJoiner32([][]byte{
-		encoding.SerializeJSON(p.SResponseBlock),
-		p.FBody,
-	})
+	d, _ := encoding.SerializeJSON(p.SResponseBlock)
+	return joiner.NewBytesJoiner32([][]byte{d, p.FBody})
 }
 
 func (p *SResponse) ToString() string {
-	return string(encoding.SerializeJSON(p))
+	d, _ := encoding.SerializeJSON(p)
+	return string(d)
 }
 
 func (p *SResponse) GetCode() int {

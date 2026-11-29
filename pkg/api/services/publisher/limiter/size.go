@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	hls_settings "github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
+	hls_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/pldsize"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	hlk_request "github.com/number571/hidden-lake/pkg/network/request"
@@ -15,7 +15,8 @@ var (
 	gSizeReqSize = uint64(len(
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
-			WithPath(hls_settings.CAppShortName + "/size?pub=false").
+			WithHost(hls_settings.CAppShortName).
+			WithPath("/size?pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),

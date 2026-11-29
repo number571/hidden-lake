@@ -10,7 +10,6 @@ import (
 	"github.com/number571/go-peer/pkg/network/conn"
 	"github.com/number571/go-peer/pkg/network/connkeeper"
 	"github.com/number571/go-peer/pkg/storage/cache"
-	"github.com/number571/hidden-lake/pkg/network/adapters"
 
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
@@ -69,15 +68,17 @@ func NewTCPAdapter(
 					FWriteTimeout:          pSettings.GetSendTimeout(),
 				}),
 			}),
-			p.handlerFunc(adapterSettings),
+			p.handlerFunc(),
 			pCache,
 		),
 	)
 	return p
 }
 
-func (p *sTCPAdapter) handlerFunc(adapterSettings adapters.ISettings) network.IHandlerF {
+func (p *sTCPAdapter) handlerFunc() network.IHandlerF {
 	return func(_ context.Context, _ network.INode, conn conn.IConn, msg layer1.IMessage) error {
+		adapterSettings := p.fSettings.GetAdapterSettings()
+
 		msgLen := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
 		msgGotLen := len(msg.ToBytes())
 

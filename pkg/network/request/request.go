@@ -84,14 +84,13 @@ func (p *SRequest) WithBody(pBody []byte) IRequestBuilder {
 }
 
 func (p *SRequest) ToBytes() []byte {
-	return joiner.NewBytesJoiner32([][]byte{
-		encoding.SerializeJSON(p.SRequestBlock),
-		p.FBody,
-	})
+	d, _ := encoding.SerializeJSON(p.SRequestBlock)
+	return joiner.NewBytesJoiner32([][]byte{d, p.FBody})
 }
 
 func (p *SRequest) ToString() string {
-	return string(encoding.SerializeJSON(p))
+	d, _ := encoding.SerializeJSON(p)
+	return string(d)
 }
 
 func (p *SRequest) GetHost() string {

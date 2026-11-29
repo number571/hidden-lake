@@ -73,10 +73,11 @@ func (p *sApp) Run(pCtx context.Context) error {
 
 func (p *sApp) enable(_ context.Context) state.IStateF {
 	return func() error {
+		d, _ := encoding.SerializeJSON(p.fConfig.GetApplications())
 		p.fStdfLogger.PushInfo(fmt.Sprintf(
 			"%s is started; %s",
 			hlc_settings.GetAppShortNameFMT(),
-			encoding.SerializeJSON(p.fConfig.GetApplications()),
+			d,
 		))
 		return nil
 	}

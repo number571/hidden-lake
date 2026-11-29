@@ -105,13 +105,14 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 
 		p.initServiceHTTP(pCtx)
 
+		d, _ := encoding.SerializeJSON(pkg_config.GetConfigSettings(
+			p.fCfgW.GetConfig(),
+			p.fNode.GetOriginNode().GetQBProcessor().GetScheme(),
+		))
 		p.fStdfLogger.PushInfo(fmt.Sprintf(
 			"%s is started; %s",
 			hlk_settings.GetAppShortNameFMT(),
-			encoding.SerializeJSON(pkg_config.GetConfigSettings(
-				p.fCfgW.GetConfig(),
-				p.fNode.GetOriginNode().GetQBProcessor().GetScheme(),
-			)),
+			d,
 		))
 		return nil
 	}

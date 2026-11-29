@@ -15,7 +15,8 @@ var (
 	gListReqSize = uint64(len(
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
-			WithPath(hls_settings.CAppShortName + "/list?page=&pub=false").
+			WithHost(hls_settings.CAppShortName).
+			WithPath("/list?page=&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),
@@ -26,7 +27,7 @@ var (
 			WithHead(map[string]string{
 				hls_settings.CHeaderPagesCountOnList: "0",
 			}).
-			WithBody([]byte{}).
+			WithBody([]byte("[]")).
 			Build().
 			ToBytes(),
 	))

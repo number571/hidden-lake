@@ -43,7 +43,8 @@ func BuildConfig(pFilepath string, pCfg *SConfig) (IConfig, error) {
 		return nil, errors.Join(ErrInitConfig, err)
 	}
 
-	if err := os.WriteFile(pFilepath, encoding.SerializeYAML(pCfg), 0600); err != nil {
+	d, _ := encoding.SerializeYAML(pCfg)
+	if err := os.WriteFile(pFilepath, d, 0600); err != nil {
 		return nil, errors.Join(ErrWriteConfig, err)
 	}
 

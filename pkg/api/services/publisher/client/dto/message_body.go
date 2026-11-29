@@ -53,7 +53,8 @@ func (p *SMessageBody) GetTimestamp() string {
 }
 
 func (p *SMessageBody) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *SMessageBody) ToString() string {

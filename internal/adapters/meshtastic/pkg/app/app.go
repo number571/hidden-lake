@@ -153,10 +153,11 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 		p.initLoggers()
 		p.initHandlers(pCtx)
 
+		d, _ := encoding.SerializeJSON(hla_meshtastic_config.GetConfigSettings(p.fConfig))
 		p.fStdfLogger.PushInfo(fmt.Sprintf(
 			"%s is started; %s",
 			hla_meshtastic_settings.GetAppShortNameFMT(),
-			encoding.SerializeJSON(hla_meshtastic_config.GetConfigSettings(p.fConfig)),
+			d,
 		))
 		return nil
 	}

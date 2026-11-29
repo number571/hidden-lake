@@ -97,7 +97,9 @@ func requestAPIRequestPutOK(handler http.HandlerFunc) error {
 	request := &request.SRequest{}
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPut, "/?friend=abc", bytes.NewBuffer(encoding.SerializeJSON(request)))
+
+	d, _ := encoding.SerializeJSON(request)
+	req := httptest.NewRequest(http.MethodPut, "/?friend=abc", bytes.NewBuffer(d))
 
 	handler(w, req)
 	res := w.Result()
@@ -118,7 +120,8 @@ func requestAPIRequestPostOK(handler http.HandlerFunc) error {
 	request := &request.SRequest{}
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/?friend=abc", bytes.NewBuffer(encoding.SerializeJSON(request)))
+	d, _ := encoding.SerializeJSON(request)
+	req := httptest.NewRequest(http.MethodPost, "/?friend=abc", bytes.NewBuffer(d))
 
 	handler(w, req)
 	res := w.Result()
@@ -158,7 +161,8 @@ func requestAPIRequestNotFound(handler http.HandlerFunc) error {
 	request := &request.SRequest{}
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/?friend=notfound", bytes.NewBuffer(encoding.SerializeJSON(request)))
+	d, _ := encoding.SerializeJSON(request)
+	req := httptest.NewRequest(http.MethodPost, "/?friend=notfound", bytes.NewBuffer(d))
 
 	handler(w, req)
 	res := w.Result()
@@ -179,10 +183,11 @@ func requestAPIRequestDecode(handler http.HandlerFunc) error {
 	request := &request.SRequest{}
 
 	w := httptest.NewRecorder()
+	d, _ := encoding.SerializeJSON(request)
 	req := httptest.NewRequest(http.MethodPost, "/?friend=abc", bytes.NewBuffer(bytes.Join(
 		[][]byte{
 			[]byte{1},
-			encoding.SerializeJSON(request),
+			d,
 		},
 		[]byte{},
 	)))

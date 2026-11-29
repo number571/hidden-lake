@@ -4,14 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"net"
 	"net/http"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
-	"strings"
 	"time"
 
 	"github.com/number571/go-peer/pkg/encoding"
@@ -26,6 +19,7 @@ import (
 	hla_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
 	internal_anon_logger "github.com/number571/hidden-lake/internal/utils/logger/anon"
+	"github.com/number571/hidden-lake/internal/utils/runner/script"
 )
 
 type sBinaryMessagePayload struct {
@@ -52,8 +46,8 @@ type sMeshtasticAdapter struct {
 	fSettings   ISettings
 	fNetMsgChan chan layer1.IMessage
 
-	fCache       cache.ICache
-	fServiceAddr string
+	fCache        cache.ICache
+	fScriptRunner script.IScriptRunner
 
 	fShortName string
 	fLogger    logger.ILogger
@@ -70,10 +64,20 @@ func NewMeshtasticAdapter(
 	case adapterSettings.GetWorkSizeBits() != 0:
 		panic("work_size_bits != 0")
 	}
+	scriptRunner := script.NewScriptRunner(
+		pSettings.GetDevPath(),
+		gRequirementsBody,
+		gScriptTemplate,
+	)
 	return &sMeshtasticAdapter{
 		fSettings:   pSettings,
 		fNetMsgChan: make(chan layer1.IMessage, netMessageChanSize),
 		fCache:      pCache,
+		fScriptRunner: scriptRunner.
+			WithAddr(pSettings.GetAddress()).
+			WithPath(pSettings.GetPath()).
+			WithName(hla_settings.CAppShortName).
+			WithCloser(closerFunc(scriptRunner)),
 		fLogger: logger.NewLogger(
 			logger.NewSettings(&logger.SSettings{}),
 			func(_ logger.ILogArg) string { return "" },
@@ -91,19 +95,13 @@ func (p *sMeshtasticAdapter) Run(pCtx context.Context) error {
 	ctx, cancel := context.WithCancel(pCtx)
 	defer cancel()
 
-	if err := p.createPythonVenv(ctx); err != nil {
-		return errors.Join(ErrCreatePythonVenv, err)
-	}
-	if err := p.installPythonRequirements(ctx); err != nil {
-		return errors.Join(ErrInstallRequirements, err)
-	}
-
 	go func() { _ = p.runSubscriber(ctx) }()
-	if err := p.runPythonScript(ctx); err != nil {
+
+	if err := p.fScriptRunner.Run(ctx); err != nil {
 		return errors.Join(ErrRunning, err)
 	}
 
-	return p.closePythonScript()
+	return nil
 }
 
 func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
@@ -146,7 +144,7 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 		pCtx,
 		httpClient,
 		http.MethodPost,
-		p.fServiceAddr,
+		p.fScriptRunner.GetServiceAddr(),
 		nil,
 		&sBinaryMessagePayload{
 			FChannel: p.fSettings.GetChannel(),
@@ -182,10 +180,12 @@ func (p *sMeshtasticAdapter) runSubscriber(pCtx context.Context) error {
 		case <-pCtx.Done():
 			return pCtx.Err()
 		case <-ticker.C:
-			logBuilder := anon_logger.NewLogBuilder(p.fShortName)
-			logBuilder.WithConn(p.fServiceAddr)
+			serviceAddr := p.fScriptRunner.GetServiceAddr()
 
-			if p.fServiceAddr == "" {
+			logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+			logBuilder.WithConn(serviceAddr)
+
+			if serviceAddr == "" {
 				p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
 				continue
 			}
@@ -194,7 +194,7 @@ func (p *sMeshtasticAdapter) runSubscriber(pCtx context.Context) error {
 				pCtx,
 				&http.Client{Timeout: p.fSettings.GetReadTimeout()},
 				http.MethodGet,
-				p.fServiceAddr,
+				serviceAddr,
 				nil,
 				nil,
 			)
@@ -246,97 +246,6 @@ func (p *sMeshtasticAdapter) runSubscriber(pCtx context.Context) error {
 	}
 }
 
-func (p *sMeshtasticAdapter) createPythonVenv(pCtx context.Context) error {
-	venvPath := filepath.Join(p.fSettings.GetPath(), hla_settings.CPathVenv)
-	if _, err := os.Stat(venvPath); !os.IsNotExist(err) {
-		return nil
-	}
-
-	cmd := exec.CommandContext(pCtx, "python", "-m", "venv", venvPath) // nolint:gosec
-	if err := cmd.Run(); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (p *sMeshtasticAdapter) installPythonRequirements(pCtx context.Context) error {
-	venvPath := filepath.Join(p.fSettings.GetPath(), hla_settings.CPathVenv)
-	requirementsPath := filepath.Join(p.fSettings.GetPath(), hla_settings.CPathTxt)
-
-	if _, err := os.Stat(venvPath); os.IsNotExist(err) {
-		return err
-	}
-	if _, err := os.Stat(requirementsPath); os.IsNotExist(err) {
-		if err := os.WriteFile(requirementsPath, []byte(gRequirementsBody), 0600); err != nil {
-			return err
-		}
-	}
-
-	var pipBin string
-	if runtime.GOOS == "windows" {
-		pipBin = filepath.Join(venvPath, "Scripts/pip.exe")
-	} else {
-		pipBin = filepath.Join(venvPath, "bin/pip")
-	}
-
-	cmd := exec.CommandContext(pCtx, pipBin, "install", "-r", requirementsPath) // nolint:gosec
-	if err := cmd.Run(); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (p *sMeshtasticAdapter) runPythonScript(pCtx context.Context) error {
-	venvPath := filepath.Join(p.fSettings.GetPath(), hla_settings.CPathVenv)
-	scriptPath := filepath.Join(p.fSettings.GetPath(), hla_settings.CPathPy)
-
-	serviceAddr := p.fSettings.GetAddress()
-	if serviceAddr == "" {
-		port, err := p.getFreePort()
-		if err != nil {
-			return err
-		}
-		serviceAddr = fmt.Sprintf("127.0.0.1:%d", port)
-	}
-
-	scriptBody := strings.NewReplacer(
-		"{{devPath}}", fmt.Sprintf(`"%s"`, p.fSettings.GetDevPath()),
-		"{{srvAddr}}", fmt.Sprintf(`"%s"`, serviceAddr),
-	).Replace(gScriptTemplate)
-
-	if err := os.WriteFile(scriptPath, []byte(scriptBody), 0600); err != nil {
-		return err
-	}
-
-	var pythonPath string
-	if runtime.GOOS == "windows" {
-		pythonPath = filepath.Join(venvPath, "Scripts/python.exe")
-	} else {
-		pythonPath = filepath.Join(venvPath, "bin/python")
-	}
-
-	p.fServiceAddr = fmt.Sprintf("http://%s/", serviceAddr)
-
-	cmd := exec.CommandContext(pCtx, pythonPath, scriptPath) // nolint:gosec
-	if err := cmd.Run(); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (p *sMeshtasticAdapter) closePythonScript() error {
-	httpClient := &http.Client{Timeout: p.fSettings.GetWriteTimeout()}
-	_, _, err := api.Request(
-		context.Background(),
-		httpClient,
-		http.MethodDelete,
-		p.fServiceAddr,
-		nil,
-		nil,
-	)
-	return err
-}
-
 func (p *sMeshtasticAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	select {
 	case p.fNetMsgChan <- pMsg:
@@ -346,12 +255,20 @@ func (p *sMeshtasticAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	}
 }
 
-func (p *sMeshtasticAdapter) getFreePort() (uint16, error) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
+func closerFunc(pScriptRunner script.IScriptRunner) func() error {
+	return func() error {
+		serviceAddr := pScriptRunner.GetServiceAddr()
+		if serviceAddr == "" {
+			return nil
+		}
+		_, _, err := api.Request(
+			context.Background(),
+			&http.Client{Timeout: 5 * time.Second},
+			http.MethodDelete,
+			serviceAddr,
+			nil,
+			nil,
+		)
+		return err
 	}
-	defer func() { _ = listener.Close() }()
-	addr := listener.Addr().(*net.TCPAddr)
-	return uint16(addr.Port), nil // nolint:gosec
 }

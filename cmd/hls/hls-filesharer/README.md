@@ -81,14 +81,15 @@ Got response
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (4 + 71) = 75B
-// body request size (with query params) can be = (144 - 75) = 69B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/info?name=&pub=false"}[body]
+// header request size = (8 + 71) = 79B
+// body request size (with query params) can be = (144 - 79) = 65B
+[uint32]{"method":"GET","host":"hls-filesharer","path":"/info?name=&pub=false"}[uint32][body]
 
-// header response size = (4 + 12) = 16B
-// body response size (for file name) can be = (144 - 16 - 89) = 39B
-// INFORMATION: hash = trim(sha384) => size(20B)
-[uint32]{"code":200}[body]
+// header response size = (8 + 12) = 20B
+// body response size (for file name) can be = (144 - 20 - 89) = 35B
+// INFORMATION: hash = trim(sha384) -> size(20B)
+// INFORMATION: file_name_size<=35B
+[uint32]{"code":200}[uint32][body]
 [body]={"name":"","size":18446744073709551616,"hash":"0000000000000000000000000000000000000000"}
 ```
 
@@ -101,18 +102,18 @@ Got response
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (4 + 71) = 75B
-// body request size (with query params) can be = (144 - 75) = 69B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/list?page=&pub=false"}[body]
+// header request size = (8 + 71) = 79B
+// body request size (with query params) can be = (144 - 79) = 65B
+[uint32]{"method":"GET","host":"hls-filesharer","path":"/list?page=&pub=false"}[uint32][body]
 
-// header response size = (4 + 31) = 35B
-// body response size (with list of JSON strings) can be = (144 - 35 - 2) = 107B
+// header response size = (8 + 31) = 39B
+// body response size (with list of JSON strings) can be = (144 - 39 - 2) = 103B
 //  where '2'=brackets='[]' in the JSON format
 // RECOMMENDATION: 
-//  pages_count<=999 (5*999=4995 files for one private/public storage), page_offset=5, file_name_size<=18B:
-//      ( [5] * ([18] + 2 + 1) = 105 < [107] ) 
+//  pages_count<=999 (5*999=4995 files for one private/public storage), page_offset=5, file_name_size<=16B:
+//      ( [5] * ([16] + 2 + 1) - 1 = 94 < [103] ) 
 //  where '2'=escapes='""', '1'=comma=',' in the JSON format
-[uint32]{"code":200,"head":{"P-C":"0"}}[body]
+[uint32]{"code":200,"head":{"P-C":"0"}}[uint32][body]
 [body]=<list[string]>
 ```
 
@@ -127,14 +128,14 @@ Got response
 - `502` - get aliasName HLK, get limit size on load from HLK
 
 ```json
-// header request size = (4 + 78) = 82B
-// body request size (with query params) can be = (144 - 82) = 62B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/load?name=&chunk=&pub=false"}[body]
+// header request size = (8 + 78) = 86B
+// body request size (with query params) can be = (144 - 86) = 58B
+[uint32]{"method":"GET","host":"hls-filesharer","path":"/load?name=&chunk=&pub=false"}[uint32][body]
 
-// header response size = (4 + 46) = 50B
-// body response size can be = (144 - 50) = 94B
-// INFORMATION: hash = trim(sha384) => size(8B)
-[uint32]{"code":200,"head":{"F-H":"0000000000000000"}}[body]
+// header response size = (8 + 46) = 54B
+// body response size can be = (144 - 54) = 90B
+// INFORMATION: hash = trim(sha384) -> size(8B)
+[uint32]{"code":200,"head":{"F-H":"0000000000000000"}}[uint32][body]
 [body]=<bytes>
 ```
 

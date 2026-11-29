@@ -80,7 +80,8 @@ func (p *sFileInfo) GetSize() uint64 {
 }
 
 func (p *sFileInfo) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *sFileInfo) ToString() string {

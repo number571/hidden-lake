@@ -55,7 +55,8 @@ func (p *SMessage) GetBody() IMessageBody {
 }
 
 func (p *SMessage) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *SMessage) ToString() string {

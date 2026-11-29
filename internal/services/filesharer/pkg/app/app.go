@@ -100,10 +100,11 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 		p.initExternalServiceHTTP(pCtx, hlkClient)
 		p.initInternalServiceHTTP(pCtx, hlkClient)
 
+		d, _ := encoding.SerializeJSON(pkg_config.GetConfigSettings(p.fConfig))
 		p.fStdfLogger.PushInfo(fmt.Sprintf(
 			"%s is started; %s",
 			hls_filesharer_settings.GetAppShortNameFMT(),
-			encoding.SerializeJSON(pkg_config.GetConfigSettings(p.fConfig)),
+			d,
 		))
 		return nil
 	}

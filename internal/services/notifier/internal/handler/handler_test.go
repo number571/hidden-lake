@@ -56,6 +56,9 @@ func TestHandler(t *testing.T) {
 	if err := client.GetIndex(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := client.GetNotifyLimit(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if err := client.SendNotification(context.Background(), "abc", []byte("hello, world!")); err != nil {
 		t.Fatal(err)
 	}

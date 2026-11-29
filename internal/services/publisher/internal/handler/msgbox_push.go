@@ -57,7 +57,6 @@ func HandleMsgboxPushAPI(
 			_ = api.Response(pW, http.StatusConflict, "failed: decode request")
 			return
 		}
-
 		if len(msgBody) == 0 {
 			pLogger.PushWarn(logBuilder.WithMessage("has_not_graphic_chars"))
 			_ = api.Response(pW, http.StatusBadRequest, "failed: has not graphic characters")
@@ -93,6 +92,9 @@ func HandleMsgboxPushAPI(
 		}
 
 		msgUID := queryParams.Get("uid")
+		if msgUID == "" {
+			msgUID = dto.NewMessageUID()
+		}
 		if !dto.MessageUIDIsValid(msgUID) {
 			pLogger.PushWarn(logBuilder.WithMessage("msg_uid"))
 			_ = api.Response(pW, http.StatusBadRequest, "failed: message uid")
@@ -123,6 +125,7 @@ func HandleMsgboxPushAPI(
 			}
 		}
 
+		pW.Header().Set(hls_settings.CHeaderMessageUID, msgUID)                   //nolint:perfsprint
 		pW.Header().Set(hls_settings.CHeaderMessageNID, fmt.Sprintf("%d", index)) //nolint:perfsprint
 
 		if remoteType == dto.CRemoteDisabled {

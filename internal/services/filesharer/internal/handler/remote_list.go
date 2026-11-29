@@ -88,6 +88,8 @@ func HandleRemoteListAPI(
 		pW.Header().Set(hls_settings.CHeaderPagesCount, pagesCountValue)
 
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-		_ = api.Response(pW, http.StatusOK, encoding.SerializeJSON(list), api.WithCustomContentType(api.CApplicationJSON))
+
+		d, _ := encoding.SerializeJSON(list)
+		_ = api.Response(pW, http.StatusOK, d, api.WithCustomContentType(api.CApplicationJSON))
 	}
 }

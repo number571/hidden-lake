@@ -182,7 +182,7 @@ func HandleMsgboxLoadAPI( //nolint:maintidx
 
 		gotMsgStateStr := rsp.GetHead()[settings.CHeaderMessageStateOnLoad]
 		gotMsgStateP, err := strconv.ParseUint(gotMsgStateStr, 10, 64)
-		if err != nil || !dto.Uint64InStateRange(gotMsgStateP) {
+		if err != nil || !dto.MessageStateIsValid(gotMsgStateP) {
 			pLogger.PushWarn(logBuilder.WithMessage("invalid_state"))
 			_ = api.Response(pW, http.StatusTeapot, "failed: got invalid state")
 			return

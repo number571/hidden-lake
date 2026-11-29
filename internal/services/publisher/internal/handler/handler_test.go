@@ -61,6 +61,9 @@ func TestHandler(t *testing.T) {
 	if err := client.GetIndex(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := client.GetBoxSize(context.Background(), "abc"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := client.GetPushLimit(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +80,7 @@ func TestHandler(t *testing.T) {
 	}
 
 	msg := dto.NewMessage(
-		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageNullUID()),
+		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageUID()),
 		dto.NewMessageBody([]byte("hello, world!"), time.Now()),
 	)
 	go func() {

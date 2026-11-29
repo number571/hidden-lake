@@ -15,7 +15,8 @@ var (
 	gNotifyReqSize = uint64(len(
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodPost).
-			WithPath(hls_settings.CAppShortName + "/notify").
+			WithHost(hls_settings.CAppShortName).
+			WithPath("/notify").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),

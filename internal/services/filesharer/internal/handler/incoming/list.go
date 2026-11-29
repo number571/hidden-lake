@@ -73,6 +73,8 @@ func HandleIncomingListHTTP(
 		pW.Header().Set(hls_settings.CHeaderPagesCountOnList, strconv.FormatUint(pagesCount, 10))
 
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-		_ = api.Response(pW, http.StatusOK, encoding.SerializeJSON(list), api.WithoutContentType())
+
+		d, _ := encoding.SerializeJSON(list)
+		_ = api.Response(pW, http.StatusOK, d, api.WithoutContentType())
 	}
 }

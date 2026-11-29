@@ -51,7 +51,7 @@ func LoadMessageHead(pData interface{}) (IMessageHead, error) {
 }
 
 func ValidateMessageHead(pHead IMessageHead) error {
-	if !MessageStateIsValid(pHead.GetState()) {
+	if !MessageStateIsValid(uint64(pHead.GetState())) {
 		return ErrUnknownState
 	}
 	if !MessageUIDIsValid(pHead.GetUID()) {
@@ -69,7 +69,8 @@ func (p *SMessageHead) GetUID() string {
 }
 
 func (p *SMessageHead) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *SMessageHead) ToString() string {

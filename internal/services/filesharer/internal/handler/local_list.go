@@ -56,6 +56,8 @@ func HandleLocalListAPI(
 		pW.Header().Set(hls_settings.CHeaderPagesCount, strconv.FormatUint(pagesCount, 10))
 
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-		_ = api.Response(pW, http.StatusOK, encoding.SerializeJSON(list), api.WithCustomContentType(api.CApplicationJSON))
+
+		d, _ := encoding.SerializeJSON(list)
+		_ = api.Response(pW, http.StatusOK, d, api.WithCustomContentType(api.CApplicationJSON))
 	}
 }

@@ -15,7 +15,8 @@ var (
 	gInfoReqSize = uint64(len(
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
-			WithPath(hls_settings.CAppShortName + "/info?name=&pub=false").
+			WithHost(hls_settings.CAppShortName).
+			WithPath("/info?name=&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),
@@ -23,7 +24,7 @@ var (
 	gInfoRspSize = uint64(len(
 		hlk_response.NewResponseBuilder().
 			WithCode(200).
-			WithBody([]byte(`{"name":"","size":0,"hash":"0000000000000000000000000000000000000000"}`)).
+			WithBody([]byte(`{"name":"","size":18446744073709551616,"hash":"0000000000000000000000000000000000000000"}`)).
 			Build().
 			ToBytes(),
 	))

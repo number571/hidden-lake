@@ -79,51 +79,51 @@ $ ARG='"hello, world!"' make request-test-push-remote
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (4 + 82) = 86B
-// body request size can be = (144 - 86) = 58B
+// header request size = (8 + 82) = 90B
+// body request size can be = (144 - 90) = 54B
 // INFORMATION: uid = random chars from [go-peer/pkg/crypto/random/random.go]
-[uint32]{"method":"POST","host":"hls-publisher","path":"/push?uid=0000000000000000000000"}[body]
+[uint32]{"method":"POST","host":"hls-publisher","path":"/push?uid=0000000000000000000000"}[uint32][body]
 [body]=<bytes>
 
-// header response size = (4 + 12) = 16B
-// body response size can be = (144 - 16) = 128B
-[uint32]{"code":200}[body]
-[body]=<uint64>
+// header response size = (8 + 12) = 20B
+// body response size can be = (144 - 20 - 20) = 104B
+[uint32]{"code":200}[uint32][body]
+[body]=<numeric-uint64>
 ```
 
 ### 2. /load
-
+{"method":"GET","host":"hls-publisher","path":"/load?uid=0000000000000000000000\u0026pub=false"}
 ```json
-// header request size = (4 + 91) = 95B
-// body request size can be = (144 - 95) = 49B
-[uint32]{"method":"GET","host":"hls-publisher","path":"/load?uid=0000000000000000000000&pub=false"}[body]
+// header request size = (8 + 91) = 99B
+// body request size can be = (144 - 99) = 45B
+[uint32]{"method":"GET","host":"hls-publisher","path":"/load?uid=0000000000000000000000&pub=false"}[uint32][body]
 // | OR
-// header request size = (4 + 89) = 93B
-// body request size can be = (144 - 93) = 51B
-[uint32]{"method":"GET","host":"hls-publisher","path":"/load?nid=18446744073709551616&pub=false"}[body]
+// header request size = (8 + 89) = 97B
+// body request size can be = (144 - 97) = 47B
+[uint32]{"method":"GET","host":"hls-publisher","path":"/load?nid=18446744073709551616&pub=false"}[uint32][body]
 
-// header response size = (4 + 60) = 64B
-// body response size can be = (144 - 64) = 80B
-[uint32]{"code":200,"head":{"M-S":"1","M-I":"18446744073709551616"}}[body]
+// header response size = (8 + 60) = 68B
+// body response size can be = (144 - 68) = 76B
+[uint32]{"code":200,"head":{"M-S":"1","M-I":"18446744073709551616"}}[uint32][body]
 [body]=<bytes>
 // | OR
-// header response size = (4 + 62) = 66B
-// body response size can be = (144 - 66) = 78B
-[uint32]{"code":200,"head":{"M-S":"1","M-I":"0000000000000000000000"}}[body]
+// header response size = (8 + 62) = 70B
+// body response size can be = (144 - 70) = 74B
+[uint32]{"code":200,"head":{"M-S":"1","M-I":"0000000000000000000000"}}[uint32][body]
 [body]=<bytes>
 ```
 
 ### 3. /size
 
 ```json
-// header request size = (4 + 64) = 68B
-// body request size can be = (144 - 68) = 76B
-[uint32]{"method":"GET","host":"hls-publisher","path":"/size&pub=false"}[body]
+// header request size = (8 + 64) = 72B
+// body request size can be = (144 - 72) = 72B
+[uint32]{"method":"GET","host":"hls-publisher","path":"/size&pub=false"}[uint32][body]
 
-// header response size = (4 + 12) = 16B
-// body response size can be = (144 - 16) = 128B
-[uint32]{"code":200}[body]
-[body]=<uint64>
+// header response size = (8 + 12) = 20B
+// body response size can be = (144 - 20 - 20) = 104B
+[uint32]{"code":200}[uint32][body]
+[body]=<numeric-uint64>
 ```
 
 ## HLS API

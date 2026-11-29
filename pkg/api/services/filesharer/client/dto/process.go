@@ -67,7 +67,8 @@ func NewDownloadProcessKey(friend, filename string, isPublic bool) IDownloadProc
 }
 
 func (p *sDownloadProcess) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p *sDownloadProcess) ToString() string {
@@ -75,7 +76,8 @@ func (p *sDownloadProcess) ToString() string {
 }
 
 func (p sDownloadProcessValue) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p sDownloadProcessValue) ToString() string {
@@ -95,7 +97,8 @@ func (p sDownloadProcessValue) GetFileSize() uint64 {
 }
 
 func (p sDownloadProcessKey) ToBytes() []byte {
-	return encoding.SerializeJSON(p)
+	d, _ := encoding.SerializeJSON(p)
+	return d
 }
 
 func (p sDownloadProcessKey) ToString() string {

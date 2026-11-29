@@ -24,7 +24,7 @@ func TestMessageBroker(t *testing.T) {
 
 	friendName := "Alice"
 	msg := dto.NewMessage(
-		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageNullUID()),
+		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageUID()),
 		dto.NewMessageBody([]byte("hello, world"), time.Now()),
 	)
 	msgBroker.Produce(NewMessageContainer(friendName, 0, msg))
@@ -52,7 +52,7 @@ func TestMessageBroker(t *testing.T) {
 
 	// check auto close channel after overflow
 	newMsg := dto.NewMessage(
-		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageNullUID()),
+		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageUID()),
 		dto.NewMessageBody([]byte("new_message"), time.Now()),
 	)
 	for range chanSize + 1 {

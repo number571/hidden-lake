@@ -2,7 +2,7 @@ module github.com/number571/hidden-lake
 
 go 1.25.0
 
-require github.com/number571/go-peer v1.7.18
+require github.com/number571/go-peer v1.7.14-0.20261129212948-5a84892870dd
 
 require (
 	github.com/cloudflare/circl v1.6.3 // indirect

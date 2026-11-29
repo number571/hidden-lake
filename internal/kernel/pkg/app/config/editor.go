@@ -48,7 +48,9 @@ func (p *sEditor) UpdateFriends(pFriends map[string]layer2.IParticipantKey) erro
 	cfg := icfg.(*SConfig)
 	cfg.fFriends = pFriends
 	cfg.FFriends = participantKeysToStrings(pFriends)
-	if err := os.WriteFile(filepath, encoding.SerializeYAML(cfg), 0600); err != nil {
+
+	d, _ := encoding.SerializeYAML(cfg)
+	if err := os.WriteFile(filepath, d, 0600); err != nil {
 		return errors.Join(ErrWriteConfig, err)
 	}
 

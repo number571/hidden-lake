@@ -123,6 +123,10 @@ func (p *sClient) PushMessageToBox(pCtx context.Context, pFriend string, pUID st
 	if err != nil {
 		return 0, time.Time{}, errors.Join(ErrDecodeResponse, err)
 	}
+	msgUID := headers.Get(hls_settings.CHeaderMessageUID)
+	if msgUID != pUID {
+		return 0, time.Time{}, errors.Join(ErrDecodeResponse, err)
+	}
 	msgNID := headers.Get(hls_settings.CHeaderMessageNID)
 	index, err := strconv.ParseUint(msgNID, 10, 64)
 	if err != nil {

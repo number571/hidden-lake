@@ -69,7 +69,7 @@ func RequestWithWriter(
 		reqBytes = []byte(x)
 	default:
 		contentType = CApplicationJSON
-		reqBytes = encoding.SerializeJSON(x)
+		reqBytes, _ = encoding.SerializeJSON(x)
 	}
 
 	req, err := http.NewRequestWithContext(
@@ -120,7 +120,7 @@ func Request(
 		reqBytes = []byte(x)
 	default:
 		contentType = CApplicationJSON
-		reqBytes = encoding.SerializeJSON(x)
+		reqBytes, _ = encoding.SerializeJSON(x)
 	}
 
 	req, err := http.NewRequestWithContext(

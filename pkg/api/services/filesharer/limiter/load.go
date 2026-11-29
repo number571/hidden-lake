@@ -16,7 +16,8 @@ var (
 	gLoadReqSize = uint64(len(
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
-			WithPath(hls_settings.CAppShortName + "?name=&chunk=&pub=false").
+			WithHost(hls_settings.CAppShortName).
+			WithPath("/load?name=&chunk=&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),

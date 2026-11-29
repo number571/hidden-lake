@@ -61,7 +61,8 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 	cfg.FConnections = network.FConnections.GetByScheme(hla_https_settings.CAppAdapterName)
 
-	if err := os.WriteFile(cfg.fFilepath, encoding.SerializeYAML(cfg), 0600); err != nil {
+	d, _ := encoding.SerializeYAML(cfg)
+	if err := os.WriteFile(cfg.fFilepath, d, 0600); err != nil {
 		return nil, errors.Join(ErrRebuildConfig, ErrWriteConfig, err)
 	}
 

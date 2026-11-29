@@ -168,6 +168,16 @@ func TestHTTPSAdapter(t *testing.T) { // nolint: gocyclo, maintidx
 
 	time.Sleep(time.Second)
 
+	netMsgX := layer1.NewMessage(
+		layer1.NewConstructSettings(&layer1.SConstructSettings{
+			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+		}),
+		[]byte("1"),
+	)
+	if err := adapter2.Produce(ctx, netMsgX); err == nil {
+		t.Fatal("success produce message with invalid size")
+	}
+
 	if err := adapter2.Produce(ctx, netMsg); err != nil {
 		t.Fatal(err)
 	}

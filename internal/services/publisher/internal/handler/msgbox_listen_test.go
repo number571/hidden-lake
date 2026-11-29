@@ -34,7 +34,7 @@ func TestHandleMsgboxListenAPI(t *testing.T) {
 	)
 
 	msg := dto.NewMessage(
-		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageNullUID()),
+		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageUID()),
 		dto.NewMessageBody([]byte("hello, world!"), time.Now()),
 	)
 	msgBroker := broker.NewDataBroker(256, 256)

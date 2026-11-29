@@ -72,7 +72,7 @@ func testRemoveFiles(pPath string) {
 func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	t.Parallel()
 
-	path := "./testdata"
+	path := "./testdata/2"
 
 	testRemoveFiles(path)
 	defer testRemoveFiles(path)
@@ -159,25 +159,6 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	}
 
 	_meshtasticAdapter := meshtasticAdapter.(*sMeshtasticAdapter)
-	if _, err := _meshtasticAdapter.getFreePort(); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := _meshtasticAdapter.createPythonVenv(ctx1); err == nil {
-		t.Fatal("success create python venv with closed context")
-	}
-	if err := _meshtasticAdapter.installPythonRequirements(ctx1); err == nil {
-		t.Fatal("success install python requirements with closed context")
-	}
-	if err := _meshtasticAdapter.runPythonScript(ctx1); err == nil {
-		t.Fatal("success run python script with closed context")
-	}
-	if err := _meshtasticAdapter.closePythonScript(); err == nil {
-		t.Fatal("success close python script with undefined service")
-	}
-	if err := _meshtasticAdapter.closePythonScript(); err == nil {
-		t.Fatal("success close not exist python script")
-	}
 
 	for range netMessageChanSize {
 		if ok := _meshtasticAdapter.pushMessageToChan(msg); !ok {
@@ -192,41 +173,18 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	settings1 := NewSettings(&SSettings{
-		FAdapterSettings: adapterSettings,
-		FServeSettings: &SServeSettings{
-			FPath:         path,
-			FDevPath:      "/dev/ttyUSB0",
-			FChannel:      1,
-			FWatchPeriod:  300 * time.Millisecond,
-			FReadTimeout:  2,
-			FWriteTimeout: 3,
-			FMaxDelayTime: 100 * time.Millisecond,
-		},
-	})
-
-	meshtasticAdapter1 := NewMeshtasticAdapter(
-		settings1,
-		cache.NewLRUCache(16),
-	)
-
-	_meshtasticAdapter1 := meshtasticAdapter1.(*sMeshtasticAdapter)
-	if err := _meshtasticAdapter1.runPythonScript(ctx1); err == nil {
-		t.Fatal("success run python script with canceled context")
-	}
 	if err := _meshtasticAdapter.runSubscriber(ctx1); err == nil {
 		t.Fatal("success run subscriber with canceled context")
 	}
 
-	canceled := make(chan struct{})
-
+	canceled2 := make(chan struct{})
 	ctx2, cancel2 := context.WithCancel(ctx)
 	go func() {
 		_ = _meshtasticAdapter.runSubscriber(ctx2)
-		canceled <- struct{}{}
+		canceled2 <- struct{}{}
 	}()
 
 	time.Sleep(time.Second)
 	cancel2()
-	<-canceled
+	<-canceled2
 }

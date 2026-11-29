@@ -43,7 +43,9 @@ func (p *sEditor) UpdateConnections(pConns []string) error {
 
 	cfg := icfg.(*SConfig)
 	cfg.FConnections = slices.DeleteDuplicates(pConns)
-	if err := os.WriteFile(filepath, encoding.SerializeYAML(cfg), 0600); err != nil {
+
+	d, _ := encoding.SerializeYAML(cfg)
+	if err := os.WriteFile(filepath, d, 0600); err != nil {
 		return errors.Join(ErrWriteConfig, err)
 	}
 
