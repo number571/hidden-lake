@@ -4,7 +4,6 @@ import (
 	"crypto/sha512"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -60,7 +59,6 @@ func LoadFileInfo(pData interface{}) (IFileInfo, error) {
 	}
 
 	if ok := isValidHexHash(info.FHash); !ok {
-		fmt.Println(info.FHash)
 		return nil, ErrInvalidHash
 	}
 

@@ -2,7 +2,6 @@ package meshtastic
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -126,7 +125,6 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 		t.Fatal("got invalid write_timeout")
 	}
 	if settings.GetMaxDelayTime() != 100*time.Millisecond {
-		fmt.Println(settings.GetMaxDelayTime())
 		t.Fatal("got invalid max_delay_time")
 	}
 
