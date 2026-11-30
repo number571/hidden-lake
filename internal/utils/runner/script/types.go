@@ -9,5 +9,4 @@ type IScriptRunner interface {
 	WithPath(string) IScriptRunner
 	WithName(string) IScriptRunner
 	WithAddr(string) IScriptRunner
-	WithCloser(func() error) IScriptRunner
 }

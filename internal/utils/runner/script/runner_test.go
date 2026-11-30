@@ -2,7 +2,6 @@ package script
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -22,8 +21,6 @@ func TestRunner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_runner.WithCloser(func() error { return errors.New("some error") }) //nolint:err113
-
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -35,12 +32,6 @@ func TestRunner(t *testing.T) {
 	}
 	if err := _runner.runPythonScript(ctx); err == nil {
 		t.Fatal("success run python script with closed context")
-	}
-	if err := _runner.closePythonScript(); err == nil {
-		t.Fatal("success close python script with undefined service")
-	}
-	if err := _runner.closePythonScript(); err == nil {
-		t.Fatal("success close not exist python script")
 	}
 }
 

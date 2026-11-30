@@ -28,7 +28,6 @@ type sScriptRunner struct {
 	fRequirementsBody string
 	fScriptTemplate   string
 	fServiceAddr      sServiceAddr
-	fCloserFunc       func() error
 }
 
 type sServiceAddr struct {
@@ -71,7 +70,7 @@ func (p *sScriptRunner) Run(pCtx context.Context) error {
 		return errors.Join(ErrRunning, err)
 	}
 
-	return p.closePythonScript()
+	return nil
 }
 
 func (p *sScriptRunner) GetServiceAddr() string {
@@ -90,11 +89,6 @@ func (p *sScriptRunner) WithName(pName string) IScriptRunner {
 
 func (p *sScriptRunner) WithAddr(pAddr string) IScriptRunner {
 	p.fServiceAddr.fInput = pAddr
-	return p
-}
-
-func (p *sScriptRunner) WithCloser(pCloser func() error) IScriptRunner {
-	p.fCloserFunc = pCloser
 	return p
 }
 
@@ -168,6 +162,7 @@ func (p *sScriptRunner) runPythonScript(pCtx context.Context) error {
 	}
 
 	p.fServiceAddr.fOuput.Store(fmt.Sprintf("http://%s/", serviceAddr))
+	defer func() { p.fServiceAddr.fOuput.Store("") }()
 
 	cmd := exec.CommandContext(pCtx, pythonPath, scriptPath) // nolint:gosec
 	if err := cmd.Run(); err != nil {
@@ -175,14 +170,6 @@ func (p *sScriptRunner) runPythonScript(pCtx context.Context) error {
 	}
 
 	return nil
-}
-
-func (p *sScriptRunner) closePythonScript() error {
-	defer func() { p.fServiceAddr.fOuput.Store("") }()
-	if p.fCloserFunc == nil {
-		return nil
-	}
-	return p.fCloserFunc()
 }
 
 func (p *sScriptRunner) getFreePort() (uint16, error) {

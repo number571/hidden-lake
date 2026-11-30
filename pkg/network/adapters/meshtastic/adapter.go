@@ -64,20 +64,18 @@ func NewMeshtasticAdapter(
 	case adapterSettings.GetWorkSizeBits() != 0:
 		panic("work_size_bits != 0")
 	}
-	scriptRunner := script.NewScriptRunner(
-		pSettings.GetDevPath(),
-		gRequirementsBody,
-		gScriptTemplate,
-	)
 	return &sMeshtasticAdapter{
 		fSettings:   pSettings,
 		fNetMsgChan: make(chan layer1.IMessage, netMessageChanSize),
 		fCache:      pCache,
-		fScriptRunner: scriptRunner.
+		fScriptRunner: script.NewScriptRunner(
+			pSettings.GetDevPath(),
+			gRequirementsBody,
+			gScriptTemplate,
+		).
 			WithAddr(pSettings.GetAddress()).
 			WithPath(pSettings.GetPath()).
-			WithName(hla_settings.CAppShortName).
-			WithCloser(closerFunc(scriptRunner)),
+			WithName(hla_settings.CAppShortName),
 		fLogger: logger.NewLogger(
 			logger.NewSettings(&logger.SSettings{}),
 			func(_ logger.ILogArg) string { return "" },
@@ -92,6 +90,8 @@ func (p *sMeshtasticAdapter) WithLogger(pName string, pLogger logger.ILogger) IM
 }
 
 func (p *sMeshtasticAdapter) Run(pCtx context.Context) error {
+	defer func() { _ = p.closeService(context.Background()) }()
+
 	ctx, cancel := context.WithCancel(pCtx)
 	defer cancel()
 
@@ -255,20 +255,18 @@ func (p *sMeshtasticAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	}
 }
 
-func closerFunc(pScriptRunner script.IScriptRunner) func() error {
-	return func() error {
-		serviceAddr := pScriptRunner.GetServiceAddr()
-		if serviceAddr == "" {
-			return nil
-		}
-		_, _, err := api.Request(
-			context.Background(),
-			&http.Client{Timeout: 5 * time.Second},
-			http.MethodDelete,
-			serviceAddr,
-			nil,
-			nil,
-		)
-		return err
+func (p *sMeshtasticAdapter) closeService(ctx context.Context) error {
+	serviceAddr := p.fScriptRunner.GetServiceAddr()
+	if serviceAddr == "" {
+		return nil
 	}
+	_, _, err := api.Request(
+		ctx,
+		&http.Client{Timeout: 5 * time.Second},
+		http.MethodDelete,
+		serviceAddr,
+		nil,
+		nil,
+	)
+	return err
 }
