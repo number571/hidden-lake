@@ -2,9 +2,8 @@ package meshtastic
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/number571/go-peer/pkg/encoding"
@@ -16,26 +15,11 @@ import (
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/random"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
-	hla_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
-	"github.com/number571/hidden-lake/internal/utils/api"
 	internal_anon_logger "github.com/number571/hidden-lake/internal/utils/logger/anon"
-	"github.com/number571/hidden-lake/internal/utils/runner/script"
 )
-
-type sBinaryMessagePayload struct {
-	FChannel uint8  `json:"channel"`
-	FMessage []byte `json:"message"`
-}
 
 const (
 	netMessageChanSize = 32
-)
-
-var (
-	//go:embed service/script.py
-	gScriptTemplate string
-	//go:embed service/requirements.txt
-	gRequirementsBody string
 )
 
 var (
@@ -46,8 +30,9 @@ type sMeshtasticAdapter struct {
 	fSettings   ISettings
 	fNetMsgChan chan layer1.IMessage
 
-	fCache        cache.ICache
-	fScriptRunner script.IScriptRunner
+	fCache       cache.ICache
+	fSerialRadio *serialRadio
+	fChannel     uint8
 
 	fShortName string
 	fLogger    logger.ILogger
@@ -64,22 +49,23 @@ func NewMeshtasticAdapter(
 	case adapterSettings.GetWorkSizeBits() != 0:
 		panic("work_size_bits != 0")
 	}
+	logger := logger.NewLogger(
+		logger.NewSettings(&logger.SSettings{}),
+		func(_ logger.ILogArg) string { return "" },
+	)
+	splited := strings.Split(pSettings.GetAddress(), "@")
+	devPath := splited[0]
+	channel := 0
+	if len(splited) > 1 {
+		channel, _ = strconv.Atoi(splited[1])
+	}
 	return &sMeshtasticAdapter{
-		fSettings:   pSettings,
-		fNetMsgChan: make(chan layer1.IMessage, netMessageChanSize),
-		fCache:      pCache,
-		fScriptRunner: script.NewScriptRunner(
-			pSettings.GetDevPath(),
-			gRequirementsBody,
-			gScriptTemplate,
-		).
-			WithAddr(pSettings.GetAddress()).
-			WithPath(pSettings.GetPath()).
-			WithName(hla_settings.CAppShortName),
-		fLogger: logger.NewLogger(
-			logger.NewSettings(&logger.SSettings{}),
-			func(_ logger.ILogArg) string { return "" },
-		),
+		fSettings:    pSettings,
+		fNetMsgChan:  make(chan layer1.IMessage, netMessageChanSize),
+		fSerialRadio: &serialRadio{devPath: devPath},
+		fCache:       pCache,
+		fChannel:     uint8(channel), //nolint:gosec
+		fLogger:      logger,
 	}
 }
 
@@ -90,18 +76,14 @@ func (p *sMeshtasticAdapter) WithLogger(pName string, pLogger logger.ILogger) IM
 }
 
 func (p *sMeshtasticAdapter) Run(pCtx context.Context) error {
-	defer func() { _ = p.closeService(context.Background()) }()
-
 	ctx, cancel := context.WithCancel(pCtx)
 	defer cancel()
 
-	go func() { _ = p.runSubscriber(ctx) }()
-
-	if err := p.fScriptRunner.Run(ctx); err != nil {
-		return errors.Join(ErrRunning, err)
+	if err := p.runSerialListener(ctx); err != nil {
+		return err
 	}
 
-	return nil
+	return ctx.Err()
 }
 
 func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
@@ -139,21 +121,9 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 	case <-timer.C:
 	}
 
-	httpClient := &http.Client{Timeout: p.fSettings.GetWriteTimeout()}
-	_, _, err := api.Request(
-		pCtx,
-		httpClient,
-		http.MethodPost,
-		p.fScriptRunner.GetServiceAddr(),
-		nil,
-		&sBinaryMessagePayload{
-			FChannel: p.fSettings.GetChannel(),
-			FMessage: pNetMsg.GetBody(),
-		},
-	)
-	if err != nil {
+	if err := p.fSerialRadio.send(p.fChannel, pNetMsg.GetBody()); err != nil {
 		p.fLogger.PushWarn(logBuilder)
-		return err
+		return ErrBroadcastMessage
 	}
 
 	p.fLogger.PushInfo(logBuilder)
@@ -169,80 +139,51 @@ func (p *sMeshtasticAdapter) Consume(pCtx context.Context) (layer1.IMessage, err
 	}
 }
 
-func (p *sMeshtasticAdapter) runSubscriber(pCtx context.Context) error {
+func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
+	defer func() { _ = p.fSerialRadio.close() }()
 	msgSize := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 
-	ticker := time.NewTicker(p.fSettings.GetWatchPeriod())
-	defer ticker.Stop()
-
 	for {
-		select {
-		case <-pCtx.Done():
-			return pCtx.Err()
-		case <-ticker.C:
-			serviceAddr := p.fScriptRunner.GetServiceAddr()
-
-			logBuilder := anon_logger.NewLogBuilder(p.fShortName)
-			logBuilder.WithConn(serviceAddr)
-
-			if serviceAddr == "" {
-				p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
-				continue
-			}
-
-			_, rsp, err := api.Request(
-				pCtx,
-				&http.Client{Timeout: p.fSettings.GetReadTimeout()},
-				http.MethodGet,
-				serviceAddr,
-				nil,
-				nil,
-			)
-			if err != nil {
-				p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
-				continue
-			}
-
-			var msgs []*sBinaryMessagePayload
-			if err := json.Unmarshal(rsp, &msgs); err != nil {
-				p.fLogger.PushWarn(logBuilder.WithType(anon_logger.CLogWarnMessageNull))
-				continue
-			}
-
-			for _, v := range msgs {
-				switch {
-				case v.FChannel != p.fSettings.GetChannel():
-					continue
-				case uint64(len(v.FMessage)) != msgSize:
-					continue
-				}
-
-				msg := layer1.NewMessage(
-					layer1.NewConstructSettings(&layer1.SConstructSettings{
-						FSettings: p.fSettings.GetAdapterSettings(),
-					}),
-					v.FMessage,
-				)
-
-				logBuilder.
-					WithHash(msg.GetHash()).
-					WithProof(msg.GetProof()).
-					WithSize(len(msg.ToBytes()))
-
-				hash := encoding.HexEncode(msg.GetHash())
-				if ok := p.fCache.Set(hash, []byte{}); !ok {
-					p.fLogger.PushInfo(logBuilder.WithType(anon_logger.CLogInfoExist))
-					continue
-				}
-
-				if ok := p.pushMessageToChan(msg); !ok {
-					p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
-					continue
-				}
-
-				p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
-			}
+		if err := pCtx.Err(); err != nil {
+			return err
 		}
+
+		pldBytes, err := p.fSerialRadio.read(pCtx, p.fChannel)
+		if err != nil {
+			_ = p.fSerialRadio.reopen(pCtx)
+			continue
+		}
+		if uint64(len(pldBytes)) != msgSize {
+			continue
+		}
+
+		msg := layer1.NewMessage(
+			layer1.NewConstructSettings(&layer1.SConstructSettings{
+				FSettings: p.fSettings.GetAdapterSettings(),
+			}),
+			pldBytes,
+		)
+
+		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+		logBuilder.WithConn(p.fSerialRadio.devPath)
+
+		logBuilder.
+			WithHash(msg.GetHash()).
+			WithProof(msg.GetProof()).
+			WithSize(len(msg.ToBytes()))
+
+		hash := encoding.HexEncode(msg.GetHash())
+		if ok := p.fCache.Set(hash, []byte{}); !ok {
+			p.fLogger.PushInfo(logBuilder.WithType(anon_logger.CLogInfoExist))
+			continue
+		}
+
+		if ok := p.pushMessageToChan(msg); !ok {
+			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
+			continue
+		}
+
+		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
 	}
 }
 
@@ -253,20 +194,4 @@ func (p *sMeshtasticAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	default:
 		return false
 	}
-}
-
-func (p *sMeshtasticAdapter) closeService(ctx context.Context) error {
-	serviceAddr := p.fScriptRunner.GetServiceAddr()
-	if serviceAddr == "" {
-		return nil
-	}
-	_, _, err := api.Request(
-		ctx,
-		&http.Client{Timeout: 5 * time.Second},
-		http.MethodDelete,
-		serviceAddr,
-		nil,
-		nil,
-	)
-	return err
 }

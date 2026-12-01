@@ -1,10 +1,11 @@
 settings:
   crypto_scheme_type: symmetric
+  anonymity_alg_type: silent
   message_size_bytes: 200
   work_size_bits: 0
   network_key: oMj49BD8he1n8bfq
-  fetch_timeout_ms: 600000
-  queue_period_ms: 180000
+  # fetch_timeout_ms: 600000
+  # queue_period_ms: 180000
 logging:
   - info
   - warn

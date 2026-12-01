@@ -19,10 +19,7 @@ type SConfigSettings struct {
 	FWorkSizeBits     uint64 `json:"work_size_bits,omitempty" yaml:"work_size_bits,omitempty"`
 	FNetworkKey       string `json:"network_key,omitempty" yaml:"network_key,omitempty"`
 	FDatabaseEnabled  bool   `json:"database_enabled,omitempty" yaml:"database_enabled,omitempty"`
-	FWatchPeriodMS    uint64 `json:"watch_period_ms,omitempty" yaml:"watch_period_ms,omitempty"`
 	FMaxDelayTimeMS   uint64 `json:"max_delay_time_ms,omitempty" yaml:"max_delay_time_ms,omitempty"`
-	FReadTimeoutMS    uint64 `json:"read_timeout_ms,omitempty" yaml:"read_timeout_ms,omitempty"`
-	FWriteTimeoutMS   uint64 `json:"write_timeout_ms,omitempty" yaml:"write_timeout_ms,omitempty"`
 }
 
 type SConnection struct {
@@ -34,11 +31,10 @@ type SConfig struct {
 	fFilepath string
 	fLogging  logger.ILogging
 
-	FSettings   *SConfigSettings `yaml:"settings,omitempty"`
-	FLogging    []string         `yaml:"logging,omitempty"`
-	FAddress    *SAddress        `yaml:"address,omitempty"`
-	FEndpoints  []string         `yaml:"endpoints,omitempty"`
-	FConnection *SConnection     `yaml:"connection,omitempty"`
+	FSettings  *SConfigSettings `yaml:"settings,omitempty"`
+	FLogging   []string         `yaml:"logging,omitempty"`
+	FAddress   *SAddress        `yaml:"address,omitempty"`
+	FEndpoints []string         `yaml:"endpoints,omitempty"`
 }
 
 type SAddress struct {
@@ -101,10 +97,6 @@ func (p *SConfig) initConfig() error {
 		p.FAddress = new(SAddress)
 	}
 
-	if p.FConnection == nil {
-		p.FConnection = new(SConnection)
-	}
-
 	if !p.isValid() {
 		return ErrInvalidConfig
 	}
@@ -137,10 +129,6 @@ func (p *SConfig) GetEndpoints() []string {
 	return p.FEndpoints
 }
 
-func (p *SConfig) GetConnection() IConnection {
-	return p.FConnection
-}
-
 func (p *SConnection) GetDevPath() string {
 	return p.FDevPath
 }
@@ -163,18 +151,6 @@ func (p *SConfigSettings) GetWorkSizeBits() uint64 {
 
 func (p *SConfigSettings) GetDatabaseEnabled() bool {
 	return p.FDatabaseEnabled
-}
-
-func (p *SConfigSettings) GetWatchPeriod() time.Duration {
-	return time.Duration(p.FWatchPeriodMS) * time.Millisecond // nolint: gosec
-}
-
-func (p *SConfigSettings) GetReadTimeout() time.Duration {
-	return time.Duration(p.FReadTimeoutMS) * time.Millisecond // nolint: gosec
-}
-
-func (p *SConfigSettings) GetWriteTimeout() time.Duration {
-	return time.Duration(p.FWriteTimeoutMS) * time.Millisecond // nolint: gosec
 }
 
 func (p *SConfigSettings) GetMaxDelayTime() time.Duration {

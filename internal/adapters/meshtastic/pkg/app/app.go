@@ -80,14 +80,8 @@ func NewApp(
 			hla_meshtastic.NewSettings(&hla_meshtastic.SSettings{
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_meshtastic.SServeSettings{
-					FPath:         pPathTo,
 					FAddress:      pCfg.GetAddress().GetExternal(),
-					FDevPath:      pCfg.GetConnection().GetDevPath(),
-					FChannel:      pCfg.GetConnection().GetChannel(),
-					FWatchPeriod:  cfgSettings.GetWatchPeriod(),
-					FReadTimeout:  cfgSettings.GetReadTimeout(),
-					FWriteTimeout: cfgSettings.GetWriteTimeout(),
-					FMaxDelayTime: 0,
+					FMaxDelayTime: pCfg.GetSettings().GetMaxDelayTime(),
 				},
 			}),
 			lruCache,

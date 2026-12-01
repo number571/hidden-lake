@@ -13,6 +13,7 @@ _CHECK_ERROR_FUNC=if [ $$? != 0 ]; then exit 1; fi
 _GO_TEST_LIST=\
 	go list ./... | \
 	grep -vsE '/cmd/' | \
+	grep -vsE '/pkg/pb' | \
 	grep -vsE '/examples/' | \
 	grep -vsE '/test/prod' | \
 	grep -vsE '/test/utils'
@@ -23,7 +24,7 @@ _GO_TEST_LIST=\
 	test-coverage test-coverage-view test-coverage-treemap test-coverage-badge \
 	go-fmt-vet \
 	git-status git-push \
-	install-deps
+	install-deps install-deps-go install-deps-meshtastic-proto
 
 default: lint-run test-run
 build:
@@ -38,9 +39,23 @@ go-fmt-vet:
 
 ### INSTALL
 
-install-deps:
+install-deps: install-deps-go install-deps-meshtastic-proto
+
+install-deps-go:
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.2
 	go install github.com/nikolaydubina/go-cover-treemap@v1.4.2
+	go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+
+install-deps-meshtastic-proto:
+	rm -rf build/_temp && mkdir -p build/_temp
+	cd build/_temp && git clone https://github.com/meshtastic/protobufs
+	mkdir -p internal/adapters/meshtastic/pkg/pb
+	protoc --proto_path=build/_temp/protobufs \
+       --go_out=internal/adapters/meshtastic/pkg/pb \
+       --go_opt=paths=source_relative \
+	   --go_opt=Mnanopb.proto=github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/pb \
+       build/_temp/protobufs/nanopb.proto \
+       build/_temp/protobufs/meshtastic/*.proto
 
 ### LINT
 

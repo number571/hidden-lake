@@ -12,7 +12,6 @@ import (
 	"github.com/number571/go-peer/pkg/storage/cache"
 	"github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
-	testutils "github.com/number571/hidden-lake/test/utils"
 )
 
 func TestPanicMeshtasticAdapter(t *testing.T) {
@@ -87,13 +86,7 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	settings := NewSettings(&SSettings{
 		FAdapterSettings: adapterSettings,
 		FServeSettings: &SServeSettings{
-			FPath:         path,
-			FAddress:      testutils.TgAddrs[8],
-			FDevPath:      "/dev/ttyUSB0",
-			FChannel:      1,
-			FWatchPeriod:  300 * time.Millisecond,
-			FReadTimeout:  2,
-			FWriteTimeout: 3,
+			FAddress:      "/dev/ttyUSB0",
 			FMaxDelayTime: 100 * time.Millisecond,
 		},
 	})
@@ -103,26 +96,8 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 		cache.NewLRUCache(16),
 	)
 
-	if settings.GetPath() != path {
-		t.Fatal("got invalid path")
-	}
-	if settings.GetAddress() != testutils.TgAddrs[8] {
-		t.Fatal("got invalid address")
-	}
-	if settings.GetDevPath() != "/dev/ttyUSB0" {
+	if settings.GetAddress() != "/dev/ttyUSB0" {
 		t.Fatal("got invalid devpath")
-	}
-	if settings.GetChannel() != 1 {
-		t.Fatal("got invalid channel")
-	}
-	if settings.GetWatchPeriod() != 300*time.Millisecond {
-		t.Fatal("got invalid watch_period")
-	}
-	if settings.GetReadTimeout() != 2 {
-		t.Fatal("got invalid read_timeout")
-	}
-	if settings.GetWriteTimeout() != 3 {
-		t.Fatal("got invalid write_timeout")
 	}
 	if settings.GetMaxDelayTime() != 100*time.Millisecond {
 		t.Fatal("got invalid max_delay_time")
@@ -171,14 +146,14 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := _meshtasticAdapter.runSubscriber(ctx1); err == nil {
+	if err := _meshtasticAdapter.runSerialListener(ctx1); err == nil {
 		t.Fatal("success run subscriber with canceled context")
 	}
 
 	canceled2 := make(chan struct{})
 	ctx2, cancel2 := context.WithCancel(ctx)
 	go func() {
-		_ = _meshtasticAdapter.runSubscriber(ctx2)
+		_ = _meshtasticAdapter.runSerialListener(ctx2)
 		canceled2 <- struct{}{}
 	}()
 

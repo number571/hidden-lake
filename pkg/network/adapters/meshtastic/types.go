@@ -20,12 +20,6 @@ type ISettings interface {
 }
 
 type ISrvSettings interface {
-	GetPath() string
 	GetAddress() string
-	GetChannel() uint8
-	GetDevPath() string
-	GetWatchPeriod() time.Duration
 	GetMaxDelayTime() time.Duration
-	GetReadTimeout() time.Duration
-	GetWriteTimeout() time.Duration
 }

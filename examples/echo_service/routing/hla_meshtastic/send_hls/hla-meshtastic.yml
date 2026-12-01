@@ -2,19 +2,13 @@ settings:
   message_size_bytes: 200
   work_size_bits: 0
   network_key: oMj49BD8he1n8bfq
+  max_delay_time_ms: 1
 #   network_key: ""
 #   database_enabled: false
-#   watch_period: 0 # -> 1_000
-#   read_timeout: 0 # -> 5_000
-#   write_timeout: 0 # -> 5_000
-#   max_delay_time: 0 # -> 120_000
 logging:
 - info
 - warn
 - erro
 address:
-  external: 127.0.0.1:7501
+  external: /dev/ttyUSB0@0
   internal: 127.0.0.1:7502
-connection:
-  devpath: "/dev/ttyUSB0"
-  channel: 0

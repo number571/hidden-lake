@@ -150,14 +150,8 @@ type tsConfig struct{}
 func (p *tsConfig) GetLogging() std_logger.ILogging     { return nil }
 func (p *tsConfig) GetSettings() config.IConfigSettings { return &tsConfigSettings{} }
 
-func (p *tsConfig) GetAddress() config.IAddress       { return &tsAddress{} }
-func (p *tsConfig) GetEndpoints() []string            { return []string{"bbb"} }
-func (p *tsConfig) GetConnection() config.IConnection { return &tsConnection{} }
-
-type tsConnection struct{}
-
-func (p *tsConnection) GetDevPath() string { return "" }
-func (p *tsConnection) GetChannel() uint8  { return 0 }
+func (p *tsConfig) GetAddress() config.IAddress { return &tsAddress{} }
+func (p *tsConfig) GetEndpoints() []string      { return []string{"bbb"} }
 
 type tsAddress struct{}
 
