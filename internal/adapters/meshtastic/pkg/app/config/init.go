@@ -7,6 +7,7 @@ import (
 	"github.com/number571/go-peer/pkg/encoding"
 	"github.com/number571/hidden-lake/build"
 	hla_settings "github.com/number571/hidden-lake/internal/adapters"
+	hla_meshtastic_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 )
@@ -33,7 +34,7 @@ func initConfig() *SConfig {
 	return &SConfig{
 		FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 		FAddress: &SAddress{
-			FExternal: hla_settings.CDefaultExternalAddress,
+			FExternal: hla_meshtastic_settings.CCustomExternalAddress,
 			FInternal: hla_settings.CDefaultInternalAddress,
 		},
 		FEndpoints: []string{

@@ -14,12 +14,11 @@ $ go install github.com/number571/hidden-lake/cmd/hla/hla-meshtastic@latest
 
 ## Requirements
 
-1. Python version `== 3.14.5`
-2. Connected Meshtastic/LoRa device via USB
+1. Connected Meshtastic/LoRa32 device via USB (Serial)
 
 ## How it works
 
-HLA=meshtastic uses Python [script.py](../../../pkg/network/adapters/meshtastic/service/script.py) for send/recv messages. Before launching, dependencies for Python are automatically loaded from file [requirements.txt](../../../pkg/network/adapters/meshtastic/service/requirements.txt).
+HLA=meshtastic uses USB serial port for send/recv messages via Meshtastic/LoRa32 device.
 
 ## Supported platforms
 
@@ -38,7 +37,7 @@ $ go run ./cmd/hla/hla-meshtastic
 > ...
 ```
 
-Open port `9501` (HTTP, external), `9502` (HTTP, internal).
+Open port `9502` (HTTP, internal).
 Creates [`./hla-meshtastic.yml`](./hla-meshtastic.yml) file.
 
 ## Running options

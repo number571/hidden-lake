@@ -25,6 +25,10 @@ const (
 )
 
 const (
+	CCustomExternalAddress = "/dev/ttyUSB0@0"
+)
+
+const (
 	CPathYML = CAppShortName + ".yml"
 	CPathDB  = CAppShortName + ".db"
 

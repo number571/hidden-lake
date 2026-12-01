@@ -9,7 +9,7 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:9501
-  internal: /dev/ttyUSB0@0
+  external: /dev/ttyUSB0@0
+  internal: 127.0.0.1:9501
 endpoints: 
 - 127.0.0.1:9571

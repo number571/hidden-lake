@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/number571/hidden-lake/build"
-	hla_settings "github.com/number571/hidden-lake/internal/adapters"
+	"github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 )
 
 func TestRebuild(t *testing.T) {
@@ -75,7 +75,7 @@ func TestInit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if config3.GetAddress().GetExternal() != hla_settings.CDefaultExternalAddress {
+	if config3.GetAddress().GetExternal() != settings.CCustomExternalAddress {
 		t.Fatal("got invalid field with exist config (3)")
 	}
 }

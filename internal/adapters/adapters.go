@@ -11,5 +11,5 @@ const (
 
 const (
 	CDefaultExternalAddress = "127.0.0.1:9501"
-	CDefaultInternalAddress = "/dev/ttyUSB0@0"
+	CDefaultInternalAddress = "127.0.0.1:9502"
 )
