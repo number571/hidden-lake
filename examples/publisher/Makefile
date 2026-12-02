@@ -9,7 +9,7 @@ ARG ?= ""
 	request-test-load-by-nid request-test-load-by-nid-public request-test-load-by-nid-remote request-test-load-by-nid-remote-public
 default: clean 
 clean:
-	make -C ./prod_test clean
+	make -C ./production clean
 	make -C ./routing clean
 	make -C ./simple clean
 

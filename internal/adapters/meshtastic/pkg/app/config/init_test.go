@@ -75,7 +75,7 @@ func TestInit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if config3.GetAddress().GetExternal() != settings.CCustomExternalAddress {
+	if config3.GetAddress().GetExternal() != settings.GetExternalAddress() {
 		t.Fatal("got invalid field with exist config (3)")
 	}
 }

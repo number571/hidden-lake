@@ -1,0 +1,8 @@
+logging:
+- info
+- warn
+- erro
+address:
+  internal: 127.0.0.1:7522
+endpoints: 
+- 127.0.0.1:7511

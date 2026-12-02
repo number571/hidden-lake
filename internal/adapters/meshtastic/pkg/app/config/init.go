@@ -34,7 +34,7 @@ func initConfig() *SConfig {
 	return &SConfig{
 		FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 		FAddress: &SAddress{
-			FExternal: hla_meshtastic_settings.CCustomExternalAddress,
+			FExternal: hla_meshtastic_settings.GetExternalAddress(),
 			FInternal: hla_settings.CDefaultInternalAddress,
 		},
 		FEndpoints: []string{

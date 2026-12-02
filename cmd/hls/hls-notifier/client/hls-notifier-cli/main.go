@@ -102,7 +102,10 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 			fmt.Printf("ERROR: msglen(%d) > limit(%d)\n", msgLen, limit)
 			continue
 		}
-		go func() { _ = hlsClient.SendNotification(pCtx, friend, []byte(msg)) }()
+		if err := hlsClient.SendNotification(pCtx, friend, []byte(msg)); err != nil {
+			fmt.Printf("ERROR: %s\n", err.Error())
+			continue
+		}
 	}
 }
 

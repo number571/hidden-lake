@@ -1,0 +1,10 @@
+settings:
+  network_key: some_test_network
+  message_size_bytes: 8192
+  work_size_bits:     22
+logging:
+- info
+- warn
+- erro
+address:
+  external: :6581

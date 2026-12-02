@@ -1,7 +1,7 @@
 .PHONY: default clean request-node1 request-node2
 default: clean 
 clean:
-	make -C ./prod_test clean
+	make -C ./production clean
 	make -C ./routing clean
 	make -C ./simple clean
 

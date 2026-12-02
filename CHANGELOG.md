@@ -32,7 +32,8 @@
 - `examples/filesharer`: update test calls in the Makefile
 - `cmd/hls/*/incoming`: delete Content-Type from responses API    
 - `cmd/hls/hls-filesharer`: change API functions
-- `cmd/hla/hla-meshtastic`: change Python implementation to Go
+- `cmd/hla/hla-meshtastic`: change Python implementation to Go, change config params
+- `examples`: change examples to flat path model
 
 ### BUG FIXES
 

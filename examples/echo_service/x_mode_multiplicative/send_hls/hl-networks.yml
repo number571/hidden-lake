@@ -1,0 +1,11 @@
+default: &default_network
+  message_size_bytes: 8192
+  fetch_timeout_ms:   60000
+  queue_period_ms:    5000
+networks:
+  some_test_network:
+    <<: *default_network
+    work_size_bits: 22 # custom
+    connections: 
+      - http://127.0.0.1:7522
+      - tcp://middle_hla:6581

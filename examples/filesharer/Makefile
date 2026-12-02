@@ -5,7 +5,7 @@ PUBLIC ?= false
 	request-test-file-info request-test-list-of-files
 default: clean 
 clean:
-	make -C ./prod_test clean
+	make -C ./production clean
 	make -C ./routing clean
 	make -C ./simple clean
 

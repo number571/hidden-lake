@@ -88,16 +88,16 @@ func HandleMsgboxLoadAPI( //nolint:maintidx
 
 		switch {
 		case msgNID != "":
-			if remoteType == dto.CRemoteEnabled {
-				// need get message only from node by NID
-				err = database.ErrNotFoundMessage
-				break
-			}
 			index, err = strconv.ParseUint(msgNID, 10, 64)
 			if err != nil {
 				pLogger.PushWarn(logBuilder.WithMessage("msg_index"))
 				_ = api.Response(pW, http.StatusBadRequest, "failed: message index")
 				return
+			}
+			if remoteType == dto.CRemoteEnabled {
+				// need get message only from node by NID
+				err = database.ErrNotFoundMessage
+				break
 			}
 			dbMsg, err = pDatabase.LoadByEnum(aliasNameForDB, index)
 		case msgUID != "":

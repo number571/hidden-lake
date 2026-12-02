@@ -4,5 +4,4 @@ logging:
   - erro
 applications:
   - hlk
-  - hla-tcp
   - hls-publisher

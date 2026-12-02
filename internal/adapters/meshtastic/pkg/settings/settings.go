@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"runtime"
 	"strings"
 
 	"github.com/number571/hidden-lake/internal/adapters"
@@ -25,10 +26,6 @@ const (
 )
 
 const (
-	CCustomExternalAddress = "/dev/ttyUSB0@0"
-)
-
-const (
 	CPathYML = CAppShortName + ".yml"
 	CPathDB  = CAppShortName + ".db"
 
@@ -37,3 +34,15 @@ const (
 	CPathVenv = CAppShortName + ".venv"
 	CPathTxt  = CAppShortName + ".txt"
 )
+
+func GetExternalAddress() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "COM3@0"
+	case "darwin":
+		return "/dev/cu.usbserial-0001@0"
+	case "linux":
+		return "/dev/ttyUSB0@0"
+	}
+	return "_@0"
+}
