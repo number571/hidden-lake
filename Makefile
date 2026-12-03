@@ -76,7 +76,7 @@ test-prod:
 ### TEST COVERAGE
 
 test-coverage: clean
-	go test -coverpkg=$(echo $(_GO_TEST_LIST) | tr ' ' ',') -coverprofile=$(_TEST_RESULT_PATH)/coverage.out -count=1 `$(_GO_TEST_LIST)`
+	go test -coverpkg=$(shell $(_GO_TEST_LIST) | paste -sd, -) -coverprofile=$(_TEST_RESULT_PATH)/coverage.out -count=1 `$(_GO_TEST_LIST)`
 	$(_CHECK_ERROR_FUNC)
 
 test-coverage-view:
