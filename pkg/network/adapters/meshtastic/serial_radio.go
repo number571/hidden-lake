@@ -3,6 +3,7 @@ package meshtastic
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"sync"
@@ -11,20 +12,20 @@ import (
 	"github.com/number571/go-peer/pkg/crypto/random"
 	pb "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/pb/meshtastic"
 	"github.com/number571/hidden-lake/internal/utils/funcs"
-	serial_utils "github.com/number571/hidden-lake/internal/utils/serial"
 	"go.bug.st/serial"
 	"google.golang.org/protobuf/proto"
 )
 
 const (
-	startByte     = 0x94
-	maxPacketSize = 512
-	broadcastAddr = 0xFFFFFFFF
+	cStartByte1    = 0xC3
+	cStartByte2    = 0x94
+	cMaxPacketSize = 512
+	cBroadcastAddr = 0xFFFFFFFF
 )
 
 type serialRadio struct {
 	mu      sync.Mutex
-	port    serial.Port
+	port    io.ReadWriteCloser
 	devPath string
 }
 
@@ -36,43 +37,72 @@ func openSerialRadio(ctx context.Context, devPath string) (*serialRadio, error) 
 		Parity:   serial.NoParity,
 		StopBits: serial.OneStopBit,
 	}
-	rand := random.NewRandom()
 	for {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		port, err := serial_utils.OpenSerialPort(ctx, devPath, mode)
+		port, err := openSerialPort(ctx, devPath, mode)
 		if err != nil {
 			_ = funcs.SleepWithContext(ctx, time.Second)
 			continue
 		}
-		startPack := &pb.ToRadio{
-			PayloadVariant: &pb.ToRadio_WantConfigId{
-				WantConfigId: uint32(rand.GetUint64()), //nolint:gosec
-			},
-		}
-		radio := &serialRadio{port: port, devPath: devPath}
-		if err := radio.sendProto(startPack); err != nil {
-			_ = radio.close()
-			_ = funcs.SleepWithContext(ctx, time.Second)
-			continue
-		}
-		return radio, nil
+		return &serialRadio{port: port, devPath: devPath}, nil
 	}
 }
 
-func (r *serialRadio) reopen(ctx context.Context) error {
-	defer func() { _ = funcs.SleepWithContext(ctx, time.Second) }()
+func openSerialPort(ctx context.Context, devPath string, mode *serial.Mode) (serial.Port, error) {
+	port, err := serial.Open(devPath, mode)
+	if err != nil {
+		return nil, fmt.Errorf("open port %s: %w", devPath, err)
+	}
 
+	// На платах ESP32 (Heltec, T-Beam) открытие порта может вызвать перезагрузку контроллера
+	// из-за переключения линий DTR/RTS. Даем плате 2 секунды на старт.
+	// Для nRF52 (RAK4631) явно включаем DTR, иначе плата не будет отдавать данные в USB CDC:
+	_ = port.SetDTR(true)
+	if err := funcs.SleepWithContext(ctx, 2*time.Second); err != nil {
+		return nil, errors.Join(err, port.Close())
+	}
+
+	// Отправляем последовательность пробуждения (32 байта 0xC3), чтобы переключить
+	// Serial-интерфейс из режима текстовых логов в режим приема Protobuf-фреймов
+	wakeUp := make([]byte, 32)
+	for i := range wakeUp {
+		wakeUp[i] = cStartByte1
+	}
+	if _, err := port.Write(wakeUp); err != nil {
+		return nil, errors.Join(err, port.Close())
+	}
+
+	if err := funcs.SleepWithContext(ctx, 100*time.Millisecond); err != nil {
+		return nil, errors.Join(err, port.Close())
+	}
+
+	startPack := &pb.ToRadio{
+		PayloadVariant: &pb.ToRadio_WantConfigId{
+			WantConfigId: uint32(random.NewRandom().GetUint64()), //nolint:gosec
+		},
+	}
+	if err := sendProto(port, startPack); err != nil {
+		return nil, errors.Join(err, port.Close())
+	}
+
+	return port, nil
+}
+
+func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	_ = r.close()
+	ctx, cancel := context.WithTimeout(pCtx, pTimeout)
+	defer cancel()
 
 	serialRadio, err := openSerialRadio(ctx, r.devPath)
 	if err != nil {
 		return err
 	}
+
+	_ = r.close()
 	r.port = serialRadio.port
 
 	return nil
@@ -86,10 +116,14 @@ func (r *serialRadio) close() error {
 }
 
 func (r *serialRadio) send(channel uint8, body []byte) error {
+	if r.port == nil {
+		return ErrSerialNotInitialized
+	}
+
 	pack := &pb.ToRadio{
 		PayloadVariant: &pb.ToRadio_Packet{
 			Packet: &pb.MeshPacket{
-				To:      broadcastAddr,
+				To:      cBroadcastAddr,
 				Channel: uint32(channel),
 				Id:      uint32(random.NewRandom().GetUint64()), //nolint:gosec
 				WantAck: true,
@@ -102,7 +136,11 @@ func (r *serialRadio) send(channel uint8, body []byte) error {
 			},
 		},
 	}
-	return r.sendProto(pack)
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return sendProto(r.port, pack)
 }
 
 func (r *serialRadio) read(ctx context.Context, channel uint8) ([]byte, error) {
@@ -118,14 +156,14 @@ func (r *serialRadio) read(ctx context.Context, channel uint8) ([]byte, error) {
 		if _, err := io.ReadFull(r.port, buf); err != nil {
 			return nil, err
 		}
-		if buf[0] != startByte {
+		if buf[0] != cStartByte2 {
 			continue
 		}
 
 		if _, err := io.ReadFull(r.port, buf); err != nil {
 			return nil, err
 		}
-		if buf[0] != serial_utils.CStartByte {
+		if buf[0] != cStartByte1 {
 			continue
 		}
 
@@ -134,7 +172,7 @@ func (r *serialRadio) read(ctx context.Context, channel uint8) ([]byte, error) {
 			return nil, err
 		}
 		length := binary.BigEndian.Uint16(lenBuf)
-		if length == 0 || length > maxPacketSize {
+		if length == 0 || length > cMaxPacketSize {
 			continue
 		}
 
@@ -155,31 +193,24 @@ func (r *serialRadio) read(ctx context.Context, channel uint8) ([]byte, error) {
 	}
 }
 
-func (r *serialRadio) sendProto(msg *pb.ToRadio) error {
-	if r.port == nil {
-		return ErrSerialNotInitialized
-	}
-
+func sendProto(port io.ReadWriteCloser, msg *pb.ToRadio) error {
 	payload, err := proto.Marshal(msg)
 	if err != nil {
 		return fmt.Errorf("serialize: %w", err)
 	}
-	if len(payload) > maxPacketSize {
+	if len(payload) > cMaxPacketSize {
 		return fmt.Errorf("pack size (%d) > 512 byte", len(payload)) //nolint:err113
 	}
 
 	header := make([]byte, 4)
-	header[0] = startByte
-	header[1] = serial_utils.CStartByte
+	header[0] = cStartByte2
+	header[1] = cStartByte1
 	binary.BigEndian.PutUint16(header[2:4], uint16(len(payload))) //nolint:gosec
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	if _, err := r.port.Write(header); err != nil {
+	if _, err := port.Write(header); err != nil {
 		return err
 	}
-	_, err = r.port.Write(payload)
+	_, err = port.Write(payload)
 	return err
 }
 

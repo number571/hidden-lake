@@ -148,9 +148,13 @@ func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 			return err
 		}
 
+		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+		logBuilder.WithConn(p.fSerialRadio.devPath)
+
 		pldBytes, err := p.fSerialRadio.read(pCtx, p.fChannel)
 		if err != nil {
-			_ = p.fSerialRadio.reopen(pCtx)
+			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
+			_ = p.fSerialRadio.reopen(pCtx, time.Minute)
 			continue
 		}
 		if uint64(len(pldBytes)) != msgSize {
@@ -163,9 +167,6 @@ func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 			}),
 			pldBytes,
 		)
-
-		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
-		logBuilder.WithConn(p.fSerialRadio.devPath)
 
 		logBuilder.
 			WithHash(msg.GetHash()).

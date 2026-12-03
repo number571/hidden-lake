@@ -37,6 +37,7 @@ var gLogMap = map[anon_logger.ILogType]string{
 	CLogWarnMessageChanOverflow:     "MCOVR",
 	CLogWarnTooManyRequests:         "TMREQ",
 	CLogWarnConsumeLocked:           "CLOCK",
+	CLogWarnNotInitialized:          "NINIT",
 	CLogErroLoadRequestType:         "LDRQT",
 	CLogErroProxyRequestType:        "PXRQT",
 	CLogErroInvalidMessageType:      "INVMT",
@@ -64,6 +65,7 @@ const (
 	CLogWarnMessageChanOverflow
 	CLogWarnTooManyRequests
 	CLogWarnConsumeLocked
+	CLogWarnNotInitialized
 
 	// ERRO
 	CLogErroLoadRequestType
