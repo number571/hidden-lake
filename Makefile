@@ -10,13 +10,7 @@ _TEST_UTILS_PATH=./test/utils
 _TEST_RESULT_PATH=./test/result
 
 _CHECK_ERROR_FUNC=if [ $$? != 0 ]; then exit 1; fi
-_GO_TEST_LIST=\
-	go list ./... | \
-	grep -vsE '/cmd/' | \
-	grep -vsE '/pkg/pb' | \
-	grep -vsE '/examples/' | \
-	grep -vsE '/test/prod' | \
-	grep -vsE '/test/utils'
+_GO_TEST_LIST=go list ./... | grep -vE '/(cmd|pkg/pb|examples|test/prod|test/utils)'
 
 .PHONY: default \
 	build clean \
@@ -82,7 +76,7 @@ test-prod:
 ### TEST COVERAGE
 
 test-coverage: clean
-	go test -coverpkg=./... -coverprofile=$(_TEST_RESULT_PATH)/coverage.out -count=1 `$(_GO_TEST_LIST)`
+	go test -coverpkg=$(echo $(_GO_TEST_LIST) | tr ' ' ',') -coverprofile=$(_TEST_RESULT_PATH)/coverage.out -count=1 `$(_GO_TEST_LIST)`
 	$(_CHECK_ERROR_FUNC)
 
 test-coverage-view:
