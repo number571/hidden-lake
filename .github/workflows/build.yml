@@ -15,7 +15,7 @@ jobs:
       run: |
         sudo apt-get update && sudo apt-get install -y wget
         PROTOC_VERSION="36.1"
-        curl -LO "https://github.com/protocolbuffers/protobuf/releases/download/${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+        wget "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
         unzip -q "protoc-${PROTOC_VERSION}-linux-x86_64.zip" -d "$HOME/.local"
         echo "$HOME/.local/bin" >> $GITHUB_PATH
         echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
