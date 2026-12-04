@@ -14,12 +14,8 @@ jobs:
     - name: Applications installing...
       run: sudo apt-get update && sudo apt-get install -y wget protobuf-compiler
     - name: Hidden-Lake deps installing...
-      env:
-        PATH: ${{ env.PATH }}:$(go env GOPATH)/bin
-      run: make install-deps
+      run: export PATH=$PATH:$(go env GOPATH)/bin && make install-deps
     - name: Hidden-Lake lint/test running...
-      env:
-        PATH: ${{ env.PATH }}:$(go env GOPATH)/bin
-      run: make lint-run test-run
+      run: export PATH=$PATH:$(go env GOPATH)/bin && make lint-run test-run
     - name: Hidden-Lake check hashsum...
       run: make check-hashsum
