@@ -11,11 +11,17 @@ jobs:
     - uses: actions/setup-go@v2
       with:
           go-version: 1.25.0
-    - name: Applications installing...
-      run: sudo apt-get update && sudo apt-get install -y wget protobuf-compiler
+    - name: Apps installing...
+      run: |
+        sudo apt-get update && sudo apt-get install -y wget
+        PROTOC_VERSION="36.1"
+        curl -LO "https://github.com{PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+        unzip -q "protoc-${PROTOC_VERSION}-linux-x86_64.zip" -d "$HOME/.local"
+        echo "$HOME/.local/bin" >> $GITHUB_PATH
+        echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
     - name: Hidden-Lake deps installing...
-      run: export PATH=$PATH:$(go env GOPATH)/bin && make install-deps
+      run: make install-deps
     - name: Hidden-Lake lint/test running...
-      run: export PATH=$PATH:$(go env GOPATH)/bin && make lint-run test-run
+      run: make lint-run test-run
     - name: Hidden-Lake check hashsum...
       run: make check-hashsum
