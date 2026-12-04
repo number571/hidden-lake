@@ -2164,10 +2164,6 @@ type Config_DisplayConfig struct {
 	//
 	// Deprecated: Marked as deprecated in meshtastic/config.proto.
 	CompassNorthTop bool `protobuf:"varint,4,opt,name=compass_north_top,json=compassNorthTop,proto3" json:"compass_north_top,omitempty"`
-	// If true, the bearings and distance screen is replaced by the radar minimap.
-	BearingsViewRadar bool `protobuf:"varint,15,opt,name=bearings_view_radar,json=bearingsViewRadar,proto3" json:"bearings_view_radar,omitempty"`
-	// If true, the radar minimap only plots favorite nodes.
-	RadarFavoritesOnly bool `protobuf:"varint,16,opt,name=radar_favorites_only,json=radarFavoritesOnly,proto3" json:"radar_favorites_only,omitempty"`
 	// Flip screen vertically, for cases that mount the screen upside down
 	FlipScreen bool `protobuf:"varint,5,opt,name=flip_screen,json=flipScreen,proto3" json:"flip_screen,omitempty"`
 	// Perferred display units
@@ -2250,20 +2246,6 @@ func (x *Config_DisplayConfig) GetAutoScreenCarouselSecs() uint32 {
 func (x *Config_DisplayConfig) GetCompassNorthTop() bool {
 	if x != nil {
 		return x.CompassNorthTop
-	}
-	return false
-}
-
-func (x *Config_DisplayConfig) GetBearingsViewRadar() bool {
-	if x != nil {
-		return x.BearingsViewRadar
-	}
-	return false
-}
-
-func (x *Config_DisplayConfig) GetRadarFavoritesOnly() bool {
-	if x != nil {
-		return x.RadarFavoritesOnly
 	}
 	return false
 }
@@ -2906,7 +2888,7 @@ var File_meshtastic_config_proto protoreflect.FileDescriptor
 const file_meshtastic_config_proto_rawDesc = "" +
 	"\n" +
 	"\x17meshtastic/config.proto\x12\n" +
-	"meshtastic\x1a\x1ameshtastic/device_ui.proto\x1a\x1fmeshtastic/field_metadata.proto\"\xb9\x97\x01\n" +
+	"meshtastic\x1a\x1ameshtastic/device_ui.proto\x1a\x1fmeshtastic/field_metadata.proto\"\xab\x95\x01\n" +
 	"\x06Config\x129\n" +
 	"\x06device\x18\x01 \x01(\v2\x1f.meshtastic.Config.DeviceConfigH\x00R\x06device\x12?\n" +
 	"\bposition\x18\x02 \x01(\v2!.meshtastic.Config.PositionConfigH\x00R\bposition\x126\n" +
@@ -3046,16 +3028,13 @@ const file_meshtastic_config_proto_rawDesc = "" +
 	"\rProtocolFlags\x12\x1c\n" +
 	"\fNO_BROADCAST\x10\x00\x1a\n" +
 	"\xca\xf3\x18\x06:\x04None\x12&\n" +
-	"\rUDP_BROADCAST\x10\x01\x1a\x13\xca\xf3\x18\x0f:\rUDP Broadcast\x1a\xfe\x17\n" +
+	"\rUDP_BROADCAST\x10\x01\x1a\x13\xca\xf3\x18\x0f:\rUDP Broadcast\x1a\xf0\x15\n" +
 	"\rDisplayConfig\x12\x97\x01\n" +
 	"\x0escreen_on_secs\x18\x01 \x01(\rBq\xca\xf3\x18m*\x01s:\rScreen on forBYHow long the screen remains on after the user button is pressed or messages are received.R\fscreenOnSecs\x12m\n" +
 	"\n" +
 	"gps_format\x18\x02 \x01(\x0e2>.meshtastic.Config.DisplayConfig.DeprecatedGpsCoordinateFormatB\x0e\xca\xf3\x18\bZ\x062.7.10\x18\x01R\tgpsFormat\x12\xa6\x01\n" +
 	"\x19auto_screen_carousel_secs\x18\x03 \x01(\rBk\xca\xf3\x18g*\x01s:\x11Carousel IntervalBOAutomatically moves to the next screen page, like a carousel, on this interval.R\x16autoScreenCarouselSecs\x12\x9f\x01\n" +
-	"\x11compass_north_top\x18\x04 \x01(\bBs\xca\xf3\x18m:\x12Always point northBPThe compass heading on the screen outside of the circle will always point north.Z\x052.7.1\x18\x01R\x0fcompassNorthTop\x12\x91\x01\n" +
-	"\x13bearings_view_radar\x18\x0f \x01(\bBa\xca\xf3\x18]:\n" +
-	"Radar ViewBOShow nearby nodes on a radar minimap instead of the bearings and distance list.R\x11bearingsViewRadar\x12x\n" +
-	"\x14radar_favorites_only\x18\x10 \x01(\bBF\xca\xf3\x18B:\x14Radar Favorites OnlyB*Limit the radar minimap to favorite nodes.R\x12radarFavoritesOnly\x12J\n" +
+	"\x11compass_north_top\x18\x04 \x01(\bBs\xca\xf3\x18m:\x12Always point northBPThe compass heading on the screen outside of the circle will always point north.Z\x052.7.1\x18\x01R\x0fcompassNorthTop\x12J\n" +
 	"\vflip_screen\x18\x05 \x01(\bB)\xca\xf3\x18%:\vFlip ScreenB\x16Flip screen verticallyR\n" +
 	"flipScreen\x12{\n" +
 	"\x05units\x18\x06 \x01(\x0e2-.meshtastic.Config.DisplayConfig.DisplayUnitsB6\xca\xf3\x182:\rDisplay UnitsB!Units shown on the device screen.R\x05units\x12y\n" +

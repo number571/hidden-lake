@@ -2,15 +2,12 @@ package meshtastic
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/number571/go-peer/pkg/crypto/random"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
 	"github.com/number571/go-peer/pkg/storage/cache"
-	"github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 )
 
@@ -61,19 +58,69 @@ func TestError(t *testing.T) {
 	}
 }
 
-func testRemoveFiles(pPath string) {
-	_ = os.Remove(filepath.Join(pPath, settings.CPathTxt))
-	_ = os.Remove(filepath.Join(pPath, settings.CPathPy))
-	_ = os.RemoveAll(filepath.Join(pPath, settings.CPathVenv))
-}
+// func TestMeshtasticRunSerialListener(t *testing.T) {
+// 	t.Parallel()
+
+// 	_ = NewSettings(nil)
+
+// 	adapterSettings := adapters.NewSettings(&adapters.SSettings{
+// 		FMessageSizeBytes: CLimitMessageSizeBytes,
+// 		FWorkSizeBits:     0,
+// 		FNetworkKey:       "",
+// 	})
+
+// 	settings := NewSettings(&SSettings{
+// 		FAdapterSettings: adapterSettings,
+// 		FServeSettings: &SServeSettings{
+// 			FAddress:      "/dev/ttyUSB0",
+// 			FMaxDelayTime: 100 * time.Millisecond,
+// 		},
+// 	})
+
+// 	meshtasticAdapter := NewMeshtasticAdapter(
+// 		settings,
+// 		cache.NewLRUCache(16),
+// 	)
+
+// 	_meshtasticAdapter := meshtasticAdapter.(*sMeshtasticAdapter)
+// 	_meshtasticAdapter.fSerialRadio.port = &tsReadWriteCloser{}
+
+// 	ctx, cancel := context.WithCancel(context.Background())
+// 	defer cancel()
+
+// 	go func() {
+// 		_ = _meshtasticAdapter.runSerialListener(ctx)
+// 	}()
+
+// 	msg := []byte("hello, world!")
+// 	_meshtasticAdapter.fSerialRadio.send(0, msg)
+// }
+
+// var (
+// 	_ io.ReadWriteCloser = &tsReadWriteCloser{}
+// )
+
+// type tsReadWriteCloser struct {
+// 	b []byte
+// }
+
+// func (p *tsReadWriteCloser) Read(b []byte) (n int, err error) {
+// 	n = copy(b, p.b)
+// 	p.b = p.b[n:]
+// 	return n, nil
+// }
+
+// func (p *tsReadWriteCloser) Write(b []byte) (n int, err error) {
+// 	p.b = append(p.b, b...)
+// 	return len(b), nil
+// }
+
+// func (p *tsReadWriteCloser) Close() error {
+// 	return nil
+// }
 
 func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	t.Parallel()
-
-	path := "./testdata/2"
-
-	testRemoveFiles(path)
-	defer testRemoveFiles(path)
 
 	_ = NewSettings(nil)
 

@@ -18,7 +18,8 @@ _GO_TEST_LIST=go list ./... | grep -vE '/(cmd|pkg/pb|examples|test/prod|test/uti
 	test-coverage test-coverage-view test-coverage-treemap test-coverage-badge \
 	go-fmt-vet \
 	git-status git-push \
-	install-deps install-deps-go install-deps-meshtastic-proto
+	install-deps install-deps-go install-deps-meshtastic-proto \
+	check-hashsum-meshtastic-proto
 
 default: lint-run test-run
 build:
@@ -42,7 +43,7 @@ install-deps-go:
 
 install-deps-meshtastic-proto:
 	rm -rf build/_temp && mkdir -p build/_temp
-	cd build/_temp && git clone https://github.com/meshtastic/protobufs
+	cd build/_temp && git clone -b v2.8.3 https://github.com/meshtastic/protobufs
 	mkdir -p internal/adapters/meshtastic/pkg/pb
 	protoc --proto_path=build/_temp/protobufs \
        --go_out=internal/adapters/meshtastic/pkg/pb \
@@ -50,6 +51,13 @@ install-deps-meshtastic-proto:
 	   --go_opt=Mnanopb.proto=github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/pb \
        build/_temp/protobufs/nanopb.proto \
        build/_temp/protobufs/meshtastic/*.proto
+
+### CHECK
+
+check-hashsum: check-hashsum-meshtastic-proto
+
+check-hashsum-meshtastic-proto:
+	cd internal/adapters/meshtastic/pkg/pb && ./sha384_check.sh
 
 ### LINT
 

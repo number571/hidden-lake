@@ -96,6 +96,8 @@ All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux
 ## Dependencies
 
 1. Go library [github.com/number571/go-peer](https://github.com/number571/go-peer "go-peer")
+2. Go library [go.bug.st/serial](https://go.bug.st/serial "serial")
+3. Go library [google.golang.org/protobuf](https://google.golang.org/protobuf "protobuf")
 
 ### Makefile
 
@@ -103,6 +105,8 @@ There are a number of dependencies that represent separate applications for prov
 
 1. golangci-lint [github.com/golangci/golangci-lint@v2.1.2](https://github.com/golangci/golangci-lint/tree/v2.1.2)
 2. go-cover-treemap [github.com/nikolaydubina/go-cover-treemap@v1.4.2](https://github.com/nikolaydubina/go-cover-treemap/tree/v1.4.2)
+3. protoc-gen-go [google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12](https://pkg.go.dev/google.golang.org/protobuf@v1.36.12/cmd/protoc-gen-go)
+4. meshtastic/protobufs [github.com/meshtastic/protobufs@v2.8.3](https://github.com/meshtastic/protobufs/tree/v2.8.3)
 
 ## How it works
 

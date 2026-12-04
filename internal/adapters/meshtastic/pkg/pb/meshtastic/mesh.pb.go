@@ -364,10 +364,6 @@ const (
 	HardwareModel_NODARA HardwareModel = 151
 	// Heltec Magnetic Power Bank V2
 	HardwareModel_HELTEC_MESH_POCKET_V2 HardwareModel = 152
-	// Meshnology W15
-	HardwareModel_MESHNOLOGY_W15 HardwareModel = 153
-	// M5Stack SolarNode
-	HardwareModel_M5STACK_SOLAR_NODE HardwareModel = 154
 	// A virtual node: a phone or desktop app acting as a mesh node of its own, with no radio hardware of its own
 	HardwareModel_VIRTUAL_NODE HardwareModel = 254
 	// ------------------------------------------------------------------------------------------------------------------------------------------
@@ -532,8 +528,6 @@ var (
 		150: "THINKNODE_MX",
 		151: "NODARA",
 		152: "HELTEC_MESH_POCKET_V2",
-		153: "MESHNOLOGY_W15",
-		154: "M5STACK_SOLAR_NODE",
 		254: "VIRTUAL_NODE",
 		255: "PRIVATE_HW",
 	}
@@ -691,8 +685,6 @@ var (
 		"THINKNODE_MX":                 150,
 		"NODARA":                       151,
 		"HELTEC_MESH_POCKET_V2":        152,
-		"MESHNOLOGY_W15":               153,
-		"M5STACK_SOLAR_NODE":           154,
 		"VIRTUAL_NODE":                 254,
 		"PRIVATE_HW":                   255,
 	}
@@ -7785,7 +7777,7 @@ const file_meshtastic_mesh_proto_rawDesc = "" +
 	"\x10request_transfer\x18\x02 \x01(\bH\x00R\x0frequestTransfer\x12)\n" +
 	"\x0faccept_transfer\x18\x03 \x01(\bH\x00R\x0eacceptTransfer\x12@\n" +
 	"\rresend_chunks\x18\x04 \x01(\v2\x19.meshtastic.resend_chunksH\x00R\fresendChunksB\x11\n" +
-	"\x0fpayload_variant*\x8b\x19\n" +
+	"\x0fpayload_variant*\xdd\x18\n" +
 	"\rHardwareModel\x12\t\n" +
 	"\x05UNSET\x10\x00\x12\f\n" +
 	"\bTLORA_V2\x10\x01\x12\f\n" +
@@ -7951,9 +7943,7 @@ const file_meshtastic_mesh_proto_rawDesc = "" +
 	"\x18MAKERFABS_NOMAD_TERMINAL\x10\x95\x01\x12\x11\n" +
 	"\fTHINKNODE_MX\x10\x96\x01\x12\v\n" +
 	"\x06NODARA\x10\x97\x01\x12\x1a\n" +
-	"\x15HELTEC_MESH_POCKET_V2\x10\x98\x01\x12\x13\n" +
-	"\x0eMESHNOLOGY_W15\x10\x99\x01\x12\x17\n" +
-	"\x12M5STACK_SOLAR_NODE\x10\x9a\x01\x12\x11\n" +
+	"\x15HELTEC_MESH_POCKET_V2\x10\x98\x01\x12\x11\n" +
 	"\fVIRTUAL_NODE\x10\xfe\x01\x12\x0f\n" +
 	"\n" +
 	"PRIVATE_HW\x10\xff\x01*,\n" +

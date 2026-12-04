@@ -1711,359 +1711,6 @@ func (SensorFov_SensorType) EnumDescriptor() ([]byte, []int) {
 	return file_meshtastic_atak_proto_rawDescGZIP(), []int{17, 0}
 }
 
-// What the reported object is.
-type TAKDetection_Kind int32
-
-const (
-	TAKDetection_Kind_Unspecified TAKDetection_Kind = 0 // kind not stated
-	TAKDetection_Kind_Uas         TAKDetection_Kind = 1 // uncrewed aircraft
-	TAKDetection_Kind_UasOperator TAKDetection_Kind = 2 // operator or control-station position
-	TAKDetection_Kind_UasHome     TAKDetection_Kind = 3 // takeoff or home point
-	TAKDetection_Kind_Person      TAKDetection_Kind = 4 // a person
-	TAKDetection_Kind_Vehicle     TAKDetection_Kind = 5 // a vehicle
-	TAKDetection_Kind_Other       TAKDetection_Kind = 6 // any other object
-)
-
-// Enum value maps for TAKDetection_Kind.
-var (
-	TAKDetection_Kind_name = map[int32]string{
-		0: "Kind_Unspecified",
-		1: "Kind_Uas",
-		2: "Kind_UasOperator",
-		3: "Kind_UasHome",
-		4: "Kind_Person",
-		5: "Kind_Vehicle",
-		6: "Kind_Other",
-	}
-	TAKDetection_Kind_value = map[string]int32{
-		"Kind_Unspecified": 0,
-		"Kind_Uas":         1,
-		"Kind_UasOperator": 2,
-		"Kind_UasHome":     3,
-		"Kind_Person":      4,
-		"Kind_Vehicle":     5,
-		"Kind_Other":       6,
-	}
-)
-
-func (x TAKDetection_Kind) Enum() *TAKDetection_Kind {
-	p := new(TAKDetection_Kind)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_Kind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[18].Descriptor()
-}
-
-func (TAKDetection_Kind) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[18]
-}
-
-func (x TAKDetection_Kind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_Kind.Descriptor instead.
-func (TAKDetection_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 0}
-}
-
-// Kind of sensing behind a report. Values are bits: `sources` is their
-// bitwise OR.
-type TAKDetection_Source int32
-
-const (
-	TAKDetection_Source_Unspecified TAKDetection_Source = 0   // no source stated
-	TAKDetection_Source_RemoteId    TAKDetection_Source = 1   // Remote ID broadcast (ASTM F3411)
-	TAKDetection_Source_Rf          TAKDetection_Source = 2   // any other RF emission
-	TAKDetection_Source_Acoustic    TAKDetection_Source = 4   // sound
-	TAKDetection_Source_Radar       TAKDetection_Source = 8   // radar return
-	TAKDetection_Source_Optical     TAKDetection_Source = 16  // visible or infrared imaging
-	TAKDetection_Source_Thermal     TAKDetection_Source = 32  // PIR or thermopile
-	TAKDetection_Source_Seismic     TAKDetection_Source = 64  // ground vibration
-	TAKDetection_Source_Magnetic    TAKDetection_Source = 128 // magnetic field change
-)
-
-// Enum value maps for TAKDetection_Source.
-var (
-	TAKDetection_Source_name = map[int32]string{
-		0:   "Source_Unspecified",
-		1:   "Source_RemoteId",
-		2:   "Source_Rf",
-		4:   "Source_Acoustic",
-		8:   "Source_Radar",
-		16:  "Source_Optical",
-		32:  "Source_Thermal",
-		64:  "Source_Seismic",
-		128: "Source_Magnetic",
-	}
-	TAKDetection_Source_value = map[string]int32{
-		"Source_Unspecified": 0,
-		"Source_RemoteId":    1,
-		"Source_Rf":          2,
-		"Source_Acoustic":    4,
-		"Source_Radar":       8,
-		"Source_Optical":     16,
-		"Source_Thermal":     32,
-		"Source_Seismic":     64,
-		"Source_Magnetic":    128,
-	}
-)
-
-func (x TAKDetection_Source) Enum() *TAKDetection_Source {
-	p := new(TAKDetection_Source)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_Source) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_Source) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[19].Descriptor()
-}
-
-func (TAKDetection_Source) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[19]
-}
-
-func (x TAKDetection_Source) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_Source.Descriptor instead.
-func (TAKDetection_Source) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 1}
-}
-
-// Where the reported track is in its life cycle.
-type TAKDetection_State int32
-
-const (
-	TAKDetection_State_Unspecified TAKDetection_State = 0 // state not stated
-	TAKDetection_State_New         TAKDetection_State = 1 // first report of the object
-	TAKDetection_State_Active      TAKDetection_State = 2 // updated from a fresh measurement
-	TAKDetection_State_Coasting    TAKDetection_State = 3 // no fresh measurement; position predicted
-	TAKDetection_State_Lost        TAKDetection_State = 4 // final update; receivers may remove the object
-)
-
-// Enum value maps for TAKDetection_State.
-var (
-	TAKDetection_State_name = map[int32]string{
-		0: "State_Unspecified",
-		1: "State_New",
-		2: "State_Active",
-		3: "State_Coasting",
-		4: "State_Lost",
-	}
-	TAKDetection_State_value = map[string]int32{
-		"State_Unspecified": 0,
-		"State_New":         1,
-		"State_Active":      2,
-		"State_Coasting":    3,
-		"State_Lost":        4,
-	}
-)
-
-func (x TAKDetection_State) Enum() *TAKDetection_State {
-	p := new(TAKDetection_State)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_State) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[20].Descriptor()
-}
-
-func (TAKDetection_State) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[20]
-}
-
-func (x TAKDetection_State) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_State.Descriptor instead.
-func (TAKDetection_State) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 2}
-}
-
-// How the distance between the object and the reporting sensor is changing.
-type TAKDetection_Trend int32
-
-const (
-	TAKDetection_Trend_Unspecified TAKDetection_Trend = 0 // trend not stated
-	TAKDetection_Trend_Closing     TAKDetection_Trend = 1 // distance shrinking
-	TAKDetection_Trend_Steady      TAKDetection_Trend = 2 // distance holding
-	TAKDetection_Trend_Opening     TAKDetection_Trend = 3 // distance growing
-)
-
-// Enum value maps for TAKDetection_Trend.
-var (
-	TAKDetection_Trend_name = map[int32]string{
-		0: "Trend_Unspecified",
-		1: "Trend_Closing",
-		2: "Trend_Steady",
-		3: "Trend_Opening",
-	}
-	TAKDetection_Trend_value = map[string]int32{
-		"Trend_Unspecified": 0,
-		"Trend_Closing":     1,
-		"Trend_Steady":      2,
-		"Trend_Opening":     3,
-	}
-)
-
-func (x TAKDetection_Trend) Enum() *TAKDetection_Trend {
-	p := new(TAKDetection_Trend)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_Trend) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_Trend) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[21].Descriptor()
-}
-
-func (TAKDetection_Trend) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[21]
-}
-
-func (x TAKDetection_Trend) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_Trend.Descriptor instead.
-func (TAKDetection_Trend) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 3}
-}
-
-// Type of uas_id. Values match the ASTM F3411 UAS ID types.
-type TAKDetection_UasIdType int32
-
-const (
-	TAKDetection_UasIdType_Unspecified     TAKDetection_UasIdType = 0 // no ID type
-	TAKDetection_UasIdType_SerialNumber    TAKDetection_UasIdType = 1 // ANSI/CTA-2063-A serial number
-	TAKDetection_UasIdType_CaaRegistration TAKDetection_UasIdType = 2 // civil aviation authority registration ID
-	TAKDetection_UasIdType_UtmAssigned     TAKDetection_UasIdType = 3 // UTM-assigned UUID
-	TAKDetection_UasIdType_SpecificSession TAKDetection_UasIdType = 4 // specific session ID
-)
-
-// Enum value maps for TAKDetection_UasIdType.
-var (
-	TAKDetection_UasIdType_name = map[int32]string{
-		0: "UasIdType_Unspecified",
-		1: "UasIdType_SerialNumber",
-		2: "UasIdType_CaaRegistration",
-		3: "UasIdType_UtmAssigned",
-		4: "UasIdType_SpecificSession",
-	}
-	TAKDetection_UasIdType_value = map[string]int32{
-		"UasIdType_Unspecified":     0,
-		"UasIdType_SerialNumber":    1,
-		"UasIdType_CaaRegistration": 2,
-		"UasIdType_UtmAssigned":     3,
-		"UasIdType_SpecificSession": 4,
-	}
-)
-
-func (x TAKDetection_UasIdType) Enum() *TAKDetection_UasIdType {
-	p := new(TAKDetection_UasIdType)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_UasIdType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_UasIdType) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[22].Descriptor()
-}
-
-func (TAKDetection_UasIdType) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[22]
-}
-
-func (x TAKDetection_UasIdType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_UasIdType.Descriptor instead.
-func (TAKDetection_UasIdType) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 4}
-}
-
-// Operational status of the UAS. Values match the ASTM F3411 operational
-// status.
-type TAKDetection_UasStatus int32
-
-const (
-	TAKDetection_UasStatus_Unspecified   TAKDetection_UasStatus = 0 // status undeclared
-	TAKDetection_UasStatus_Ground        TAKDetection_UasStatus = 1 // on the ground
-	TAKDetection_UasStatus_Airborne      TAKDetection_UasStatus = 2 // in flight
-	TAKDetection_UasStatus_Emergency     TAKDetection_UasStatus = 3 // emergency declared
-	TAKDetection_UasStatus_SystemFailure TAKDetection_UasStatus = 4 // Remote ID system failure
-)
-
-// Enum value maps for TAKDetection_UasStatus.
-var (
-	TAKDetection_UasStatus_name = map[int32]string{
-		0: "UasStatus_Unspecified",
-		1: "UasStatus_Ground",
-		2: "UasStatus_Airborne",
-		3: "UasStatus_Emergency",
-		4: "UasStatus_SystemFailure",
-	}
-	TAKDetection_UasStatus_value = map[string]int32{
-		"UasStatus_Unspecified":   0,
-		"UasStatus_Ground":        1,
-		"UasStatus_Airborne":      2,
-		"UasStatus_Emergency":     3,
-		"UasStatus_SystemFailure": 4,
-	}
-)
-
-func (x TAKDetection_UasStatus) Enum() *TAKDetection_UasStatus {
-	p := new(TAKDetection_UasStatus)
-	*p = x
-	return p
-}
-
-func (x TAKDetection_UasStatus) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TAKDetection_UasStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_meshtastic_atak_proto_enumTypes[23].Descriptor()
-}
-
-func (TAKDetection_UasStatus) Type() protoreflect.EnumType {
-	return &file_meshtastic_atak_proto_enumTypes[23]
-}
-
-func (x TAKDetection_UasStatus) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TAKDetection_UasStatus.Descriptor instead.
-func (TAKDetection_UasStatus) EnumDescriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18, 5}
-}
-
 // Packets for the official ATAK Plugin
 type TAKPacket struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4157,164 +3804,6 @@ func (x *SensorFov) GetModel() string {
 	return ""
 }
 
-// Metadata for an event reporting an object found by a passive sensor: an
-// uncrewed aircraft (UAS), its operator or home point, a person or a vehicle.
-//
-// Attaches to any TAKPacketV2, like TAKEnvironment and SensorFov. The event
-// still carries the object's position, CoT type and links. Affiliation is not
-// encoded here: the CoT type carries it, and the producer chooses it.
-//
-// Carries no identifier except the UAS ID that Remote ID broadcasts.
-type TAKDetection struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// What the reported object is.
-	Kind TAKDetection_Kind `protobuf:"varint,1,opt,name=kind,proto3,enum=meshtastic.TAKDetection_Kind" json:"kind,omitempty"`
-	// Kinds of sensing behind this report: a bitwise OR of Source values.
-	// 0 = not stated.
-	Sources uint32 `protobuf:"varint,2,opt,name=sources,proto3" json:"sources,omitempty"`
-	// Producer's confidence in the report, in percent (0-100). 0 = unknown.
-	Confidence uint32 `protobuf:"varint,3,opt,name=confidence,proto3" json:"confidence,omitempty"`
-	// Where the track is in its life cycle.
-	State TAKDetection_State `protobuf:"varint,4,opt,name=state,proto3,enum=meshtastic.TAKDetection_State" json:"state,omitempty"`
-	// Whether the object is closing on or opening from the reporting sensor.
-	Trend TAKDetection_Trend `protobuf:"varint,5,opt,name=trend,proto3,enum=meshtastic.TAKDetection_Trend" json:"trend,omitempty"`
-	// Number of objects this event stands for. 0 = one.
-	Count uint32 `protobuf:"varint,6,opt,name=count,proto3" json:"count,omitempty"`
-	// True when the event's point is the reporting sensor, because the
-	// object's position is unknown.
-	SensorAnchored bool `protobuf:"varint,7,opt,name=sensor_anchored,json=sensorAnchored,proto3" json:"sensor_anchored,omitempty"`
-	// Horizontal position uncertainty in meters, the CoT point's `ce`.
-	// 0 = unknown.
-	CepM uint32 `protobuf:"varint,8,opt,name=cep_m,json=cepM,proto3" json:"cep_m,omitempty"`
-	// Calibrated received power at the reporting sensor, in dBm. 0 = unknown.
-	RssiDbm int32 `protobuf:"zigzag32,9,opt,name=rssi_dbm,json=rssiDbm,proto3" json:"rssi_dbm,omitempty"`
-	// UAS ID from a Remote ID broadcast, at most 20 bytes. A serial number or
-	// CAA registration (see uas_id_type) is ASCII text without the broadcast's
-	// trailing NUL fill; any other ID type carries the field's bytes as
-	// broadcast. Set only when kind is Kind_Uas.
-	UasId []byte `protobuf:"bytes,10,opt,name=uas_id,json=uasId,proto3" json:"uas_id,omitempty"`
-	// Type of uas_id.
-	UasIdType TAKDetection_UasIdType `protobuf:"varint,11,opt,name=uas_id_type,json=uasIdType,proto3,enum=meshtastic.TAKDetection_UasIdType" json:"uas_id_type,omitempty"`
-	// Operational status from a Remote ID broadcast.
-	UasStatus     TAKDetection_UasStatus `protobuf:"varint,12,opt,name=uas_status,json=uasStatus,proto3,enum=meshtastic.TAKDetection_UasStatus" json:"uas_status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TAKDetection) Reset() {
-	*x = TAKDetection{}
-	mi := &file_meshtastic_atak_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TAKDetection) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TAKDetection) ProtoMessage() {}
-
-func (x *TAKDetection) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TAKDetection.ProtoReflect.Descriptor instead.
-func (*TAKDetection) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *TAKDetection) GetKind() TAKDetection_Kind {
-	if x != nil {
-		return x.Kind
-	}
-	return TAKDetection_Kind_Unspecified
-}
-
-func (x *TAKDetection) GetSources() uint32 {
-	if x != nil {
-		return x.Sources
-	}
-	return 0
-}
-
-func (x *TAKDetection) GetConfidence() uint32 {
-	if x != nil {
-		return x.Confidence
-	}
-	return 0
-}
-
-func (x *TAKDetection) GetState() TAKDetection_State {
-	if x != nil {
-		return x.State
-	}
-	return TAKDetection_State_Unspecified
-}
-
-func (x *TAKDetection) GetTrend() TAKDetection_Trend {
-	if x != nil {
-		return x.Trend
-	}
-	return TAKDetection_Trend_Unspecified
-}
-
-func (x *TAKDetection) GetCount() uint32 {
-	if x != nil {
-		return x.Count
-	}
-	return 0
-}
-
-func (x *TAKDetection) GetSensorAnchored() bool {
-	if x != nil {
-		return x.SensorAnchored
-	}
-	return false
-}
-
-func (x *TAKDetection) GetCepM() uint32 {
-	if x != nil {
-		return x.CepM
-	}
-	return 0
-}
-
-func (x *TAKDetection) GetRssiDbm() int32 {
-	if x != nil {
-		return x.RssiDbm
-	}
-	return 0
-}
-
-func (x *TAKDetection) GetUasId() []byte {
-	if x != nil {
-		return x.UasId
-	}
-	return nil
-}
-
-func (x *TAKDetection) GetUasIdType() TAKDetection_UasIdType {
-	if x != nil {
-		return x.UasIdType
-	}
-	return TAKDetection_UasIdType_Unspecified
-}
-
-func (x *TAKDetection) GetUasStatus() TAKDetection_UasStatus {
-	if x != nil {
-		return x.UasStatus
-	}
-	return TAKDetection_UasStatus_Unspecified
-}
-
 // TAKTALK chat message payload (CoT type m-t-t).
 //
 // TAKTALK is an ATAK plugin for voice + text team messaging. The voice
@@ -4356,7 +3845,7 @@ type TakTalkMessage struct {
 
 func (x *TakTalkMessage) Reset() {
 	*x = TakTalkMessage{}
-	mi := &file_meshtastic_atak_proto_msgTypes[19]
+	mi := &file_meshtastic_atak_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4368,7 +3857,7 @@ func (x *TakTalkMessage) String() string {
 func (*TakTalkMessage) ProtoMessage() {}
 
 func (x *TakTalkMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[19]
+	mi := &file_meshtastic_atak_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4381,7 +3870,7 @@ func (x *TakTalkMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakTalkMessage.ProtoReflect.Descriptor instead.
 func (*TakTalkMessage) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{19}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *TakTalkMessage) GetText() string {
@@ -4453,7 +3942,7 @@ type TakTalkRoomData struct {
 
 func (x *TakTalkRoomData) Reset() {
 	*x = TakTalkRoomData{}
-	mi := &file_meshtastic_atak_proto_msgTypes[20]
+	mi := &file_meshtastic_atak_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4465,7 +3954,7 @@ func (x *TakTalkRoomData) String() string {
 func (*TakTalkRoomData) ProtoMessage() {}
 
 func (x *TakTalkRoomData) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[20]
+	mi := &file_meshtastic_atak_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4478,7 +3967,7 @@ func (x *TakTalkRoomData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakTalkRoomData.ProtoReflect.Descriptor instead.
 func (*TakTalkRoomData) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{20}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{19}
 }
 
 // Deprecated: Marked as deprecated in meshtastic/atak.proto.
@@ -4531,7 +4020,7 @@ type VoiceProfile struct {
 
 func (x *VoiceProfile) Reset() {
 	*x = VoiceProfile{}
-	mi := &file_meshtastic_atak_proto_msgTypes[21]
+	mi := &file_meshtastic_atak_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4543,7 +4032,7 @@ func (x *VoiceProfile) String() string {
 func (*VoiceProfile) ProtoMessage() {}
 
 func (x *VoiceProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[21]
+	mi := &file_meshtastic_atak_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4556,7 +4045,7 @@ func (x *VoiceProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoiceProfile.ProtoReflect.Descriptor instead.
 func (*VoiceProfile) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{21}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *VoiceProfile) GetVoiceProfileId() string {
@@ -4594,7 +4083,7 @@ type VoiceProfileRequest struct {
 
 func (x *VoiceProfileRequest) Reset() {
 	*x = VoiceProfileRequest{}
-	mi := &file_meshtastic_atak_proto_msgTypes[22]
+	mi := &file_meshtastic_atak_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4606,7 +4095,7 @@ func (x *VoiceProfileRequest) String() string {
 func (*VoiceProfileRequest) ProtoMessage() {}
 
 func (x *VoiceProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[22]
+	mi := &file_meshtastic_atak_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4619,7 +4108,7 @@ func (x *VoiceProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoiceProfileRequest.ProtoReflect.Descriptor instead.
 func (*VoiceProfileRequest) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{22}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *VoiceProfileRequest) GetVoiceProfileId() string {
@@ -4642,7 +4131,7 @@ type TakTalkRoomRequest struct {
 
 func (x *TakTalkRoomRequest) Reset() {
 	*x = TakTalkRoomRequest{}
-	mi := &file_meshtastic_atak_proto_msgTypes[23]
+	mi := &file_meshtastic_atak_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4654,7 +4143,7 @@ func (x *TakTalkRoomRequest) String() string {
 func (*TakTalkRoomRequest) ProtoMessage() {}
 
 func (x *TakTalkRoomRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[23]
+	mi := &file_meshtastic_atak_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4667,7 +4156,7 @@ func (x *TakTalkRoomRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakTalkRoomRequest.ProtoReflect.Descriptor instead.
 func (*TakTalkRoomRequest) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{23}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TakTalkRoomRequest) GetRoomId() string {
@@ -4704,7 +4193,7 @@ type Marti struct {
 
 func (x *Marti) Reset() {
 	*x = Marti{}
-	mi := &file_meshtastic_atak_proto_msgTypes[24]
+	mi := &file_meshtastic_atak_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4716,7 +4205,7 @@ func (x *Marti) String() string {
 func (*Marti) ProtoMessage() {}
 
 func (x *Marti) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[24]
+	mi := &file_meshtastic_atak_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4729,7 +4218,7 @@ func (x *Marti) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Marti.ProtoReflect.Descriptor instead.
 func (*Marti) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{24}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Marti) GetDestCallsign() []string {
@@ -4819,9 +4308,6 @@ type TAKPacketV2 struct {
 	// hour of current wall time. `optional` is deliberate. It costs essentially
 	// nothing and distinguishes "sender did not populate this" from a legitimate zero.
 	StartEpochLo14 *uint32 `protobuf:"varint,43,opt,name=start_epoch_lo14,json=startEpochLo14,proto3,oneof" json:"start_epoch_lo14,omitempty"`
-	// Passive-sensor metadata, present when this event reports an object a
-	// sensor found rather than the sender itself. See TAKDetection.
-	Detection *TAKDetection `protobuf:"bytes,47,opt,name=detection,proto3,oneof" json:"detection,omitempty"`
 	// Directed-routing recipient list (CoT <marti><dest callsign='X'/>…</marti>).
 	// Empty / unset = broadcast to all peers (the default for situational-awareness
 	// events). Populated for TAKTALK m-t-t, directed b-t-f DMs, and any other CoT
@@ -4857,7 +4343,7 @@ type TAKPacketV2 struct {
 
 func (x *TAKPacketV2) Reset() {
 	*x = TAKPacketV2{}
-	mi := &file_meshtastic_atak_proto_msgTypes[25]
+	mi := &file_meshtastic_atak_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4869,7 +4355,7 @@ func (x *TAKPacketV2) String() string {
 func (*TAKPacketV2) ProtoMessage() {}
 
 func (x *TAKPacketV2) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[25]
+	mi := &file_meshtastic_atak_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4882,7 +4368,7 @@ func (x *TAKPacketV2) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TAKPacketV2.ProtoReflect.Descriptor instead.
 func (*TAKPacketV2) Descriptor() ([]byte, []int) {
-	return file_meshtastic_atak_proto_rawDescGZIP(), []int{25}
+	return file_meshtastic_atak_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TAKPacketV2) GetCotTypeId() CotType {
@@ -5072,13 +4558,6 @@ func (x *TAKPacketV2) GetStartEpochLo14() uint32 {
 		return *x.StartEpochLo14
 	}
 	return 0
-}
-
-func (x *TAKPacketV2) GetDetection() *TAKDetection {
-	if x != nil {
-		return x.Detection
-	}
-	return nil
 }
 
 func (x *TAKPacketV2) GetMarti() *Marti {
@@ -5367,7 +4846,7 @@ type Route_Link struct {
 
 func (x *Route_Link) Reset() {
 	*x = Route_Link{}
-	mi := &file_meshtastic_atak_proto_msgTypes[26]
+	mi := &file_meshtastic_atak_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5379,7 +4858,7 @@ func (x *Route_Link) String() string {
 func (*Route_Link) ProtoMessage() {}
 
 func (x *Route_Link) ProtoReflect() protoreflect.Message {
-	mi := &file_meshtastic_atak_proto_msgTypes[26]
+	mi := &file_meshtastic_atak_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5719,68 +5198,7 @@ const file_meshtastic_atak_proto_rawDesc = "" +
 	"\rSensorType_Rf\x10\x05\x12\x14\n" +
 	"\x10SensorType_Other\x10\x06B\n" +
 	"\n" +
-	"\b_range_m\"\xa4\n" +
-	"\n" +
-	"\fTAKDetection\x121\n" +
-	"\x04kind\x18\x01 \x01(\x0e2\x1d.meshtastic.TAKDetection.KindR\x04kind\x12\x18\n" +
-	"\asources\x18\x02 \x01(\rR\asources\x12\x1e\n" +
-	"\n" +
-	"confidence\x18\x03 \x01(\rR\n" +
-	"confidence\x124\n" +
-	"\x05state\x18\x04 \x01(\x0e2\x1e.meshtastic.TAKDetection.StateR\x05state\x124\n" +
-	"\x05trend\x18\x05 \x01(\x0e2\x1e.meshtastic.TAKDetection.TrendR\x05trend\x12\x14\n" +
-	"\x05count\x18\x06 \x01(\rR\x05count\x12'\n" +
-	"\x0fsensor_anchored\x18\a \x01(\bR\x0esensorAnchored\x12\x13\n" +
-	"\x05cep_m\x18\b \x01(\rR\x04cepM\x12\x19\n" +
-	"\brssi_dbm\x18\t \x01(\x11R\arssiDbm\x12\x15\n" +
-	"\x06uas_id\x18\n" +
-	" \x01(\fR\x05uasId\x12B\n" +
-	"\vuas_id_type\x18\v \x01(\x0e2\".meshtastic.TAKDetection.UasIdTypeR\tuasIdType\x12A\n" +
-	"\n" +
-	"uas_status\x18\f \x01(\x0e2\".meshtastic.TAKDetection.UasStatusR\tuasStatus\"\x85\x01\n" +
-	"\x04Kind\x12\x14\n" +
-	"\x10Kind_Unspecified\x10\x00\x12\f\n" +
-	"\bKind_Uas\x10\x01\x12\x14\n" +
-	"\x10Kind_UasOperator\x10\x02\x12\x10\n" +
-	"\fKind_UasHome\x10\x03\x12\x0f\n" +
-	"\vKind_Person\x10\x04\x12\x10\n" +
-	"\fKind_Vehicle\x10\x05\x12\x0e\n" +
-	"\n" +
-	"Kind_Other\x10\x06\"\xbd\x01\n" +
-	"\x06Source\x12\x16\n" +
-	"\x12Source_Unspecified\x10\x00\x12\x13\n" +
-	"\x0fSource_RemoteId\x10\x01\x12\r\n" +
-	"\tSource_Rf\x10\x02\x12\x13\n" +
-	"\x0fSource_Acoustic\x10\x04\x12\x10\n" +
-	"\fSource_Radar\x10\b\x12\x12\n" +
-	"\x0eSource_Optical\x10\x10\x12\x12\n" +
-	"\x0eSource_Thermal\x10 \x12\x12\n" +
-	"\x0eSource_Seismic\x10@\x12\x14\n" +
-	"\x0fSource_Magnetic\x10\x80\x01\"c\n" +
-	"\x05State\x12\x15\n" +
-	"\x11State_Unspecified\x10\x00\x12\r\n" +
-	"\tState_New\x10\x01\x12\x10\n" +
-	"\fState_Active\x10\x02\x12\x12\n" +
-	"\x0eState_Coasting\x10\x03\x12\x0e\n" +
-	"\n" +
-	"State_Lost\x10\x04\"V\n" +
-	"\x05Trend\x12\x15\n" +
-	"\x11Trend_Unspecified\x10\x00\x12\x11\n" +
-	"\rTrend_Closing\x10\x01\x12\x10\n" +
-	"\fTrend_Steady\x10\x02\x12\x11\n" +
-	"\rTrend_Opening\x10\x03\"\x9b\x01\n" +
-	"\tUasIdType\x12\x19\n" +
-	"\x15UasIdType_Unspecified\x10\x00\x12\x1a\n" +
-	"\x16UasIdType_SerialNumber\x10\x01\x12\x1d\n" +
-	"\x19UasIdType_CaaRegistration\x10\x02\x12\x19\n" +
-	"\x15UasIdType_UtmAssigned\x10\x03\x12\x1d\n" +
-	"\x19UasIdType_SpecificSession\x10\x04\"\x8a\x01\n" +
-	"\tUasStatus\x12\x19\n" +
-	"\x15UasStatus_Unspecified\x10\x00\x12\x14\n" +
-	"\x10UasStatus_Ground\x10\x01\x12\x16\n" +
-	"\x12UasStatus_Airborne\x10\x02\x12\x17\n" +
-	"\x13UasStatus_Emergency\x10\x03\x12\x1b\n" +
-	"\x17UasStatus_SystemFailure\x10\x04\"\xa2\x01\n" +
+	"\b_range_m\"\xa2\x01\n" +
 	"\x0eTakTalkMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1f\n" +
 	"\vchatroom_id\x18\x02 \x01(\tR\n" +
@@ -5803,7 +5221,7 @@ const file_meshtastic_atak_proto_rawDesc = "" +
 	"\x12TakTalkRoomRequest\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\",\n" +
 	"\x05Marti\x12#\n" +
-	"\rdest_callsign\x18\x01 \x03(\tR\fdestCallsign\"\xfc\x0f\n" +
+	"\rdest_callsign\x18\x01 \x03(\tR\fdestCallsign\"\xb1\x0f\n" +
 	"\vTAKPacketV2\x123\n" +
 	"\vcot_type_id\x18\x01 \x01(\x0e2\x13.meshtastic.CotTypeR\tcotTypeId\x12$\n" +
 	"\x03how\x18\x02 \x01(\x0e2\x12.meshtastic.CotHowR\x03how\x12\x1a\n" +
@@ -5838,9 +5256,8 @@ const file_meshtastic_atak_proto_rawDesc = "" +
 	"\venvironment\x18\x19 \x01(\v2\x1a.meshtastic.TAKEnvironmentH\x01R\venvironment\x88\x01\x01\x129\n" +
 	"\n" +
 	"sensor_fov\x18\x1a \x01(\v2\x15.meshtastic.SensorFovH\x02R\tsensorFov\x88\x01\x01\x12-\n" +
-	"\x10start_epoch_lo14\x18+ \x01(\rH\x03R\x0estartEpochLo14\x88\x01\x01\x12;\n" +
-	"\tdetection\x18/ \x01(\v2\x18.meshtastic.TAKDetectionH\x04R\tdetection\x88\x01\x01\x12,\n" +
-	"\x05marti\x18\x1d \x01(\v2\x11.meshtastic.MartiH\x05R\x05marti\x88\x01\x01\x12)\n" +
+	"\x10start_epoch_lo14\x18+ \x01(\rH\x03R\x0estartEpochLo14\x88\x01\x01\x12,\n" +
+	"\x05marti\x18\x1d \x01(\v2\x11.meshtastic.MartiH\x04R\x05marti\x88\x01\x01\x12)\n" +
 	"\x04chat\x18\x1f \x01(\v2\x13.meshtastic.GeoChatH\x00R\x04chat\x127\n" +
 	"\baircraft\x18  \x01(\v2\x19.meshtastic.AircraftTrackH\x00R\baircraft\x12\x1f\n" +
 	"\n" +
@@ -5860,9 +5277,7 @@ const file_meshtastic_atak_proto_rawDesc = "" +
 	"\x0fpayload_variantB\x0e\n" +
 	"\f_environmentB\r\n" +
 	"\v_sensor_fovB\x13\n" +
-	"\x11_start_epoch_lo14B\f\n" +
-	"\n" +
-	"_detectionB\b\n" +
+	"\x11_start_epoch_lo14B\b\n" +
 	"\x06_martiJ\x04\b\x1b\x10\x1cJ\x04\b\x1c\x10\x1dJ\x04\b\x1e\x10\x1f*\x96\x03\n" +
 	"\x04Team\x12*\n" +
 	"\x10Unspecifed_Color\x10\x00\x1a\x14\xca\xf3\x18\x10:\x0eDefault (Cyan)\x12\x16\n" +
@@ -6063,8 +5478,8 @@ func file_meshtastic_atak_proto_rawDescGZIP() []byte {
 	return file_meshtastic_atak_proto_rawDescData
 }
 
-var file_meshtastic_atak_proto_enumTypes = make([]protoimpl.EnumInfo, 24)
-var file_meshtastic_atak_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_meshtastic_atak_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
+var file_meshtastic_atak_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_meshtastic_atak_proto_goTypes = []any{
 	(Team)(0),                     // 0: meshtastic.Team
 	(MemberRole)(0),               // 1: meshtastic.MemberRole
@@ -6084,46 +5499,39 @@ var file_meshtastic_atak_proto_goTypes = []any{
 	(TaskRequest_Priority)(0),     // 15: meshtastic.TaskRequest.Priority
 	(TaskRequest_Status)(0),       // 16: meshtastic.TaskRequest.Status
 	(SensorFov_SensorType)(0),     // 17: meshtastic.SensorFov.SensorType
-	(TAKDetection_Kind)(0),        // 18: meshtastic.TAKDetection.Kind
-	(TAKDetection_Source)(0),      // 19: meshtastic.TAKDetection.Source
-	(TAKDetection_State)(0),       // 20: meshtastic.TAKDetection.State
-	(TAKDetection_Trend)(0),       // 21: meshtastic.TAKDetection.Trend
-	(TAKDetection_UasIdType)(0),   // 22: meshtastic.TAKDetection.UasIdType
-	(TAKDetection_UasStatus)(0),   // 23: meshtastic.TAKDetection.UasStatus
-	(*TAKPacket)(nil),             // 24: meshtastic.TAKPacket
-	(*GeoChat)(nil),               // 25: meshtastic.GeoChat
-	(*Group)(nil),                 // 26: meshtastic.Group
-	(*Status)(nil),                // 27: meshtastic.Status
-	(*Contact)(nil),               // 28: meshtastic.Contact
-	(*PLI)(nil),                   // 29: meshtastic.PLI
-	(*AircraftTrack)(nil),         // 30: meshtastic.AircraftTrack
-	(*CotGeoPoint)(nil),           // 31: meshtastic.CotGeoPoint
-	(*DrawnShape)(nil),            // 32: meshtastic.DrawnShape
-	(*Marker)(nil),                // 33: meshtastic.Marker
-	(*RangeAndBearing)(nil),       // 34: meshtastic.RangeAndBearing
-	(*Route)(nil),                 // 35: meshtastic.Route
-	(*CasevacReport)(nil),         // 36: meshtastic.CasevacReport
-	(*ZMistEntry)(nil),            // 37: meshtastic.ZMistEntry
-	(*EmergencyAlert)(nil),        // 38: meshtastic.EmergencyAlert
-	(*TaskRequest)(nil),           // 39: meshtastic.TaskRequest
-	(*TAKEnvironment)(nil),        // 40: meshtastic.TAKEnvironment
-	(*SensorFov)(nil),             // 41: meshtastic.SensorFov
-	(*TAKDetection)(nil),          // 42: meshtastic.TAKDetection
-	(*TakTalkMessage)(nil),        // 43: meshtastic.TakTalkMessage
-	(*TakTalkRoomData)(nil),       // 44: meshtastic.TakTalkRoomData
-	(*VoiceProfile)(nil),          // 45: meshtastic.VoiceProfile
-	(*VoiceProfileRequest)(nil),   // 46: meshtastic.VoiceProfileRequest
-	(*TakTalkRoomRequest)(nil),    // 47: meshtastic.TakTalkRoomRequest
-	(*Marti)(nil),                 // 48: meshtastic.Marti
-	(*TAKPacketV2)(nil),           // 49: meshtastic.TAKPacketV2
-	(*Route_Link)(nil),            // 50: meshtastic.Route.Link
+	(*TAKPacket)(nil),             // 18: meshtastic.TAKPacket
+	(*GeoChat)(nil),               // 19: meshtastic.GeoChat
+	(*Group)(nil),                 // 20: meshtastic.Group
+	(*Status)(nil),                // 21: meshtastic.Status
+	(*Contact)(nil),               // 22: meshtastic.Contact
+	(*PLI)(nil),                   // 23: meshtastic.PLI
+	(*AircraftTrack)(nil),         // 24: meshtastic.AircraftTrack
+	(*CotGeoPoint)(nil),           // 25: meshtastic.CotGeoPoint
+	(*DrawnShape)(nil),            // 26: meshtastic.DrawnShape
+	(*Marker)(nil),                // 27: meshtastic.Marker
+	(*RangeAndBearing)(nil),       // 28: meshtastic.RangeAndBearing
+	(*Route)(nil),                 // 29: meshtastic.Route
+	(*CasevacReport)(nil),         // 30: meshtastic.CasevacReport
+	(*ZMistEntry)(nil),            // 31: meshtastic.ZMistEntry
+	(*EmergencyAlert)(nil),        // 32: meshtastic.EmergencyAlert
+	(*TaskRequest)(nil),           // 33: meshtastic.TaskRequest
+	(*TAKEnvironment)(nil),        // 34: meshtastic.TAKEnvironment
+	(*SensorFov)(nil),             // 35: meshtastic.SensorFov
+	(*TakTalkMessage)(nil),        // 36: meshtastic.TakTalkMessage
+	(*TakTalkRoomData)(nil),       // 37: meshtastic.TakTalkRoomData
+	(*VoiceProfile)(nil),          // 38: meshtastic.VoiceProfile
+	(*VoiceProfileRequest)(nil),   // 39: meshtastic.VoiceProfileRequest
+	(*TakTalkRoomRequest)(nil),    // 40: meshtastic.TakTalkRoomRequest
+	(*Marti)(nil),                 // 41: meshtastic.Marti
+	(*TAKPacketV2)(nil),           // 42: meshtastic.TAKPacketV2
+	(*Route_Link)(nil),            // 43: meshtastic.Route.Link
 }
 var file_meshtastic_atak_proto_depIdxs = []int32{
-	28, // 0: meshtastic.TAKPacket.contact:type_name -> meshtastic.Contact
-	26, // 1: meshtastic.TAKPacket.group:type_name -> meshtastic.Group
-	27, // 2: meshtastic.TAKPacket.status:type_name -> meshtastic.Status
-	29, // 3: meshtastic.TAKPacket.pli:type_name -> meshtastic.PLI
-	25, // 4: meshtastic.TAKPacket.chat:type_name -> meshtastic.GeoChat
+	22, // 0: meshtastic.TAKPacket.contact:type_name -> meshtastic.Contact
+	20, // 1: meshtastic.TAKPacket.group:type_name -> meshtastic.Group
+	21, // 2: meshtastic.TAKPacket.status:type_name -> meshtastic.Status
+	23, // 3: meshtastic.TAKPacket.pli:type_name -> meshtastic.PLI
+	19, // 4: meshtastic.TAKPacket.chat:type_name -> meshtastic.GeoChat
 	5,  // 5: meshtastic.GeoChat.receipt_type:type_name -> meshtastic.GeoChat.ReceiptType
 	1,  // 6: meshtastic.Group.role:type_name -> meshtastic.MemberRole
 	0,  // 7: meshtastic.Group.team:type_name -> meshtastic.Team
@@ -6133,54 +5541,48 @@ var file_meshtastic_atak_proto_depIdxs = []int32{
 	0,  // 11: meshtastic.DrawnShape.fill_color:type_name -> meshtastic.Team
 	8,  // 12: meshtastic.Marker.kind:type_name -> meshtastic.Marker.Kind
 	0,  // 13: meshtastic.Marker.color:type_name -> meshtastic.Team
-	31, // 14: meshtastic.RangeAndBearing.anchor:type_name -> meshtastic.CotGeoPoint
+	25, // 14: meshtastic.RangeAndBearing.anchor:type_name -> meshtastic.CotGeoPoint
 	0,  // 15: meshtastic.RangeAndBearing.stroke_color:type_name -> meshtastic.Team
 	9,  // 16: meshtastic.Route.method:type_name -> meshtastic.Route.Method
 	10, // 17: meshtastic.Route.direction:type_name -> meshtastic.Route.Direction
-	50, // 18: meshtastic.Route.links:type_name -> meshtastic.Route.Link
+	43, // 18: meshtastic.Route.links:type_name -> meshtastic.Route.Link
 	11, // 19: meshtastic.CasevacReport.precedence:type_name -> meshtastic.CasevacReport.Precedence
 	13, // 20: meshtastic.CasevacReport.security:type_name -> meshtastic.CasevacReport.Security
 	12, // 21: meshtastic.CasevacReport.hlz_marking:type_name -> meshtastic.CasevacReport.HlzMarking
-	37, // 22: meshtastic.CasevacReport.zmist:type_name -> meshtastic.ZMistEntry
+	31, // 22: meshtastic.CasevacReport.zmist:type_name -> meshtastic.ZMistEntry
 	14, // 23: meshtastic.EmergencyAlert.type:type_name -> meshtastic.EmergencyAlert.Type
 	15, // 24: meshtastic.TaskRequest.priority:type_name -> meshtastic.TaskRequest.Priority
 	16, // 25: meshtastic.TaskRequest.status:type_name -> meshtastic.TaskRequest.Status
 	17, // 26: meshtastic.SensorFov.type:type_name -> meshtastic.SensorFov.SensorType
-	18, // 27: meshtastic.TAKDetection.kind:type_name -> meshtastic.TAKDetection.Kind
-	20, // 28: meshtastic.TAKDetection.state:type_name -> meshtastic.TAKDetection.State
-	21, // 29: meshtastic.TAKDetection.trend:type_name -> meshtastic.TAKDetection.Trend
-	22, // 30: meshtastic.TAKDetection.uas_id_type:type_name -> meshtastic.TAKDetection.UasIdType
-	23, // 31: meshtastic.TAKDetection.uas_status:type_name -> meshtastic.TAKDetection.UasStatus
-	3,  // 32: meshtastic.TAKPacketV2.cot_type_id:type_name -> meshtastic.CotType
-	2,  // 33: meshtastic.TAKPacketV2.how:type_name -> meshtastic.CotHow
-	0,  // 34: meshtastic.TAKPacketV2.team:type_name -> meshtastic.Team
-	1,  // 35: meshtastic.TAKPacketV2.role:type_name -> meshtastic.MemberRole
-	4,  // 36: meshtastic.TAKPacketV2.geo_src:type_name -> meshtastic.GeoPointSource
-	4,  // 37: meshtastic.TAKPacketV2.alt_src:type_name -> meshtastic.GeoPointSource
-	40, // 38: meshtastic.TAKPacketV2.environment:type_name -> meshtastic.TAKEnvironment
-	41, // 39: meshtastic.TAKPacketV2.sensor_fov:type_name -> meshtastic.SensorFov
-	42, // 40: meshtastic.TAKPacketV2.detection:type_name -> meshtastic.TAKDetection
-	48, // 41: meshtastic.TAKPacketV2.marti:type_name -> meshtastic.Marti
-	25, // 42: meshtastic.TAKPacketV2.chat:type_name -> meshtastic.GeoChat
-	30, // 43: meshtastic.TAKPacketV2.aircraft:type_name -> meshtastic.AircraftTrack
-	32, // 44: meshtastic.TAKPacketV2.shape:type_name -> meshtastic.DrawnShape
-	33, // 45: meshtastic.TAKPacketV2.marker:type_name -> meshtastic.Marker
-	34, // 46: meshtastic.TAKPacketV2.rab:type_name -> meshtastic.RangeAndBearing
-	35, // 47: meshtastic.TAKPacketV2.route:type_name -> meshtastic.Route
-	36, // 48: meshtastic.TAKPacketV2.casevac:type_name -> meshtastic.CasevacReport
-	38, // 49: meshtastic.TAKPacketV2.emergency:type_name -> meshtastic.EmergencyAlert
-	39, // 50: meshtastic.TAKPacketV2.task:type_name -> meshtastic.TaskRequest
-	43, // 51: meshtastic.TAKPacketV2.taktalk:type_name -> meshtastic.TakTalkMessage
-	44, // 52: meshtastic.TAKPacketV2.taktalk_room:type_name -> meshtastic.TakTalkRoomData
-	45, // 53: meshtastic.TAKPacketV2.voice_profile:type_name -> meshtastic.VoiceProfile
-	46, // 54: meshtastic.TAKPacketV2.voice_profile_request:type_name -> meshtastic.VoiceProfileRequest
-	47, // 55: meshtastic.TAKPacketV2.taktalk_room_request:type_name -> meshtastic.TakTalkRoomRequest
-	31, // 56: meshtastic.Route.Link.point:type_name -> meshtastic.CotGeoPoint
-	57, // [57:57] is the sub-list for method output_type
-	57, // [57:57] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	3,  // 27: meshtastic.TAKPacketV2.cot_type_id:type_name -> meshtastic.CotType
+	2,  // 28: meshtastic.TAKPacketV2.how:type_name -> meshtastic.CotHow
+	0,  // 29: meshtastic.TAKPacketV2.team:type_name -> meshtastic.Team
+	1,  // 30: meshtastic.TAKPacketV2.role:type_name -> meshtastic.MemberRole
+	4,  // 31: meshtastic.TAKPacketV2.geo_src:type_name -> meshtastic.GeoPointSource
+	4,  // 32: meshtastic.TAKPacketV2.alt_src:type_name -> meshtastic.GeoPointSource
+	34, // 33: meshtastic.TAKPacketV2.environment:type_name -> meshtastic.TAKEnvironment
+	35, // 34: meshtastic.TAKPacketV2.sensor_fov:type_name -> meshtastic.SensorFov
+	41, // 35: meshtastic.TAKPacketV2.marti:type_name -> meshtastic.Marti
+	19, // 36: meshtastic.TAKPacketV2.chat:type_name -> meshtastic.GeoChat
+	24, // 37: meshtastic.TAKPacketV2.aircraft:type_name -> meshtastic.AircraftTrack
+	26, // 38: meshtastic.TAKPacketV2.shape:type_name -> meshtastic.DrawnShape
+	27, // 39: meshtastic.TAKPacketV2.marker:type_name -> meshtastic.Marker
+	28, // 40: meshtastic.TAKPacketV2.rab:type_name -> meshtastic.RangeAndBearing
+	29, // 41: meshtastic.TAKPacketV2.route:type_name -> meshtastic.Route
+	30, // 42: meshtastic.TAKPacketV2.casevac:type_name -> meshtastic.CasevacReport
+	32, // 43: meshtastic.TAKPacketV2.emergency:type_name -> meshtastic.EmergencyAlert
+	33, // 44: meshtastic.TAKPacketV2.task:type_name -> meshtastic.TaskRequest
+	36, // 45: meshtastic.TAKPacketV2.taktalk:type_name -> meshtastic.TakTalkMessage
+	37, // 46: meshtastic.TAKPacketV2.taktalk_room:type_name -> meshtastic.TakTalkRoomData
+	38, // 47: meshtastic.TAKPacketV2.voice_profile:type_name -> meshtastic.VoiceProfile
+	39, // 48: meshtastic.TAKPacketV2.voice_profile_request:type_name -> meshtastic.VoiceProfileRequest
+	40, // 49: meshtastic.TAKPacketV2.taktalk_room_request:type_name -> meshtastic.TakTalkRoomRequest
+	25, // 50: meshtastic.Route.Link.point:type_name -> meshtastic.CotGeoPoint
+	51, // [51:51] is the sub-list for method output_type
+	51, // [51:51] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_meshtastic_atak_proto_init() }
@@ -6196,7 +5598,7 @@ func file_meshtastic_atak_proto_init() {
 	}
 	file_meshtastic_atak_proto_msgTypes[1].OneofWrappers = []any{}
 	file_meshtastic_atak_proto_msgTypes[17].OneofWrappers = []any{}
-	file_meshtastic_atak_proto_msgTypes[25].OneofWrappers = []any{
+	file_meshtastic_atak_proto_msgTypes[24].OneofWrappers = []any{
 		(*TAKPacketV2_Chat)(nil),
 		(*TAKPacketV2_Aircraft)(nil),
 		(*TAKPacketV2_RawDetail)(nil),
@@ -6218,8 +5620,8 @@ func file_meshtastic_atak_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meshtastic_atak_proto_rawDesc), len(file_meshtastic_atak_proto_rawDesc)),
-			NumEnums:      24,
-			NumMessages:   27,
+			NumEnums:      18,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
