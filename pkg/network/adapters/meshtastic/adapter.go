@@ -140,8 +140,12 @@ func (p *sMeshtasticAdapter) Consume(pCtx context.Context) (layer1.IMessage, err
 }
 
 func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
-	defer func() { _ = p.fSerialRadio.close() }()
 	msgSize := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
+
+	go func() {
+		<-pCtx.Done()
+		_ = p.fSerialRadio.close() // break reader
+	}()
 
 	for {
 		if err := pCtx.Err(); err != nil {
@@ -151,7 +155,7 @@ func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
 		logBuilder.WithConn(p.fSerialRadio.devPath)
 
-		pldBytes, err := p.fSerialRadio.read(pCtx, p.fChannel)
+		pldBytes, err := p.fSerialRadio.read(p.fChannel)
 		if err != nil {
 			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
 			_ = p.fSerialRadio.reopen(pCtx, time.Minute)

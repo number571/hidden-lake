@@ -94,6 +94,8 @@ func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	_ = r.close()
+
 	ctx, cancel := context.WithTimeout(pCtx, pTimeout)
 	defer cancel()
 
@@ -102,7 +104,6 @@ func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error
 		return err
 	}
 
-	_ = r.close()
 	r.port = serialRadio.port
 
 	return nil
@@ -143,16 +144,13 @@ func (r *serialRadio) send(channel uint8, body []byte) error {
 	return sendProto(r.port, pack)
 }
 
-func (r *serialRadio) read(ctx context.Context, channel uint8) ([]byte, error) {
+func (r *serialRadio) read(channel uint8) ([]byte, error) {
 	if r.port == nil {
 		return nil, ErrSerialNotInitialized
 	}
 
 	buf := make([]byte, 1)
 	for {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
 		if _, err := io.ReadFull(r.port, buf); err != nil {
 			return nil, err
 		}

@@ -306,6 +306,16 @@ func TestHTTPAdapter(t *testing.T) { // nolint: gocyclo, maintidx
 		t.Fatal("success produce with incorect request to undefined adapter")
 	}
 
+	netMsg3 := layer1.NewMessage(
+		layer1.NewConstructSettings(&layer1.SConstructSettings{
+			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+		}),
+		[]byte("hello, world!"),
+	)
+	if err := adapter2.Produce(ctx, netMsg3); err == nil {
+		t.Fatal("success produce with incorect message size")
+	}
+
 	cancel()
 	time.Sleep(200 * time.Millisecond)
 }

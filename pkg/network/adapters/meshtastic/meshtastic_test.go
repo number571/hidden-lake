@@ -58,67 +58,6 @@ func TestError(t *testing.T) {
 	}
 }
 
-// func TestMeshtasticRunSerialListener(t *testing.T) {
-// 	t.Parallel()
-
-// 	_ = NewSettings(nil)
-
-// 	adapterSettings := adapters.NewSettings(&adapters.SSettings{
-// 		FMessageSizeBytes: CLimitMessageSizeBytes,
-// 		FWorkSizeBits:     0,
-// 		FNetworkKey:       "",
-// 	})
-
-// 	settings := NewSettings(&SSettings{
-// 		FAdapterSettings: adapterSettings,
-// 		FServeSettings: &SServeSettings{
-// 			FAddress:      "/dev/ttyUSB0",
-// 			FMaxDelayTime: 100 * time.Millisecond,
-// 		},
-// 	})
-
-// 	meshtasticAdapter := NewMeshtasticAdapter(
-// 		settings,
-// 		cache.NewLRUCache(16),
-// 	)
-
-// 	_meshtasticAdapter := meshtasticAdapter.(*sMeshtasticAdapter)
-// 	_meshtasticAdapter.fSerialRadio.port = &tsReadWriteCloser{}
-
-// 	ctx, cancel := context.WithCancel(context.Background())
-// 	defer cancel()
-
-// 	go func() {
-// 		_ = _meshtasticAdapter.runSerialListener(ctx)
-// 	}()
-
-// 	msg := []byte("hello, world!")
-// 	_meshtasticAdapter.fSerialRadio.send(0, msg)
-// }
-
-// var (
-// 	_ io.ReadWriteCloser = &tsReadWriteCloser{}
-// )
-
-// type tsReadWriteCloser struct {
-// 	b []byte
-// }
-
-// func (p *tsReadWriteCloser) Read(b []byte) (n int, err error) {
-// 	n = copy(b, p.b)
-// 	p.b = p.b[n:]
-// 	return n, nil
-// }
-
-// func (p *tsReadWriteCloser) Write(b []byte) (n int, err error) {
-// 	p.b = append(p.b, b...)
-// 	return len(b), nil
-// }
-
-// func (p *tsReadWriteCloser) Close() error {
-// 	return nil
-// }
-
 func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	t.Parallel()
 
