@@ -12,9 +12,9 @@ type sDownloadProcess struct {
 }
 
 type sDownloadProcessKey struct {
-	FFriend string `json:"friend"`
-	FName   string `json:"name"`
-	FPublic bool   `json:"public"`
+	FFileName string `json:"filename"`
+	FFriend   string `json:"friend"`
+	FPublic   bool   `json:"public"`
 }
 
 type sDownloadProcessValue struct {
@@ -60,9 +60,9 @@ func NewDownloadProcessValue(incIndex, download, fileSize uint64) IDownloadProce
 
 func NewDownloadProcessKey(friend, filename string, isPublic bool) IDownloadProcessKey {
 	return sDownloadProcessKey{
-		FFriend: friend,
-		FName:   filename,
-		FPublic: isPublic,
+		FFriend:   friend,
+		FFileName: filename,
+		FPublic:   isPublic,
 	}
 }
 
@@ -110,7 +110,7 @@ func (p sDownloadProcessKey) GetFriend() string {
 }
 
 func (p sDownloadProcessKey) GetFileName() string {
-	return p.FName
+	return p.FFileName
 }
 
 func (p sDownloadProcessKey) GetIsPublic() bool {

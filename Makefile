@@ -34,12 +34,14 @@ go-fmt-vet:
 
 ### INSTALL
 
-install-deps: install-deps-go install-deps-meshtastic-proto
+install-deps: install-deps-go install-deps-proto
 
 install-deps-go:
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.1.2
 	go install github.com/nikolaydubina/go-cover-treemap@v1.4.2
 	go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+
+install-deps-proto: install-deps-meshtastic-proto
 
 install-deps-meshtastic-proto:
 	rm -rf build/_temp && mkdir -p build/_temp

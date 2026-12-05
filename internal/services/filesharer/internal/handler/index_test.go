@@ -67,6 +67,15 @@ func TestErrorsAPI(t *testing.T) {
 	if _, err := client.GetLocalFileInfo(ctx, "", ""); err == nil {
 		t.Fatal("success incorrect getLocalFileInfo")
 	}
+	if _, err := client.GetRemoteFileProc(ctx, "", ""); err == nil {
+		t.Fatal("success incorrect getRemoteFileProc")
+	}
+	if err := client.DelRemoteFileProc(ctx, "", ""); err == nil {
+		t.Fatal("success incorrect delRemoteFileProc")
+	}
+	if _, err := client.GetRemoteListProc(ctx); err == nil {
+		t.Fatal("success incorrect getRemoteListProc")
+	}
 }
 
 func TestHandleIndexAPI(t *testing.T) {

@@ -89,6 +89,10 @@ The `Hidden Lake` is an anonymous network built on a `micro-service` architectur
 
 <p align="center"><img width="100%" src="test/result/coverage_treemap.svg" alt="coverage_treemap.svg"/></p>
 
+## Requirements
+
+1. Go version `>= 1.25`
+
 ## Releases
 
 All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux`, `darwin`} OS as pattern = `appname_arch_os`. In total, one application is compiled into six versions. The entire list of releases can be found here: [github.com/number571/hidden-lake/releases](https://github.com/number571/hidden-lake/releases "releases"). 
@@ -99,14 +103,19 @@ All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux
 2. Go library [go.bug.st/serial](https://go.bug.st/serial "serial")
 3. Go library [google.golang.org/protobuf](https://google.golang.org/protobuf "protobuf")
 
+### Protobuf
+
+In addition to the main list of imported packages, which are specified in the `go.mod` file, there are also packages obtained as a result of generation based on protobuf contracts. These contracts are generated on a specific/static version of the applications: `protoc=v36.1`, `protoc-gen-go=v1.36.12` and package versions. This makes it possible to compare the hash sums of downloaded contracts and existing generated packages to verify their authenticity.
+
+1. Proto repository [github.com/meshtastic/protobufs@v2.8.3](https://github.com/meshtastic/protobufs/tree/v2.8.3)
+
 ### Makefile
 
-There are a number of dependencies that represent separate applications for providing additional information about the quality of the code. These applications are not entered into the project, but are loaded via the `make install-deps` command. The list of applications is as follows:
+There are a number of dependencies that are separate applications that provide additional information about the quality of the code or are used for code generation. These applications are not entered into the project, but are loaded via the `make install-deps` command. The list of applications is as follows:
 
 1. golangci-lint [github.com/golangci/golangci-lint@v2.1.2](https://github.com/golangci/golangci-lint/tree/v2.1.2)
 2. go-cover-treemap [github.com/nikolaydubina/go-cover-treemap@v1.4.2](https://github.com/nikolaydubina/go-cover-treemap/tree/v1.4.2)
 3. protoc-gen-go [google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12](https://pkg.go.dev/google.golang.org/protobuf@v1.36.12/cmd/protoc-gen-go)
-4. meshtastic/protobufs [github.com/meshtastic/protobufs@v2.8.3](https://github.com/meshtastic/protobufs/tree/v2.8.3)
 
 ## How it works
 
