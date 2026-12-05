@@ -190,8 +190,8 @@ func (p *SConfig) loadParticipantKeys(pSchemeType scheme.ISchemeType) error {
 		}
 		mapping[val] = struct{}{}
 
-		pKey := scheme.LoadParticipantKey(pSchemeType, val)
-		if pKey == nil {
+		pKey, ok := scheme.LoadParticipantKey(pSchemeType, val)
+		if !ok {
 			return ErrInvalidParticipantKey
 		}
 		p.fFriends[name] = pKey

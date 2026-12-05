@@ -70,8 +70,8 @@ func HandleConfigFriendsAPI(
 				return
 			}
 
-			pKey := scheme.LoadParticipantKey(cfg.GetSettings().GetCryptoSchemeType(), friend[1])
-			if pKey == nil {
+			pKey, ok := scheme.LoadParticipantKey(cfg.GetSettings().GetCryptoSchemeType(), friend[1])
+			if !ok {
 				pLogger.PushWarn(logBuilder.WithMessage("decode_key"))
 				_ = api.Response(pW, http.StatusBadRequest, "failed: load public key")
 				return

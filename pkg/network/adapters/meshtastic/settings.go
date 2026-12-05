@@ -25,7 +25,7 @@ type sSettings struct {
 }
 
 type SServeSettings struct {
-	FAddress      string
+	FConnection   string
 	FMaxDelayTime time.Duration
 }
 
@@ -57,8 +57,8 @@ func (p *sSettings) GetAdapterSettings() adapters.ISettings {
 	return p.FAdapterSettings
 }
 
-func (p *sSettings) GetAddress() string {
-	return p.FServeSettings.FAddress
+func (p *sSettings) GetConnection() string {
+	return p.FServeSettings.FConnection
 }
 
 func (p *sSettings) GetMaxDelayTime() time.Duration {

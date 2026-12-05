@@ -31,7 +31,7 @@ func TestSerialRadio(t *testing.T) {
 	settings := NewSettings(&SSettings{
 		FAdapterSettings: adapterSettings,
 		FServeSettings: &SServeSettings{
-			FAddress:      "/dev/ttyUSB0",
+			FConnection:   "/dev/ttyUSB0",
 			FMaxDelayTime: 100 * time.Millisecond,
 		},
 	})

@@ -20,6 +20,6 @@ type ISettings interface {
 }
 
 type ISrvSettings interface {
-	GetAddress() string
+	GetConnection() string
 	GetMaxDelayTime() time.Duration
 }

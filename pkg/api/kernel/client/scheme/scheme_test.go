@@ -7,32 +7,24 @@ const (
 	tcSymmetricKey  = "aabbccddeeff11223344556677889900aabbccddeeff11223344556677889900"
 )
 
-func TestPanicScheme(t *testing.T) {
-	t.Parallel()
-
-	defer func() {
-		if r := recover(); r == nil {
-			t.Fatal("nothing panics")
-		}
-	}()
-
-	_ = LoadParticipantKey(0, tcSymmetricKey)
-}
-
 func TestScheme(t *testing.T) {
 	t.Parallel()
 
-	if v := LoadParticipantKey(CHybridScheme, tcAsymmetricKey); v == nil {
+	if _, ok := LoadParticipantKey(0, tcSymmetricKey); ok {
+		t.Fatal("success load participant key with unknown type")
+	}
+
+	if _, ok := LoadParticipantKey(CHybridScheme, tcAsymmetricKey); !ok {
 		t.Fatal("load participant key is nil (hybrid)")
 	}
-	if v := LoadParticipantKey(CSymmetricScheme, tcSymmetricKey); v == nil {
+	if _, ok := LoadParticipantKey(CSymmetricScheme, tcSymmetricKey); !ok {
 		t.Fatal("load participant key is nil (symmetric)")
 	}
 
-	if v := LoadParticipantKey(CHybridScheme, tcSymmetricKey); v != nil {
+	if _, ok := LoadParticipantKey(CHybridScheme, tcSymmetricKey); ok {
 		t.Fatal("load participant key is not nil (symmetric)")
 	}
-	if v := LoadParticipantKey(CSymmetricScheme, tcAsymmetricKey); v != nil {
+	if _, ok := LoadParticipantKey(CSymmetricScheme, tcAsymmetricKey); ok {
 		t.Fatal("load participant key is not nil (hybrid)")
 	}
 
@@ -41,5 +33,9 @@ func TestScheme(t *testing.T) {
 	}
 	if CSymmetricScheme.String() != "symmetric" { // nolint:goconst
 		t.Fatal("incorrect string value (symmetric)")
+	}
+
+	if ISchemeType(CUnknownScheme).String() != "<nil>" { //nolint:unconvert
+		t.Fatal("incorrect string value for unknown scheme")
 	}
 }

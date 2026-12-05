@@ -72,7 +72,7 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	settings := NewSettings(&SSettings{
 		FAdapterSettings: adapterSettings,
 		FServeSettings: &SServeSettings{
-			FAddress:      "/dev/ttyUSB0",
+			FConnection:   "/dev/ttyUSB0",
 			FMaxDelayTime: 100 * time.Millisecond,
 		},
 	})
@@ -82,7 +82,7 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 		cache.NewLRUCache(16),
 	)
 
-	if settings.GetAddress() != "/dev/ttyUSB0" {
+	if settings.GetConnection() != "/dev/ttyUSB0" {
 		t.Fatal("got invalid devpath")
 	}
 	if settings.GetMaxDelayTime() != 100*time.Millisecond {

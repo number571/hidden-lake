@@ -34,7 +34,8 @@ func TestErrorsAPI(t *testing.T) {
 		t.Fatal("success del connection with unknown host")
 	}
 
-	if err := client.AddFriend(context.Background(), "", scheme.LoadParticipantKey(scheme.CHybridScheme, tgPrivKey1.GetPubKey().ToString())); err == nil {
+	k, _ := scheme.LoadParticipantKey(scheme.CHybridScheme, tgPrivKey1.GetPubKey().ToString())
+	if err := client.AddFriend(context.Background(), "", k); err == nil {
 		t.Fatal("success add friend with unknown host")
 	}
 

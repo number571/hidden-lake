@@ -136,8 +136,8 @@ func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeTyp
 
 	result := make(map[string]layer2.IParticipantKey, len(vFriends))
 	for _, friend := range vFriends {
-		pKey := scheme.LoadParticipantKey(pSchemeType, friend[1])
-		if pKey == nil {
+		pKey, ok := scheme.LoadParticipantKey(pSchemeType, friend[1])
+		if !ok {
 			return nil, ErrInvalidParticipantKey
 		}
 		result[friend[0]] = pKey

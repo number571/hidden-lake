@@ -80,7 +80,7 @@ func NewApp(
 			hla_meshtastic.NewSettings(&hla_meshtastic.SSettings{
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_meshtastic.SServeSettings{
-					FAddress:      pCfg.GetAddress().GetExternal(),
+					FConnection:   pCfg.GetAddress().GetExternal(),
 					FMaxDelayTime: pCfg.GetSettings().GetMaxDelayTime(),
 				},
 			}),

@@ -53,7 +53,7 @@ func NewMeshtasticAdapter(
 		logger.NewSettings(&logger.SSettings{}),
 		func(_ logger.ILogArg) string { return "" },
 	)
-	splited := strings.Split(pSettings.GetAddress(), "@")
+	splited := strings.Split(pSettings.GetConnection(), "@")
 	devPath := splited[0]
 	channel := 0
 	if len(splited) > 1 {
