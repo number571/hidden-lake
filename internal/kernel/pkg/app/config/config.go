@@ -132,8 +132,8 @@ func (p *SConfig) GetSettings() IConfigSettings {
 }
 
 func (p *SConfig) isValid() bool {
-	for _, v := range p.FServices {
-		if v == "" {
+	for k, v := range p.FServices {
+		if k == "" || v == "" {
 			return false
 		}
 	}

@@ -129,14 +129,6 @@ func (p *SConfig) GetEndpoints() []string {
 	return p.FEndpoints
 }
 
-func (p *SConnection) GetDevPath() string {
-	return p.FDevPath
-}
-
-func (p *SConnection) GetChannel() uint8 {
-	return p.FChannel
-}
-
 func (p *SConfigSettings) GetMessageSizeBytes() uint64 {
 	return p.FMessageSizeBytes
 }

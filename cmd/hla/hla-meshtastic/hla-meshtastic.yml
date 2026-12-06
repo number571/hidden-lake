@@ -9,7 +9,7 @@ logging:
 - warn
 - erro
 address:
-  external: /dev/ttyUSB0@0
+  external: /dev/ttyUSB0@0 # (linux), COM3@0 (windows), /dev/cu.usbserial-0001@0 (darwin)
   internal: 127.0.0.1:9501
 endpoints: 
 - 127.0.0.1:9571

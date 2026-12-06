@@ -1,0 +1,25 @@
+settings:
+  anonymity_alg_type: "silent" 
+  crypto_scheme_type: "symmetric" 
+#   message_size_bytes: 0 # -> 8192
+#   work_size_bits: 0
+#   network_key: ""
+#   fetch_timeout_ms: 0 # -> 60000
+#   queue_period_ms: 0 # -> 5000
+#   pow_parallel: 0 # -> 1
+#   qbp_consumers: 0 # -> 1
+logging:
+- info
+- warn
+- erro
+address:
+  external: 127.0.0.1:9571
+  internal: 127.0.0.1:9572
+services:
+  hls-notifier: 127.0.0.1:9592
+  hls-publisher: 127.0.0.1:9552
+  hls-filesharer: 127.0.0.1:9542
+endpoints:
+- 127.0.0.1:9502
+# friends:
+#   <friend-name>: <participant-key>

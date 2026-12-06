@@ -62,8 +62,8 @@ func TestHandleIncomingLoadHTTP(t *testing.T) {
 	if err := incomingLoadRequestNotFound(handler); err == nil {
 		t.Fatal("request success with not found file")
 	}
-	if err := incomingLoadRequestBigChunk(handler); err == nil {
-		t.Fatal("request success with big chunk number")
+	if err := incomingLoadRequestBigChunk(handler); err != nil {
+		t.Fatal(err)
 	}
 
 	handlerx := HandleIncomingLoadHTTP(ctx, httpLogger, "./testdata", newTsHLSClient(false))
@@ -141,18 +141,15 @@ func incomingLoadRequestInvalidFileName(handler http.HandlerFunc) error {
 
 func incomingLoadRequestBigChunk(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/load?name=file.txt&chunk=10000", nil)
+	req := httptest.NewRequest(http.MethodGet, "/load?name=file.txt&chunk=10000&pub=true", nil)
+	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
 
 	handler(w, req)
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusLengthRequired {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil

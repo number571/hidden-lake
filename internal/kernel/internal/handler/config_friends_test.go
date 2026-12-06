@@ -46,23 +46,26 @@ func TestHandleFriendsAPI2(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := friendsAPIRequestNotFound(handler); err == nil {
-		t.Fatal("request success with not found alias_name")
+	if err := friendsAPIRequestFriendIsNull(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := friendsAPIRequestPubKey(handler); err == nil {
-		t.Fatal("request success with invalid pubkey")
+	if err := friendsAPIRequestNotFound(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := friendsAPIRequestExist(handler); err == nil {
-		t.Fatal("request success with exist alias_name")
+	if err := friendsAPIRequestPubKey(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := friendsAPIRequestAliasName(handler); err == nil {
-		t.Fatal("request success with invalid alias_name")
+	if err := friendsAPIRequestExist(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := friendsAPIRequestDecode(handler); err == nil {
-		t.Fatal("request success with invalid decode")
+	if err := friendsAPIRequestAliasName(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := friendsAPIRequestMethod(handler); err == nil {
-		t.Fatal("request success with invalid method")
+	if err := friendsAPIRequestDecode(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := friendsAPIRequestMethod(handler); err != nil {
+		t.Fatal(err)
 	}
 
 	handlerx := HandleConfigFriendsAPI(newTsWrapper(false), httpLogger, newTsNode(true, true, true))
@@ -114,6 +117,21 @@ func friendsAPIRequestPostOK(handler http.HandlerFunc) error {
 	return nil
 }
 
+func friendsAPIRequestFriendIsNull(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusTeapot {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
 func friendsAPIRequestNotFound(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodDelete, "/", bytes.NewBuffer([]byte("notfound")))
@@ -122,12 +140,8 @@ func friendsAPIRequestNotFound(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusNotFound {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -160,7 +174,7 @@ func friendsAPIRequestPubKey(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusBadRequest {
 		return errors.New("bad status code") // nolint: err113
 	}
 
@@ -181,12 +195,8 @@ func friendsAPIRequestExist(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusNotAcceptable {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -202,12 +212,8 @@ func friendsAPIRequestAliasName(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusTeapot {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -227,12 +233,8 @@ func friendsAPIRequestDecode(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusConflict {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -246,12 +248,8 @@ func friendsAPIRequestMethod(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusMethodNotAllowed {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil

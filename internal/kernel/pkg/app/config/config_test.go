@@ -17,22 +17,24 @@ const (
 )
 
 const (
-	tcLogging         = true
-	tcNetwork         = "test_network_key"
-	tcDownloader      = "test_downloader"
-	tcUploader        = "test_uploader"
-	tcAddressExternal = "test_address_external"
-	tcAddressInternal = "test_address_internal"
-	tcPubKeyAlias1    = "test_alias1"
-	tcPubKeyAlias2    = "test_alias2"
-	tcServiceName1    = "test_service1"
-	tcServiceName2    = "test_service2"
-	tcMessageSize     = (1 << 20)
-	tcWorkSize        = 22
-	tcFetchTimeout    = 5000
-	tcQueuePeriod     = 1000
-	tcQBPConsumers    = 5
-	tcPowParallel     = 8
+	tcLogging          = true
+	tcCryptoSchemeType = "hybrid"
+	tcAnonymityAlgType = "qbp"
+	tcNetwork          = "test_network_key"
+	tcDownloader       = "test_downloader"
+	tcUploader         = "test_uploader"
+	tcAddressExternal  = "test_address_external"
+	tcAddressInternal  = "test_address_internal"
+	tcPubKeyAlias1     = "test_alias1"
+	tcPubKeyAlias2     = "test_alias2"
+	tcServiceName1     = "test_service1"
+	tcServiceName2     = "test_service2"
+	tcMessageSize      = (1 << 20)
+	tcWorkSize         = 22
+	tcFetchTimeout     = 5000
+	tcQueuePeriod      = 1000
+	tcQBPConsumers     = 5
+	tcPowParallel      = 8
 )
 
 var (
@@ -52,6 +54,8 @@ var (
 
 const (
 	tcConfigTemplate = `settings:
+  crypto_scheme_type: %s
+  anonymity_alg_type: %s
   message_size_bytes: %d
   work_size_bits: %d
   fetch_timeout_ms: %d
@@ -80,6 +84,8 @@ services:
 func testNewConfigString() string {
 	return fmt.Sprintf(
 		tcConfigTemplate,
+		tcCryptoSchemeType,
+		tcAnonymityAlgType,
 		tcMessageSize,
 		tcWorkSize,
 		tcFetchTimeout,
@@ -189,6 +195,42 @@ func testIncorrectConfig(configFile string) error {
 
 	if _, err := LoadConfig(configFile); err == nil {
 		return errors.New("success load config with invalid fields (duplicate publc keys)")
+	}
+
+	cfg5Bytes := []byte(strings.ReplaceAll(
+		testNewConfigString(),
+		fmt.Sprintf("crypto_scheme_type: %s", tcCryptoSchemeType), //nolint:perfsprint
+		fmt.Sprintf("crypto_scheme_type: %s", "AAA"),              //nolint:perfsprint
+	))
+	if err := os.WriteFile(configFile, cfg5Bytes, 0600); err != nil {
+		return err
+	}
+	if _, err := LoadConfig(configFile); err == nil {
+		return errors.New("success load config with invalid fields (crypto_scheme_type)")
+	}
+
+	cfg6Bytes := []byte(strings.ReplaceAll(
+		testNewConfigString(),
+		fmt.Sprintf("anonymity_alg_type: %s", tcAnonymityAlgType), //nolint:perfsprint
+		fmt.Sprintf("anonymity_alg_type: %s", "AAA"),              //nolint:perfsprint
+	))
+	if err := os.WriteFile(configFile, cfg6Bytes, 0600); err != nil {
+		return err
+	}
+	if _, err := LoadConfig(configFile); err == nil {
+		return errors.New("success load config with invalid fields (anonymity_alg_type)")
+	}
+
+	cfg7Bytes := []byte(strings.ReplaceAll(
+		testNewConfigString(),
+		"services:\n",
+		"services:\n  xxx: ''\n",
+	))
+	if err := os.WriteFile(configFile, cfg7Bytes, 0600); err != nil {
+		return err
+	}
+	if _, err := LoadConfig(configFile); err == nil {
+		return errors.New("success load config with invalid fields (services)")
 	}
 
 	return nil

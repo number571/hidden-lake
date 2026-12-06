@@ -85,6 +85,7 @@ $ make request-node2
 // header response size = (8 + 12) = 20B
 // body response size can be = (144 - 20) = 124B
 [uint32]{"code":200}[uint32][body]
+[body]=<string>
 ```
 
 ## HLS API

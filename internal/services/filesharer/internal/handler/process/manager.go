@@ -19,6 +19,7 @@ type sDownloadProcessManager struct {
 
 type sDownloadProcessStatic struct {
 	fCancel  func()
+	fIndex   uint64
 	fProcess *dto.IDownloadProcess
 }
 
@@ -41,7 +42,7 @@ func (p *sDownloadProcessManager) Update(k dto.IDownloadProcessKey, u [2]uint64)
 
 	proc := dto.NewDownloadProcess(
 		k,
-		dto.NewDownloadProcessValue(p.fCounter, u[0], u[1]),
+		dto.NewDownloadProcessValue(v.fIndex, u[0], u[1]),
 	)
 	v.fProcess = &proc
 
@@ -91,17 +92,19 @@ func (p *sDownloadProcessManager) TryLock(k dto.IDownloadProcessKey, c func()) b
 		return false
 	}
 
+	index := p.fCounter
 	proc := dto.NewDownloadProcess(
 		k,
-		dto.NewDownloadProcessValue(p.fCounter, 0, 0),
+		dto.NewDownloadProcessValue(index, 0, 0),
 	)
 
-	p.fCounter++
 	p.fMap[sk] = &sDownloadProcessStatic{
 		fCancel:  c,
+		fIndex:   index,
 		fProcess: &proc,
 	}
 
+	p.fCounter++
 	return true
 }
 

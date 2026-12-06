@@ -67,6 +67,9 @@ func TestInitApp(t *testing.T) {
 	if _, err := InitApp([]string{"--path", tcTestdataPath}, tgFlags); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := InitApp([]string{"--path", tcTestdataPath + "/success/1"}, tgFlags); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed/1"}, tgFlags); err == nil {
 		t.Fatal("success init app with invalid config")
 	}
@@ -105,11 +108,16 @@ func TestApp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	scheme, _ := hybrid.NewScheme(asymmetric.NewPrivKey(), cfg.GetSettings().GetMessageSizeBytes())
-	app := NewApp(cfg, scheme, ".")
-
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+
+	scheme1, _ := hybrid.NewScheme(asymmetric.NewPrivKey(), hybrid.CMessageHeadSize+1)
+	if err := NewApp(cfg, scheme1, ".").Run(ctx); err == nil {
+		t.Fatal("success run app with invalid message size")
+	}
+
+	scheme, _ := hybrid.NewScheme(asymmetric.NewPrivKey(), cfg.GetSettings().GetMessageSizeBytes())
+	app := NewApp(cfg, scheme, ".")
 
 	go func() {
 		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {

@@ -140,7 +140,16 @@ func TestInitApp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed"}, tgFlags); err == nil {
-		t.Fatal("success init app with failed configs")
+	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed/1"}, tgFlags); err == nil {
+		t.Fatal("success init app with failed configs (1)")
+	}
+	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed/2"}, tgFlags); err == nil {
+		t.Fatal("success init app with failed configs (2)")
+	}
+	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed/3"}, tgFlags); err == nil {
+		t.Fatal("success init app with failed configs (3)")
+	}
+	if _, err := InitApp([]string{"--path", tcTestdataPath + "/failed/4"}, tgFlags); err == nil {
+		t.Fatal("success init app with failed configs (4)")
 	}
 }

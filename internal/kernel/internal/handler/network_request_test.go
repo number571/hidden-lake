@@ -56,17 +56,20 @@ func TestHandleRequestAPI2(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := requestAPIRequestReqData(handler); err == nil {
-		t.Fatal("request success with invalid reqData")
+	if err := requestAPIRequestFriendIsNull(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := requestAPIRequestNotFound(handler); err == nil {
-		t.Fatal("request success with not found alias_name")
+	if err := requestAPIRequestReqData(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := requestAPIRequestDecode(handler); err == nil {
-		t.Fatal("request success with invalid decode")
+	if err := requestAPIRequestNotFound(handler); err != nil {
+		t.Fatal(err)
 	}
-	if err := requestAPIRequestMethod(handler); err == nil {
-		t.Fatal("request success with invalid method")
+	if err := requestAPIRequestDecode(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := requestAPIRequestMethod(handler); err != nil {
+		t.Fatal(err)
 	}
 
 	handlerx := HandleNetworkRequestAPI(
@@ -138,6 +141,24 @@ func requestAPIRequestPostOK(handler http.HandlerFunc) error {
 	return nil
 }
 
+func requestAPIRequestFriendIsNull(handler http.HandlerFunc) error {
+	request := &request.SRequest{}
+
+	w := httptest.NewRecorder()
+	d, _ := encoding.SerializeJSON(request)
+	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewBuffer(d))
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusTeapot {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
 func requestAPIRequestReqData(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/?friend=abc", nil)
@@ -146,12 +167,8 @@ func requestAPIRequestReqData(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusConflict {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -168,12 +185,8 @@ func requestAPIRequestNotFound(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusNotFound {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -196,12 +209,8 @@ func requestAPIRequestDecode(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusConflict {
 		return errors.New("bad status code") // nolint: err113
-	}
-
-	if _, err := io.ReadAll(res.Body); err != nil {
-		return err
 	}
 
 	return nil
@@ -215,7 +224,7 @@ func requestAPIRequestMethod(handler http.HandlerFunc) error {
 	res := w.Result()
 	defer func() { _ = res.Body.Close() }()
 
-	if res.StatusCode != http.StatusOK {
+	if res.StatusCode != http.StatusMethodNotAllowed {
 		return errors.New("bad status code") // nolint: err113
 	}
 

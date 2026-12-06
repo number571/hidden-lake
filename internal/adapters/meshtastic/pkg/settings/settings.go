@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"fmt"
 	"runtime"
 	"strings"
 
@@ -36,13 +37,18 @@ const (
 )
 
 func GetExternalAddress() string {
-	switch runtime.GOOS {
-	case "windows":
-		return "COM3@0"
-	case "darwin":
-		return "/dev/cu.usbserial-0001@0"
-	case "linux":
-		return "/dev/ttyUSB0@0"
+	const defaultChannel = 0
+
+	defaultPort := "_"
+	pmap := map[string]string{
+		"windows": "COM3",
+		"darwin":  "/dev/cu.usbserial-0001",
+		"linux":   "/dev/ttyUSB0",
 	}
-	return "_@0"
+
+	if v, ok := pmap[runtime.GOOS]; ok {
+		defaultPort = v
+	}
+
+	return fmt.Sprintf("%s@%d", defaultPort, defaultChannel)
 }

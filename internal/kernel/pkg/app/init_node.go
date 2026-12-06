@@ -75,12 +75,12 @@ func (p *sApp) initAnonNode() error {
 		handler.HandleServiceFunc(cfg, p.fAnonLogger),
 	)
 	if err != nil {
-		return errors.Join(ErrCreateNode, err)
+		return errors.Join(ErrCreateNode, kvDatabase.Close(), err)
 	}
 
 	for _, k := range cfg.GetFriends() {
 		if ok := node.GetOriginNode().GetKeysContainer().Add(k); !ok {
-			return ErrAddFriendToList
+			return errors.Join(ErrAddFriendToList, kvDatabase.Close())
 		}
 	}
 

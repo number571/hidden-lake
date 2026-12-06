@@ -43,7 +43,10 @@ func TestHiddenLakeNetworks(t *testing.T) {
 		t.Fatal("success validate with invalid connections (2)")
 	}
 
-	network.FConnections = []string{"http://127.0.0.1"}
+	network.FConnections = []string{
+		"http://127.0.0.1",
+		"https://user:pasw@127.0.0.1",
+	}
 	if err := network.validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +56,9 @@ func TestHiddenLakeNetworks(t *testing.T) {
 	}
 	if len(network.FConnections.GetByScheme("http")) != 1 {
 		t.Fatal("len http connections != 1")
+	}
+	if len(network.FConnections.GetByScheme("https")) != 1 {
+		t.Fatal("len https connections != 1")
 	}
 
 	network, ok := gNetworks[CDefaultNetwork]

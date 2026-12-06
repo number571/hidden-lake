@@ -1,0 +1,14 @@
+settings: {}
+logging:
+- info
+- warn
+- erro
+address:
+  external: 127.0.0.1:9571
+  internal: 127.0.0.1:9572
+services:
+  hls-filesharer: 127.0.0.1:9542
+  hls-notifier: 127.0.0.1:9592
+  hls-publisher: 127.0.0.1:9552
+endpoints:
+- 127.0.0.1:9502

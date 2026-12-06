@@ -12,12 +12,12 @@
 2. [HLS=publisher](hls-publisher) - push and load publications by options
 3. [HLS=filesharer](hls-filesharer) - view storage and download files 
 
-## Borders and Limits
+## Scope of use / Limits
 
 - Each service must be exposed through simple API calls
 - Each service should be a function, not ready-made business logic
 - Each service should not have a functions with an infinite loop
-- Each service must have a clearly defined request/response size
+- Each service must have a clearly defined request/response sizes
 - Each service must successfully work with a raw payload size of 144 bytes*
 
 > [!NOTE]
