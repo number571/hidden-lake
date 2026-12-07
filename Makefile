@@ -108,7 +108,7 @@ test-coverage-badge:
 ### GIT
 
 git-code-lines:
-	$(eval _CODE_LINES_FLOOR=git ls-files | grep -v "vendor" | grep ".go" | xargs wc -l | grep total | grep -oP '([0-9])+')
+	$(eval _CODE_LINES_FLOOR=git ls-files | grep -v "vendor" | grep -v "/pkg/pb" | grep ".go" | xargs wc -l | grep total | grep -oP '([0-9])+')
 	cat $(_TEST_UTILS_PATH)/badge_codelines_template.svg | sed -e "s/{{.color}}/4682b4/g;s/{{.code_lines}}/`${_CODE_LINES_FLOOR}`/g" > $(_TEST_RESULT_PATH)/badge_codelines.svg; \
 
 git-status: lint-run test-coverage test-coverage-treemap test-coverage-badge git-code-lines
