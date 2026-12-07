@@ -37,24 +37,32 @@ func TestHandleMsgboxListenAPI(t *testing.T) {
 		dto.NewMessageHead(dto.CIncomingState, dto.NewMessageUID()),
 		dto.NewMessageBody([]byte("hello, world!"), time.Now()),
 	)
-	msgBroker := broker.NewDataBroker(256, 256)
+	msgBroker := broker.NewDataBroker(8, 1)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		msgBroker.Produce(message.NewMessageContainer("abc", 0, msg))
 	}()
 
 	handlerX := HandleMsgboxListenAPI(ctx, httpLogger, msgBroker)
-	if err := chatSubscribeRequestOK(handlerX, msg); err != nil {
+	if err := chatSubscribeRequestOK(handlerX, msg, "111"); err != nil {
 		t.Fatal(err)
+	}
+	if err := chatSubscribeRequestOK(handlerX, msg, "222"); err == nil {
+		t.Fatal("success double subscribe with has limit of subscribers")
 	}
 	if err := chatSubscribeRequestInvalidMethod(handlerX); err != nil {
 		t.Fatal(err)
 	}
+
+	msgBroker.Produce("hello")
+	if err := chatSubscribeRequestOK(handlerX, msg, "111"); err == nil {
+		t.Fatal("success consume message with invalid type")
+	}
 }
 
-func chatSubscribeRequestOK(handler http.HandlerFunc, msgSend dto.IMessage) error {
+func chatSubscribeRequestOK(handler http.HandlerFunc, msgSend dto.IMessage, sid string) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&sid=111", nil)
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&sid="+sid, nil)
 
 	handler(w, req)
 	res := w.Result()

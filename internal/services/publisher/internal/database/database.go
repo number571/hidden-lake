@@ -33,20 +33,7 @@ func (p *sKeyValueDB) LoadByEnum(pR string, pNID uint64) (message.IMessage, erro
 	p.fMutex.Lock()
 	defer p.fMutex.Unlock()
 
-	data, err := p.fDB.Get(getKeyMessageByEnum(pR, pNID))
-	if err != nil {
-		if errors.Is(err, database.ErrNotFound) {
-			return nil, errors.Join(ErrNotFoundMessage, err)
-		}
-		return nil, errors.Join(ErrGetMessage, err)
-	}
-
-	msg, err := message.LoadMessage(data)
-	if err != nil {
-		return nil, errors.Join(ErrLoadMessage, err)
-	}
-
-	return msg, nil
+	return p.loadByNID(pR, pNID)
 }
 
 func (p *sKeyValueDB) LoadByUID(pR string, pUID string) (uint64, message.IMessage, error) {
@@ -61,7 +48,6 @@ func (p *sKeyValueDB) Push(pR string, pMsg message.IMessage) (uint64, error) {
 	defer p.fMutex.Unlock()
 
 	msgUID := pMsg.GetHead().GetUID()
-
 	if _, err := p.loadIndexByUID(pR, msgUID); err == nil {
 		return 0, ErrExistMessage
 	}
@@ -89,33 +75,20 @@ func (p *sKeyValueDB) Recv(pR string, pUID string) error {
 	p.fMutex.Lock()
 	defer p.fMutex.Unlock()
 
-	index, err := p.loadIndexByUID(pR, pUID)
+	nid, msg, err := p.loadByUID(pR, pUID)
 	if err != nil {
-		return errors.Join(ErrGetIndexMessage, err)
+		return err
 	}
 
-	key := getKeyMessageByEnum(pR, index)
-	data, err := p.fDB.Get(key)
-	if err != nil {
-		return errors.Join(ErrGetMessage, err)
-	}
-
-	msg, err := message.LoadMessage(data)
-	if err != nil {
-		return errors.Join(ErrLoadMessage, err)
-	}
-
-	msgHead := msg.GetHead()
-
-	switch msgHead.GetState() {
+	switch msg.GetHead().GetState() {
 	case message.CDeliveredState:
 		// pass
 	case message.CSendingState:
 		newMsg := message.NewMessage(
-			message.NewMessageHead(message.CDeliveredState, msgHead.GetUID()),
+			message.NewMessageHead(message.CDeliveredState, pUID),
 			msg.GetBody(),
 		)
-		if err := p.fDB.Set(key, newMsg.ToBytes()); err != nil {
+		if err := p.fDB.Set(getKeyMessageByEnum(pR, nid), newMsg.ToBytes()); err != nil {
 			return errors.Join(ErrSetMessage, err)
 		}
 	default:
@@ -136,23 +109,33 @@ func (p *sKeyValueDB) Close() error {
 }
 
 func (p *sKeyValueDB) loadByUID(pR string, pUID string) (uint64, message.IMessage, error) {
-	index, err := p.loadIndexByUID(pR, pUID)
+	nid, err := p.loadIndexByUID(pR, pUID)
 	if err != nil {
 		return 0, nil, errors.Join(ErrGetIndexMessage, err)
 	}
-
-	key := getKeyMessageByEnum(pR, index)
-	data, err := p.fDB.Get(key)
+	msg, err := p.loadByNID(pR, nid)
 	if err != nil {
-		return 0, nil, errors.Join(ErrGetMessage, err)
+		return 0, nil, err
 	}
+	if msg.GetHead().GetUID() != pUID {
+		return 0, nil, ErrInvalidUID
+	}
+	return nid, msg, nil
+}
 
+func (p *sKeyValueDB) loadByNID(pR string, pNID uint64) (message.IMessage, error) {
+	data, err := p.fDB.Get(getKeyMessageByEnum(pR, pNID))
+	if err != nil {
+		if errors.Is(err, database.ErrNotFound) {
+			return nil, errors.Join(ErrNotFoundMessage, err)
+		}
+		return nil, errors.Join(ErrGetMessage, err)
+	}
 	msg, err := message.LoadMessage(data)
 	if err != nil {
-		return 0, nil, errors.Join(ErrLoadMessage, err)
+		return nil, errors.Join(ErrLoadMessage, err)
 	}
-
-	return index, msg, nil
+	return msg, nil
 }
 
 func (p *sKeyValueDB) loadIndexByUID(pR string, pUID string) (uint64, error) {

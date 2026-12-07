@@ -17,6 +17,7 @@ var (
 	ErrExistMessage    = &SError{"exist message"}
 	ErrGetMessage      = &SError{"get message"}
 	ErrGetIndexMessage = &SError{"get index message"}
+	ErrInvalidUID      = &SError{"invalid uid"}
 	ErrSetMessage      = &SError{"set message"}
 	ErrInvalidState    = &SError{"invalid state"}
 	ErrSetSizeMessage  = &SError{"set size message"}
