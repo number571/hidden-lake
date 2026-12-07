@@ -166,7 +166,6 @@ ok
 
 - `200` - return message from broker
 - `204` - no messages in consumer
-- `400` - invalid input params (friend)
 - `405` - invalid method (not GET)
 - `406` - limit of registered subscribers
 - `500` - invalid type of message container

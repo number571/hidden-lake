@@ -77,11 +77,11 @@ func chatSubscribeRequestOK(handler http.HandlerFunc, msgSend dto.IMessage, sid 
 		return err
 	}
 
-	msg, err := dto.LoadMessage(body)
+	msgBody, err := dto.LoadMessageBody(body)
 	if err != nil {
 		return err
 	}
-	if msg.ToString() != msgSend.ToString() {
+	if msgBody.ToString() != msgSend.GetBody().ToString() {
 		return errors.New("invalid message") // nolint: err113
 	}
 

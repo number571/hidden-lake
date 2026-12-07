@@ -56,10 +56,16 @@ func HandleMsgboxListenAPI(
 			return
 		}
 
+		var (
+			msgHead = mc.GetMessage().GetHead()
+			msgBody = mc.GetMessage().GetBody()
+		)
+
 		pW.Header().Set(hls_settings.CHeaderFriendName, mc.GetFriend())
+		pW.Header().Set(hls_settings.CHeaderMessageUID, msgHead.GetUID())                  //nolint:perfsprint
 		pW.Header().Set(hls_settings.CHeaderMessageNID, fmt.Sprintf("%d", mc.GetMsgNID())) //nolint:perfsprint
 
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-		_ = api.Response(pW, http.StatusOK, mc.GetMessage().ToString(), api.WithCustomContentType(api.CApplicationJSON))
+		_ = api.Response(pW, http.StatusOK, msgBody.ToString(), api.WithCustomContentType(api.CApplicationJSON))
 	}
 }

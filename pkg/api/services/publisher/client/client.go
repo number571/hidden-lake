@@ -183,7 +183,7 @@ func (p *sClient) LoadMessageFromBoxByUID(pCtx context.Context, pFriend string, 
 
 func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint64, dto.IMessage, error) {
 	for {
-		headers, res, err := api.Request(
+		headers, msgBodyBytes, err := api.Request(
 			pCtx,
 			p.fClient,
 			http.MethodGet,
@@ -194,22 +194,40 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 		if err != nil {
 			return "", 0, nil, errors.Join(ErrBadRequest, err)
 		}
-		if len(res) == 0 {
+		if len(msgBodyBytes) == 0 {
 			continue
 		}
-		msgBody, err := dto.LoadMessage(res)
+
+		msgUID := headers.Get(hls_settings.CHeaderMessageUID)
+		if !dto.MessageUIDIsValid(msgUID) {
+			errMsg := errors.New("message uid invalid") //nolint:err113
+			return "", 0, nil, errors.Join(ErrDecodeResponse, errMsg)
+		}
+
+		msgBody, err := dto.LoadMessageBody(msgBodyBytes)
 		if err != nil {
 			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
 		}
+
+		msg := dto.NewMessage(
+			dto.NewMessageHead(dto.CIncomingState, msgUID),
+			msgBody,
+		)
+		if err != nil {
+			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
+		}
+
 		friendName := headers.Get(hls_settings.CHeaderFriendName)
 		if friendName == "" {
 			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
 		}
+
 		msgNID := headers.Get(hls_settings.CHeaderMessageNID)
 		index, err := strconv.ParseUint(msgNID, 10, 64)
 		if err != nil {
 			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
 		}
-		return friendName, index, msgBody, nil
+
+		return friendName, index, msg, nil
 	}
 }

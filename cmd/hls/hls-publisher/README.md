@@ -131,13 +131,13 @@ $ ARG='"hello, world!"' make request-test-push-remote
 ```
 1. GET          /api/index          | params = [] 
                                     |> description = get name of service
-3. GET/POST     /api/msgbox/push    | params = ["friend":string,"remote":?uint8,"public":?bool]
+2. GET/POST     /api/msgbox/push    | params = ["friend":string,"remote":?uint8,"public":?bool]
                                     |> description = get limit message size / send message to box
-4. GET          /api/msgbox/load    | params = ["friend":string,"nid":?uint64,"uid":?string,"remote":?uint8,"public":?bool]
+3. GET          /api/msgbox/load    | params = ["friend":string,"nid":?uint64,"uid":?string,"remote":?uint8,"public":?bool]
                                     |> description = get message from box by index / uid
-5. GET          /api/msgbox/size    | params = ["friend":string,"remote":?uint8,"public":?bool]
+4. GET          /api/msgbox/size    | params = ["friend":string,"remote":?uint8,"public":?bool]
                                     |> description = get count of messages in the box
-6. GET          /api/msgbox/listen  | params = ["sid":string]
+5. GET          /api/msgbox/listen  | params = ["sid":string]
                                     |> description = try get message from friends with longpoll method 
 ```
 
@@ -165,15 +165,20 @@ hidden-lake-service=publisher
 ### 2. /api/msgbox/push
 
 - `200` - return limit size (GET) or timestamp (POST)
-- `400` - invalid input params (friend, body)
+- `202` - message already registered and delivered
+- `208` - message in the fetch process
+- `400` - invalid input params (friend, uid, body)
 - `405` - invalid method (not GET, POST)
 - `409` - failed read HTTP request body
+- `418` - got bad response from node
+- `500` - load/push/recv message into database
 - `502` - failed send request (HLK side)
+- `503` - message was sent but no response was received
 
 #### 2.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/notify"
+curl -i -X GET "http://localhost:9551/api/chan/msgbox/push"
 ```
 
 #### 2.1. GET Response
@@ -184,13 +189,13 @@ Content-Type: text/plain
 Date: Sun, 18 Jan 2026 20:38:58 GMT
 Content-Length: 4
 
-3552
+3525
 ```
 
 #### 2.2. POST Request
 
 ```bash
-curl -i -X POST "http://localhost:9551/api/chan/notify?friend=Bob&uid=0000000000000000000000" --data 'hello, world!'
+curl -i -X POST "http://localhost:9551/api/chan/msgbox/push?friend=Bob&uid=0000000000000000000000" --data 'hello, world!'
 ```
 
 #### 2.2. POST Response
@@ -204,54 +209,7 @@ Content-Length: 19
 2026-01-16T18:55:12
 ```
 
-### 3. /api/chan/msgbox/push
-
-- `200` - return limit size (GET) or timestamp (POST)
-- `202` - message already registered and delivered
-- `208` - message in the fetch process
-- `400` - invalid input params (friend, uid, body)
-- `405` - invalid method (not GET, POST)
-- `409` - failed read HTTP request body
-- `418` - got bad response from node
-- `500` - load/push/recv message into database
-- `502` - failed send request (HLK side)
-- `503` - message was sent but no response was received
-
-#### 3.1. GET Request
-
-```bash
-curl -i -X GET "http://localhost:9551/api/chan/msgbox/push"
-```
-
-#### 3.1. GET Response
-
-```
-HTTP/1.1 200 OK
-Content-Type: text/plain
-Date: Sun, 18 Jan 2026 20:38:58 GMT
-Content-Length: 4
-
-3525
-```
-
-#### 3.2. POST Request
-
-```bash
-curl -i -X POST "http://localhost:9551/api/chan/msgbox/push?friend=Bob&uid=0000000000000000000000" --data 'hello, world!'
-```
-
-#### 3.2. POST Response
-
-```
-HTTP/1.1 200 OK
-Content-Type: text/plain
-Date: Fri, 16 Jan 2026 18:55:12 GMT
-Content-Length: 19
-
-2026-01-16T18:55:12
-```
-
-### 4. /api/chan/msgbox/load
+### 3. /api/msgbox/load
 
 - `200` - return message from database / node
 - `400` - invalid input params (friend, index)
@@ -261,13 +219,13 @@ Content-Length: 19
 - `500` - load message from database
 - `503` - request was sent but no response was received
 
-#### 4.1. GET Request
+#### 3.1. GET Request
 
 ```bash
 curl -i -X GET "http://localhost:9551/api/chan/msgbox/load?friend=Bob&nid=0"
 ```
 
-#### 4.1. GET Response
+#### 3.1. GET Response
 
 ```
 HTTP/1.1 200 OK
@@ -278,19 +236,19 @@ Content-Length: 89
 {"head":{"s":2,"u":"0000000000000000000000"},"body":{"d":"hello, world!","t":1768589712}}
 ```
 
-### 5. /api/chan/msgbox/size
+### 4. /api/msgbox/size
 
 - `200` - return count of messages
 - `400` - invalid input params (friend)
 - `405` - invalid method (not GET)
 
-#### 5.1. GET Request
+#### 4.1. GET Request
 
 ```bash
 curl -i -X GET "http://localhost:9551/api/chan/msgbox/size?friend=Bob"
 ```
 
-#### 5.1. GET Response
+#### 4.1. GET Response
 
 ```
 HTTP/1.1 200 OK
@@ -301,28 +259,29 @@ Content-Length: 1
 1
 ```
 
-### 6. /api/chan/listen
+### 5. /api/msgbox/listen
 
 - `200` - return message from broker
 - `204` - no messages in consumer
-- `400` - invalid input params (friend)
 - `405` - invalid method (not GET)
 - `406` - limit of registered subscribers
 - `500` - invalid type of message container
 
-#### 6.1. GET Request
+#### 5.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/listen?friend=Bob"
+curl -i -X GET "http://localhost:9551/api/chan/listen?sid=some_application_id"
 ```
 
-#### 6.1. GET Response
+#### 5.1. GET Response
 
 ```
 HTTP/1.1 200 OK
 Content-Type: application/json
 Date: Fri, 16 Jan 2026 18:57:22 GMT
-Content-Length: 28
+Hls-Publisher-Friend-Name: Bob
+Hls-Publisher-Message-Nid: 0
+Content-Length: 71
 
-{"d":"hello","t":1768589838}
+{"head":{"s":1,"u":"0000000000000000000000"},"body":{"d":"AAA=","t":1}}
 ```
