@@ -100,13 +100,15 @@ type tsHLKClient struct {
 	fSettingsOK       bool
 	fSendOK           bool
 	fSmallPayloadSize bool
+	fRespBuilder      response.IResponseBuilder
 }
 
-func newTsHLKClient(pSettingsOK bool, pSendOK bool, pSmallPayloadSize bool) *tsHLKClient {
+func newTsHLKClient(pSettingsOK bool, pSendOK bool, pSmallPayloadSize bool, pRespBuilder response.IResponseBuilder) *tsHLKClient {
 	return &tsHLKClient{
 		fSettingsOK:       pSettingsOK,
 		fSendOK:           pSendOK,
 		fSmallPayloadSize: pSmallPayloadSize,
+		fRespBuilder:      pRespBuilder,
 	}
 }
 
@@ -145,6 +147,9 @@ func (p *tsHLKClient) AddConnection(context.Context, string) error { return nil 
 func (p *tsHLKClient) DelConnection(context.Context, string) error { return nil }
 
 func (p *tsHLKClient) SendRequest(context.Context, string, request.IRequest) error {
+	if !p.fSendOK {
+		return errors.New("error") // nolint: err113
+	}
 	return nil
 }
 
@@ -152,8 +157,7 @@ func (p *tsHLKClient) FetchRequest(context.Context, string, request.IRequest) (r
 	if !p.fSendOK {
 		return nil, errors.New("error") // nolint: err113
 	}
-	resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})
-	return resp.Build(), nil
+	return p.fRespBuilder.Build(), nil
 }
 
 type tsConfig struct {
@@ -175,13 +179,15 @@ func (p *tsConfig) GetConnection() string {
 type tsDatabase struct {
 	fLoadOK bool
 	fPushOK bool
+	fRecvOK bool
 	fMsg    dto.IMessage
 }
 
-func newTsDatabase(pLoadOK, pPushOK bool) *tsDatabase {
+func newTsDatabase(pLoadOK, pPushOK, pRecvOK bool) *tsDatabase {
 	return &tsDatabase{
 		fLoadOK: pLoadOK,
 		fPushOK: pPushOK,
+		fRecvOK: pRecvOK,
 	}
 }
 
@@ -200,6 +206,9 @@ func (p *tsDatabase) Push(_ string, pM dto.IMessage) (uint64, error) {
 }
 
 func (p *tsDatabase) Recv(string, string) error {
+	if !p.fRecvOK {
+		return errors.New("some error") // nolint: err113
+	}
 	return nil
 }
 

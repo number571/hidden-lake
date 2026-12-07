@@ -18,6 +18,7 @@ import (
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	hls_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
+	"github.com/number571/hidden-lake/pkg/network/response"
 	testutils "github.com/number571/hidden-lake/test/utils"
 )
 
@@ -38,13 +39,15 @@ func TestHandler(t *testing.T) {
 		},
 	)
 
+	resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})
+
 	msgBroker := broker.NewDataBroker(256, 256)
 	server := testInitInternalServiceHTTP(
 		ctx,
 		httpLogger,
 		&tsConfig{},
-		newTsHLKClient(true, true, false),
-		newTsDatabase(true, true),
+		newTsHLKClient(true, true, false, resp),
+		newTsDatabase(true, true, true),
 		msgBroker,
 		testutils.TgAddrs[13],
 	)

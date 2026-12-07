@@ -198,8 +198,8 @@ func HandleMsgboxLoadAPI( //nolint:maintidx
 
 		msgState, ok := invMapping[dto.IMessageState(gotMsgStateP)] //nolint:gosec
 		if !ok {
-			pLogger.PushWarn(logBuilder.WithMessage("invalid_state"))
-			_ = api.Response(pW, http.StatusTeapot, "failed: got invalid state")
+			pLogger.PushErro(logBuilder.WithMessage("invalid_state"))
+			_ = api.Response(pW, http.StatusInternalServerError, "failed: got invalid state")
 			return
 		}
 
