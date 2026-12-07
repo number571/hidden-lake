@@ -47,6 +47,12 @@ func TestHandleIncomingNotifyHTTP(t *testing.T) {
 	if err := incomingNotifyRequestPubKey(handler); err == nil {
 		t.Fatal("request success with invalid pubkey")
 	}
+
+	cfgX := &config.SConfig{FSettings: &config.SConfigSettings{FResponseEnabled: true}}
+	handlerX := HandleIncomingNotifyHTTP(ctx, httpLogger, cfgX, msgBroker)
+	if err := incomingNotifyRequestOK(handlerX); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func incomingNotifyRequestOK(handler http.HandlerFunc) error {

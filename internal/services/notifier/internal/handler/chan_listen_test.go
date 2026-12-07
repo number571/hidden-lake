@@ -34,24 +34,38 @@ func TestHandleChanListenAPI(t *testing.T) {
 	)
 
 	msg := []byte("hello, world!")
-	msgBroker := broker.NewDataBroker(256, 256)
+	msgBroker := broker.NewDataBroker(8, 1)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		msgBroker.Produce(message.NewMessageContainer("abc", msg))
 	}()
 
 	handlerX := HandleChanListenAPI(ctx, httpLogger, msgBroker)
-	if err := chatSubscribeRequestOK(handlerX, msg); err != nil {
+	if err := chatSubscribeRequestOK(handlerX, msg, "111"); err != nil {
 		t.Fatal(err)
+	}
+	if err := chatSubscribeRequestOK(handlerX, msg, "222"); err == nil {
+		t.Fatal("success listen with limit of subscribers")
 	}
 	if err := chatSubscribeRequestInvalidMethod(handlerX); err != nil {
 		t.Fatal(err)
 	}
+
+	msgBroker.Produce("aaa")
+	if err := chatSubscribeRequestOK(handlerX, msg, "111"); err == nil {
+		t.Fatal("success listen message with invalid type")
+	}
+
+	msg1 := []byte{1}
+	msgBroker.Produce(message.NewMessageContainer("abc", msg1))
+	if err := chatSubscribeRequestOK(handlerX, msg1, "111"); err != nil {
+		t.Fatal(err)
+	}
 }
 
-func chatSubscribeRequestOK(handler http.HandlerFunc, msgSend []byte) error {
+func chatSubscribeRequestOK(handler http.HandlerFunc, msgSend []byte, sid string) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&sid=111", nil)
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&sid="+sid, nil)
 
 	handler(w, req)
 	res := w.Result()

@@ -39,7 +39,7 @@ func TestHandler(t *testing.T) {
 	server := testInitInternalServiceHTTP(
 		ctx,
 		httpLogger,
-		newTsHLKClient(true, true, false),
+		newTsHLKClient(true, false),
 		msgBroker,
 		testutils.TgAddrs[24],
 	)

@@ -82,14 +82,12 @@ var (
 )
 
 type tsHLKClient struct {
-	fSettingsOK       bool
 	fSendOK           bool
 	fSmallPayloadSize bool
 }
 
-func newTsHLKClient(pSettingsOK bool, pSendOK bool, pSmallPayloadSize bool) *tsHLKClient {
+func newTsHLKClient(pSendOK bool, pSmallPayloadSize bool) *tsHLKClient { // nolint:
 	return &tsHLKClient{
-		fSettingsOK:       pSettingsOK,
 		fSendOK:           pSendOK,
 		fSmallPayloadSize: pSmallPayloadSize,
 	}
@@ -97,9 +95,6 @@ func newTsHLKClient(pSettingsOK bool, pSendOK bool, pSmallPayloadSize bool) *tsH
 
 func (p *tsHLKClient) GetIndex(context.Context) error { return nil }
 func (p *tsHLKClient) GetSettings(context.Context) (hlk_config.IConfigSettings, error) {
-	if !p.fSettingsOK {
-		return nil, errors.New("error") // nolint: err113
-	}
 	payloadSize := uint64(1024)
 	if p.fSmallPayloadSize {
 		payloadSize = 6
@@ -130,6 +125,9 @@ func (p *tsHLKClient) AddConnection(context.Context, string) error { return nil 
 func (p *tsHLKClient) DelConnection(context.Context, string) error { return nil }
 
 func (p *tsHLKClient) SendRequest(context.Context, string, request.IRequest) error {
+	if !p.fSendOK {
+		return errors.New("error") // nolint: err113
+	}
 	return nil
 }
 
