@@ -3,7 +3,7 @@ module github.com/number571/hidden-lake
 go 1.25.0
 
 require (
-	github.com/number571/go-peer v1.7.14-0.20261129212948-5a84892870dd
+	github.com/number571/go-peer v1.7.19
 	go.bug.st/serial v1.8.0
 	google.golang.org/protobuf v1.36.12
 )

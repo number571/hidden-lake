@@ -2,8 +2,8 @@ github.com/cloudflare/circl v1.6.3 h1:9GPOhQGF9MCYUeXyMYlqTR6a5gTrgR/fBLXvUgtVcg
 github.com/cloudflare/circl v1.6.3/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJRn81BiS4=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-github.com/number571/go-peer v1.7.14-0.20261129212948-5a84892870dd h1:8lqEQq2z7Vb3fnL+VW8ZUpqQS9o+Md73Ti9IY7AdMPw=
-github.com/number571/go-peer v1.7.14-0.20261129212948-5a84892870dd/go.mod h1:63L0fO24scjHx3WZ5qif7wWsZDl554V/pkt4Q96hI7U=
+github.com/number571/go-peer v1.7.19 h1:YzoO8lFyhMx45eFX4Yrb6648vwxIKjrrt8pGQeU78Y4=
+github.com/number571/go-peer v1.7.19/go.mod h1:63L0fO24scjHx3WZ5qif7wWsZDl554V/pkt4Q96hI7U=
 go.bug.st/serial v1.8.0 h1:ZtnmN8aYXtPlTghwSvDWPHKBHL9TM6oFDa+KpSn4SQE=
 go.bug.st/serial v1.8.0/go.mod h1:d0MmS16Qt9b1m06yoYRNUXhRRTJV5Qg2S5EKqQtnayQ=
 go.etcd.io/bbolt v1.3.5 h1:XAzx9gjCb0Rxj7EoqcClPD1d5ZBxZJk0jbuoPHenBt0=
