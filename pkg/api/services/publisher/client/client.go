@@ -198,6 +198,11 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 			continue
 		}
 
+		friendName := headers.Get(hls_settings.CHeaderFriendName)
+		if friendName == "" {
+			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
+		}
+
 		msgUID := headers.Get(hls_settings.CHeaderMessageUID)
 		if !dto.MessageUIDIsValid(msgUID) {
 			errMsg := errors.New("message uid invalid") //nolint:err113
@@ -214,11 +219,6 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 			msgBody,
 		)
 		if err != nil {
-			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
-		}
-
-		friendName := headers.Get(hls_settings.CHeaderFriendName)
-		if friendName == "" {
 			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
 		}
 

@@ -165,28 +165,29 @@ hidden-lake-service=publisher
 ### 2. /api/msgbox/push
 
 - `200` - return limit size (GET) or timestamp (POST)
+- `201` - return timestamp of created message (without remote / without wait response)
 - `202` - message already registered and delivered
 - `208` - message in the fetch process
-- `400` - invalid input params (friend, uid, body)
+- `400` - invalid input params (friend, uid, remote, pub, body)
 - `405` - invalid method (not GET, POST)
 - `409` - failed read HTTP request body
 - `418` - got bad response from node
 - `500` - load/push/recv message into database
 - `502` - failed send request (HLK side)
-- `503` - message was sent but no response was received
+- `503` - request was sent but no response was received
 
 #### 2.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/msgbox/push"
+curl -i -X GET "http://localhost:9551/api/msgbox/push"
 ```
 
 #### 2.1. GET Response
 
 ```
 HTTP/1.1 200 OK
-Content-Type: text/plain
-Date: Sun, 18 Jan 2026 20:38:58 GMT
+Content-Type: application/json
+Date: Mon, 07 Dec 2026 22:37:46 GMT
 Content-Length: 4
 
 3525
@@ -195,7 +196,7 @@ Content-Length: 4
 #### 2.2. POST Request
 
 ```bash
-curl -i -X POST "http://localhost:9551/api/chan/msgbox/push?friend=Bob&uid=0000000000000000000000" --data 'hello, world!'
+curl -i -X POST "http://localhost:9551/api/msgbox/push?friend=Bob&remote=1" --data 'hello, world!'
 ```
 
 #### 2.2. POST Response
@@ -203,26 +204,29 @@ curl -i -X POST "http://localhost:9551/api/chan/msgbox/push?friend=Bob&uid=00000
 ```
 HTTP/1.1 200 OK
 Content-Type: text/plain
-Date: Fri, 16 Jan 2026 18:55:12 GMT
+Hls-Publisher-Message-Nid: 0
+Hls-Publisher-Message-Uid: LJXskJM6lULj2Lt9HP87K8
+Date: Mon, 07 Dec 2026 22:40:00 GMT
 Content-Length: 19
 
-2026-01-16T18:55:12
+2026-12-07 22:39:53
 ```
 
 ### 3. /api/msgbox/load
 
 - `200` - return message from database / node
-- `400` - invalid input params (friend, index)
+- `400` - invalid input params (friend, nid, uid, remote, pub)
 - `404` - message not found in database
 - `405` - invalid method (not GET)
+- `415` - unsupported remote type (2)
 - `418` - got bad response from node
-- `500` - load message from database
+- `500` - load/push message from/to database
 - `503` - request was sent but no response was received
 
 #### 3.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/msgbox/load?friend=Bob&nid=0"
+curl -i -X GET "http://localhost:9551/api/msgbox/load?friend=Bob&nid=0"
 ```
 
 #### 3.1. GET Response
@@ -230,22 +234,26 @@ curl -i -X GET "http://localhost:9551/api/chan/msgbox/load?friend=Bob&nid=0"
 ```
 HTTP/1.1 200 OK
 Content-Type: application/json
-Date: Fri, 16 Jan 2026 18:56:08 GMT
-Content-Length: 89
+Hls-Publisher-Message-Nid: 0
+Date: Mon, 07 Dec 2026 22:40:52 GMT
+Content-Length: 96
 
-{"head":{"s":2,"u":"0000000000000000000000"},"body":{"d":"hello, world!","t":1768589712}}
+{"head":{"s":3,"u":"LJXskJM6lULj2Lt9HP87K8"},"body":{"d":"aGVsbG8sIHdvcmxkIQ==","t":1796683193}}
 ```
 
 ### 4. /api/msgbox/size
 
 - `200` - return count of messages
-- `400` - invalid input params (friend)
+- `400` - invalid input params (friend, remote, pub)
 - `405` - invalid method (not GET)
+- `415` - unsupported remote type (2)
+- `418` - invalid response from node
+- `503` - request was sent but no response was received
 
 #### 4.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/msgbox/size?friend=Bob"
+curl -i -X GET "http://localhost:8080/api/msgbox/size?friend=Bob"
 ```
 
 #### 4.1. GET Response
@@ -270,7 +278,7 @@ Content-Length: 1
 #### 5.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9551/api/chan/listen?sid=some_application_id"
+curl -i -X GET "http://localhost:9551/api/msgbox/listen?sid=some_application_id"
 ```
 
 #### 5.1. GET Response
@@ -278,10 +286,11 @@ curl -i -X GET "http://localhost:9551/api/chan/listen?sid=some_application_id"
 ```
 HTTP/1.1 200 OK
 Content-Type: application/json
-Date: Fri, 16 Jan 2026 18:57:22 GMT
-Hls-Publisher-Friend-Name: Bob
-Hls-Publisher-Message-Nid: 0
-Content-Length: 71
+Hls-Publisher-Friend-Name: Alice
+Hls-Publisher-Message-Nid: 1
+Hls-Publisher-Message-Uid: irwy-cZIcXCrbwiERNMT-3
+Date: Mon, 07 Dec 2026 22:42:29 GMT
+Content-Length: 43
 
-{"head":{"s":1,"u":"0000000000000000000000"},"body":{"d":"AAA=","t":1}}
+{"d":"aGVsbG8sIHdvcmxkIQ==","t":1796683345}
 ```
