@@ -32,6 +32,9 @@ func TestHandleRemoteListAPI(t *testing.T) {
 	if err := remoteListRequestOK(handlerX); err != nil {
 		t.Fatal(err)
 	}
+	if err := remoteListRequesFriendIsNull(handlerX); err != nil {
+		t.Fatal(err)
+	}
 	if err := remoteListRequestInvalidMethod(handlerX); err != nil {
 		t.Fatal(err)
 	}
@@ -53,8 +56,13 @@ func TestHandleRemoteListAPI(t *testing.T) {
 	}
 
 	handlerA := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(-2, true))
-	if err := remoteListRequestOK(handlerA); err == nil {
-		t.Fatal("success request with invalid response body")
+	if err := remoteListRequestInvalidResponse(handlerA); err != nil {
+		t.Fatal(err)
+	}
+
+	handlerB := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(-4, true))
+	if err := remoteListRequestInvalidResponse(handlerB); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -67,6 +75,36 @@ func remoteListRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteListRequestInvalidResponse(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusTeapot {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteListRequesFriendIsNull(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusBadRequest {
 		return errors.New("bad status code") // nolint: err113
 	}
 
@@ -90,7 +128,7 @@ func remoteListRequestInvalidPage(handler http.HandlerFunc) error {
 
 func remoteListRequestInvalidPublic(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/?page=0&pub=gjrid", nil)
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&pub=12345", nil)
 
 	handler(w, req)
 	res := w.Result()

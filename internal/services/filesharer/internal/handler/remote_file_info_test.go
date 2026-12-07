@@ -32,6 +32,9 @@ func TestHandleRemoteFileInfoAPI(t *testing.T) {
 	if err := remoteFileInfoRequestOK(handlerX); err != nil {
 		t.Fatal(err)
 	}
+	if err := remoteFileInfoRequestFileNameIsInvalid(handlerX); err != nil {
+		t.Fatal(err)
+	}
 	if err := remoteFileInfoRequestInvalidMethod(handlerX); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +75,21 @@ func remoteFileInfoRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteFileInfoRequestFileNameIsInvalid(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&name=/abc/ccc/example.txt&pub", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusBadRequest {
 		return errors.New("bad status code") // nolint: err113
 	}
 

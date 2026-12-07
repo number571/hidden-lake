@@ -2,7 +2,25 @@ package utils
 
 import (
 	"testing"
+
+	"github.com/number571/hidden-lake/pkg/api/services/filesharer/client/dto"
 )
+
+func TestDownloadProcessKeysToString(t *testing.T) {
+	t.Parallel()
+
+	pkeys := []dto.IDownloadProcessKey{
+		dto.NewDownloadProcessKey("aaa", "111", false),
+		dto.NewDownloadProcessKey("bbb", "222", false),
+		dto.NewDownloadProcessKey("ccc", "333", false),
+	}
+
+	v := DownloadProcessKeysToString(pkeys)
+	except := `[{"filename":"111","friend":"aaa","public":false},{"filename":"222","friend":"bbb","public":false},{"filename":"333","friend":"ccc","public":false}]`
+	if v != except {
+		t.Fatal("invalid string of process keys list")
+	}
+}
 
 func TestGetFileInfoList(t *testing.T) {
 	t.Parallel()

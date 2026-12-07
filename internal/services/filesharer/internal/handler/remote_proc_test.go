@@ -37,7 +37,25 @@ func TestHandleRemoteProcAPI(t *testing.T) {
 	if err := remoteProcRequestOK(handlerX); err != nil {
 		t.Fatal(err)
 	}
+	if err := remoteProcRequestFriendIsNull(handlerX); err != nil {
+		t.Fatal(err)
+	}
+	if err := remoteProcRequestFileNameIsInvalid(handlerX); err != nil {
+		t.Fatal(err)
+	}
+	if err := remoteProcRequestPublicIsInvalid(handlerX); err != nil {
+		t.Fatal(err)
+	}
 	if err := remoteProcRequestInvalidMethod(handlerX); err != nil {
+		t.Fatal(err)
+	}
+	if err := remoteProcRequestProcessNotFound(handlerX); err != nil {
+		t.Fatal(err)
+	}
+	if err := remoteProcRequestDeleteOK(handlerX); err != nil {
+		t.Fatal(err)
+	}
+	if err := remoteProcRequestDeleteNotFound(handlerX); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -51,6 +69,96 @@ func remoteProcRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestDeleteOK(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/?friend=abc&name=example.txt", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusOK {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestDeleteNotFound(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/?friend=abc&name=not_found.txt", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusNotFound {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestProcessNotFound(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&name=not_found.txt", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusNotFound {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestFriendIsNull(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=&name=example.txt", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusBadRequest {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestFileNameIsInvalid(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&name=/abc/aaa/example.txt", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusBadRequest {
+		return errors.New("bad status code") // nolint: err113
+	}
+
+	return nil
+}
+
+func remoteProcRequestPublicIsInvalid(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/?friend=abc&name=example.txt&pub=12345", nil)
+
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusBadRequest {
 		return errors.New("bad status code") // nolint: err113
 	}
 

@@ -13,7 +13,7 @@ import (
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/logger"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
-	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
+	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
@@ -215,13 +215,13 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 	switch p.fFetchType {
 	case 3:
 		if strings.HasPrefix(pReq.GetPath(), "/load") {
-			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}).WithBody([]byte("hello, world!\n"))
+			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}).WithBody([]byte("hello, world!\n"))
 			return resp.Build(), nil
 		}
 		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"name":"example.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil
 	case 2:
-		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte(`["example.txt"]`))
+		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte(`["example.txt"]`))
 		return resp.Build(), nil
 	case 1:
 		return nil, errors.New("error") // nolint: err113
@@ -232,10 +232,13 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 		resp := response.NewResponseBuilder().WithCode(500).WithBody([]byte(`500`))
 		return resp.Build(), nil
 	case -2:
-		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})
+		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte{1})
 		return resp.Build(), nil
 	case -3:
 		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"name":"example1.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
+		return resp.Build(), nil
+	case -4:
+		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})
 		return resp.Build(), nil
 	}
 	panic("unknown fetch type")
