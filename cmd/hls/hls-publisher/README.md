@@ -101,7 +101,7 @@ $ ARG='"hello, world!"' make request-test-push-remote
 // header request size = (8 + 78) = 86B
 // body request size can be = (144 - 86) = 58B
 [uint32]{"m":"GET","h":"hls-publisher","p":"/load?nid=18446744073709551616&pub=false"}[uint32][body]
-// min(56B, 58B) = 56B
+// : min(56B, 58B) = 56B
 
 // header response size = (8 + 54) = 62B
 // body response size can be = (144 - 62) = 82B
@@ -112,7 +112,7 @@ $ ARG='"hello, world!"' make request-test-push-remote
 // body response size can be = (144 - 64) = 80B
 [uint32]{"c":200,"v":{"M-S":"1","M-I":"0000000000000000000000"}}[uint32][body]
 [body]=<bytes>
-// min(82B, 80B) = 80B
+// : min(82B, 80B) = 80B
 ```
 
 ### 3. /size
