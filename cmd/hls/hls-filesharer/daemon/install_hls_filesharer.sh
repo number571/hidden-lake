@@ -21,6 +21,9 @@ cd ~/.hidden-lake/bin && \
     wget https://github.com/number571/hidden-lake/releases/latest/download/hls-filesharer_amd64_linux && \
     chmod +x hls-filesharer_amd64_linux
 
+# loginctl enable-linger $USER
+# loginctl show-user $USER | grep Linger
+
 systemctl --user daemon-reload
 systemctl --user enable hidden-lake-service.filesharer.service
 systemctl --user restart hidden-lake-service.filesharer.service

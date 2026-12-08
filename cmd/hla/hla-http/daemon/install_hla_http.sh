@@ -21,6 +21,9 @@ cd ~/.hidden-lake/bin && \
     wget https://github.com/number571/hidden-lake/releases/latest/download/hla-http_amd64_linux && \
     chmod +x hla-http_amd64_linux
 
+# loginctl enable-linger $USER
+# loginctl show-user $USER | grep Linger
+
 systemctl --user daemon-reload
 systemctl --user enable hidden-lake-adapter.http.service
 systemctl --user restart hidden-lake-adapter.http.service
