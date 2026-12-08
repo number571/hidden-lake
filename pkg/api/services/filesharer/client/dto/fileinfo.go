@@ -16,9 +16,9 @@ var (
 )
 
 type sFileInfo struct {
-	FName string `json:"name"`
-	FSize uint64 `json:"size"`
-	FHash string `json:"hash"`
+	FName string `json:"n"`
+	FSize uint64 `json:"s"`
+	FHash string `json:"h"`
 }
 
 func NewFileInfo(pName string) (IFileInfo, error) {

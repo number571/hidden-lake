@@ -55,8 +55,8 @@ As shown in the figure above, HLK acts as an anonymizer and handlers of incoming
 [HLS{HLK-API}] send(HLK-request)->  [{HLK-API}HLK{HLA-HTTP}] produce(HL-message)-> [{HLA-HTTP}HLA]
 [HLS{HLK-API}] <-recv(HLK-response) [{HLK-API}HLK{HLA-HTTP}] <-consume(HL-message) [{HLA-HTTP}HLA]
 
-HLK-request  = {"method":string,"host":string,"path":string,"head":map[string]string,"body":base64}
-HLK-response = {"code":int,"head":map[string]string,"body":base64}
+HLK-request  = {"m":string,"h":string,"p":string,"v":map[string]string,"b":base64}
+HLK-response = {"c":int,"v":map[string]string,"b":base64}
 HL-message 	 = E''(network_key, E'(participant_key, message))
 ```
 
@@ -146,10 +146,10 @@ Identification between `recv_hls` and `send_hls` nodes is performed using public
 Structure of request. The body `hello, world!` is encoded base64.
 ```bash
 PUSH_FORMAT='{
-    "method":"POST",
-    "host":"hidden-echo-service",
-    "path":"/echo",
-    "body":"aGVsbG8sIHdvcmxkIQ=="
+    "m":"POST",
+    "h":"hidden-echo-service",
+    "p":"/echo",
+    "b":"aGVsbG8sIHdvcmxkIQ=="
 }';
 ```
 
@@ -179,7 +179,7 @@ Date: Mon, 22 May 2023 18:18:34 GMT
 Content-Length: 113
 Content-Type: text/plain; charset=utf-8
 
-{"code":200,"head":{"Content-Type":"application/json"},"body":"eyJlY2hvIjoiaGVsbG8sIHdvcmxkISIsInJldHVybiI6MX0K"}
+{"c":200,"v":{"Content-Type":"application/json"},"b":"eyJlY2hvIjoiaGVsbG8sIHdvcmxkISIsInJldHVybiI6MX0K"}
 Request took 8 seconds
 ```
 
@@ -441,10 +441,10 @@ success: delete online connection
 
 # base64(hello, world!) = aGVsbG8sIHdvcmxkIQ==
 PUSH_FORMAT='{
-    "method":"POST",
-    "host":"hidden-echo-service",
-    "path":"/echo",
-    "body":"aGVsbG8sIHdvcmxkIQ=="
+    "m":"POST",
+    "h":"hidden-echo-service",
+    "p":"/echo",
+    "b":"aGVsbG8sIHdvcmxkIQ=="
 }';
 ```
 
@@ -464,7 +464,7 @@ Content-Length: 113
 ```
 
 ```json
-{"code":200,"head":{"Content-Type":"application/json"},"body":"eyJlY2hvIjoiaGVsbG8sIHdvcmxkISIsInJldHVybiI6MX0K"}
+{"c":200,"v":{"Content-Type":"application/json"},"b":"eyJlY2hvIjoiaGVsbG8sIHdvcmxkISIsInJldHVybiI6MX0K"}
 ```
 
 #### 6.2. PUT Request

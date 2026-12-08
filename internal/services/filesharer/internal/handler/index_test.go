@@ -218,7 +218,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}).WithBody([]byte("hello, world!\n"))
 			return resp.Build(), nil
 		}
-		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"name":"example.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
+		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil
 	case 2:
 		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte(`["example.txt"]`))
@@ -226,7 +226,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 	case 1:
 		return nil, errors.New("error") // nolint: err113
 	case 0:
-		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"name":"example.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
+		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil
 	case -1:
 		resp := response.NewResponseBuilder().WithCode(500).WithBody([]byte(`500`))
@@ -235,7 +235,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte{1})
 		return resp.Build(), nil
 	case -3:
-		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"name":"example1.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
+		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example1.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil
 	case -4:
 		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})

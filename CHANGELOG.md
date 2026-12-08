@@ -27,7 +27,7 @@
 - `cmd/hls/hls-pinger`: deleted 
 - `cmd/hls/hls-messenger`: deleted 
 - `pkg/api/*/client`: refactoring interface functions 
-- `cmd/hls/hls-filesharer`: default page_offset=10 -> page_offset=5
+- `cmd/hls/hls-filesharer`: default page_offset=10 -> page_offset=3
 - `cmd/hlk`: change API: rename header "Hlk-Sender-Name"->"Hlk-Friend-Name", get/add/del friends calls
 - `examples/filesharer`: update test calls in the Makefile
 - `cmd/hls/*/incoming`: delete Content-Type from responses API    

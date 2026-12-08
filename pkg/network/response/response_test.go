@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	tcResponse = `{"code":200,"head":{"key1":"value1","key2":"value2","key3":"value3"},"body":"aGVsbG8sIHdvcmxkIQ=="}`
+	tcResponse = `{"c":200,"v":{"key1":"value1","key2":"value2","key3":"value3"},"b":"aGVsbG8sIHdvcmxkIQ=="}`
 	tcBody     = "hello, world!"
 )
 

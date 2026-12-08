@@ -46,8 +46,8 @@ HLS are classic http servers. The `Hlk-Friend-Name` header received from HLK is 
 
 HLS-request  = <read the documentation for the service you need>
 HLS-response = <read the documentation for the service you need>
-HLK-request  = {"method":string,"host":string,"path":string,"head":map[string]string,"body":base64}
-HLK-response = {"code":int,"head":map[string]string,"body":base64}
+HLK-request  = {"m":string,"h":string,"p":string,"v":map[string]string,"b":base64}
+HLK-response = {"c":int,"v":map[string]string,"b":base64}
 ```
 
 ## Supported platforms

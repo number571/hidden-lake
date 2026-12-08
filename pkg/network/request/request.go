@@ -13,14 +13,14 @@ var (
 
 type SRequest struct {
 	SRequestBlock
-	FBody []byte `json:"body,omitempty"`
+	FBody []byte `json:"b,omitempty"`
 }
 
 type SRequestBlock struct {
-	FMethod string            `json:"method,omitempty"`
-	FHost   string            `json:"host,omitempty"`
-	FPath   string            `json:"path,omitempty"`
-	FHead   map[string]string `json:"head,omitempty"`
+	FMethod string            `json:"m,omitempty"`
+	FHost   string            `json:"h,omitempty"`
+	FPath   string            `json:"p,omitempty"`
+	FHead   map[string]string `json:"v,omitempty"`
 }
 
 func NewRequestBuilder() IRequestBuilder {

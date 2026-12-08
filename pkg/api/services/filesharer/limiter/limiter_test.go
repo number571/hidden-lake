@@ -26,12 +26,12 @@ func TestLimiter(t *testing.T) {
 	hlkClient := &tsHLKClient{144} // 200 - 56(HEADER)
 
 	tt := []tsTest{
-		{d: "info_request", f: GetLimitOnInfoRequestSize, r: 65},
-		{d: "info_response", f: GetLimitOnInfoResponseSize, r: 35},
-		{d: "list_request", f: GetLimitOnListRequestSize, r: 65},
-		{d: "list_response", f: GetLimitOnListResponseSize, r: 103},
-		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 58},
-		{d: "load_response", f: GetLimitOnLoadResponseSize, r: 90},
+		{d: "info_request", f: GetLimitOnInfoRequestSize, r: 76},
+		{d: "info_response", f: GetLimitOnInfoResponseSize, r: 47},
+		{d: "list_request", f: GetLimitOnListRequestSize, r: 76},
+		{d: "list_response", f: GetLimitOnListResponseSize, r: 109},
+		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 69},
+		{d: "load_response", f: GetLimitOnLoadResponseSize, r: 96},
 	}
 
 	for _, tt := range tt {

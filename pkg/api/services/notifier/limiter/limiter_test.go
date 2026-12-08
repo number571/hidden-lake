@@ -26,8 +26,8 @@ func TestLimiter(t *testing.T) {
 	hlkClient := &tsHLKClient{144} // 200 - 56(HEADER)
 
 	tt := []tsTest{
-		{d: "notify_request", f: GetLimitOnNotifyRequestSize, r: 80},
-		{d: "notify_response", f: GetLimitOnNotifyResponseSize, r: 124},
+		{d: "notify_request", f: GetLimitOnNotifyRequestSize, r: 91},
+		{d: "notify_response", f: GetLimitOnNotifyResponseSize, r: 127},
 	}
 
 	for _, tt := range tt {

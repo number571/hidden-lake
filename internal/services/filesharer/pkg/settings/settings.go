@@ -42,8 +42,8 @@ const (
 )
 
 const (
+	CDefaultPageOffset = 3 // count
 	CDefaultRetryNum   = 2 // count
-	CDefaultPageOffset = 5 // count
 )
 
 const (

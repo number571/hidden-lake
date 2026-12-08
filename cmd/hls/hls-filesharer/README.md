@@ -66,7 +66,7 @@ $ ./_request/raw/request.sh
 
 Got response
 ```json
-{"code":200,"body":"WyJleGFtcGxlLnR4dCIsImltYWdlLmpwZyJd"}
+{"c":200,"b":"WyJleGFtcGxlLnR4dCIsImltYWdlLmpwZyJd"}
 ```
 
 ## HLS/HLK API
@@ -81,16 +81,17 @@ Got response
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (8 + 71) = 79B
-// body request size (with query params) can be = (144 - 79) = 65B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/info?name=&pub=false"}[uint32][body]
+// header request size = (8 + 60) = 68B
+// body request size (with query params) can be = (144 - 68) = 76B
+[uint32]{"m":"GET","h":"hls-filesharer","p":"/info?name=&pub=false"}[uint32][body]
 
-// header response size = (8 + 12) = 20B
-// body response size (for file name) can be = (144 - 20 - 89) = 35B
+// header response size = (8 + 9) = 17B
+// body response size (for file name) can be = (144 - 17 - 80) = 47B
 // INFORMATION: hash = trim(sha384) -> size(20B)
-// INFORMATION: file_name_size<=35B
-[uint32]{"code":200}[uint32][body]
-[body]={"name":"","size":18446744073709551616,"hash":"0000000000000000000000000000000000000000"}
+// INFORMATION: file_name_size<=47B
+// RECOMMENDATION: file_name_size<=32B
+[uint32]{"c":200}[uint32][body]
+[body]={"n":"","s":18446744073709551616,"h":"0000000000000000000000000000000000000000"}
 ```
 
 ### 2. /list
@@ -102,18 +103,18 @@ Got response
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (8 + 71) = 79B
-// body request size (with query params) can be = (144 - 79) = 65B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/list?page=&pub=false"}[uint32][body]
+// header request size = (8 + 60) = 68B
+// body request size (with query params) can be = (144 - 68) = 76B
+[uint32]{"m":"GET","h":"hls-filesharer","p":"/list?page=&pub=false"}[uint32][body]
 
-// header response size = (8 + 31) = 39B
-// body response size (with list of JSON strings) can be = (144 - 39 - 2) = 103B
+// header response size = (8 + 25) = 33B
+// body response size (with list of JSON strings) can be = (144 - 33 - 2) = 109B
 //  where '2'=brackets='[]' in the JSON format
-// RECOMMENDATION: 
-//  pages_count<=999 (5*999=4995 files for one private/public storage), page_offset=5, file_name_size<=16B:
-//      ( [5] * ([16] + 2 + 1) - 1 = 94 < [103] ) 
-//  where '2'=escapes='""', '1'=comma=',' in the JSON format
-[uint32]{"code":200,"head":{"P-C":"0"}}[uint32][body]
+// RECOMMENDATION: pages_count<=999 (limit: 3*999=2997 files for one private/public storage)
+// RECOMMENDATION: page_offset=3
+// RECOMMENDATION: file_name_size<=32B
+// : ( [3] * ([32] + 2 + 1) - 1 = 104 < [109] ) where '2'=escapes='""', '1'=comma=',' in the JSON format
+[uint32]{"c":200,"v":{"P-C":"0"}}[uint32][body]
 [body]=<list[string]>
 ```
 
@@ -128,14 +129,14 @@ Got response
 - `502` - get aliasName HLK, get limit size on load from HLK
 
 ```json
-// header request size = (8 + 78) = 86B
-// body request size (with query params) can be = (144 - 86) = 58B
-[uint32]{"method":"GET","host":"hls-filesharer","path":"/load?name=&chunk=&pub=false"}[uint32][body]
+// header request size = (8 + 67) = 75B
+// body request size (with query params) can be = (144 - 75) = 69B
+[uint32]{"m":"GET","h":"hls-filesharer","p":"/load?name=&chunk=&pub=false"}[uint32][body]
 
-// header response size = (8 + 46) = 54B
-// body response size can be = (144 - 54) = 90B
+// header response size = (8 + 40) = 48B
+// body response size can be = (144 - 48) = 96B
 // INFORMATION: hash = trim(sha384) -> size(8B)
-[uint32]{"code":200,"head":{"F-H":"0000000000000000"}}[uint32][body]
+[uint32]{"c":200,"v":{"F-H":"0000000000000000"}}[uint32][body]
 [body]=<bytes>
 ```
 
@@ -226,10 +227,10 @@ curl -i -X GET "http://localhost:9541/api/remote/list/proc"
 HTTP/1.1 200 OK
 F-H: 7d0c64e050a2c31c
 Date: Mon, 19 Jan 2026 08:05:06 GMT
-Content-Length: 101
+Content-Length: 60
 Content-Type: application/json; charset=utf-8
 
-[{"friend":"Bob","name":"example.txt","pub":"false"}]
+[{"filename":"example.txt","friend":"Bob","public":"false"}]
 ```
 
 ### 4. /api/remote/file
@@ -295,10 +296,10 @@ curl -i -X GET "http://localhost:9541/api/remote/file/proc?friend=&name=example.
 ```
 HTTP/1.1 200 OK
 Date: Sun, 01 Feb 2026 16:11:23 GMT
-Content-Length: 99
+Content-Length: 101
 Content-Type: application/json; charset=utf-8
 
-{{"friend":"Bob","name":"example.txt","pub":"false"},{"incindex":0,"download":0,"filesize":0}}
+{{"filename":"example.txt","friend":"Bob","public":"false"},{"incindex":0,"download":0,"filesize":0}}
 ```
 
 #### 5.2. DELETE Request
@@ -340,7 +341,7 @@ Content-Type: application/json
 Date: Fri, 16 Jan 2026 21:25:55 GMT
 Content-Length: 82
 
-{"name":"example.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}
+{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}
 ```
 
 ### 7. /api/local/list
@@ -449,5 +450,5 @@ Content-Type: application/json
 Date: Sun, 01 Feb 2026 16:17:12 GMT
 Content-Length: 138
 
-{"name":"example.txt","size":14,"hash":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}
+{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}
 ```

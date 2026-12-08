@@ -3,10 +3,10 @@
 ## base64(hello, world!) = aGVsbG8sIHdvcmxkIQ==
 
 PUSH_FORMAT='{
-    "method":"POST",
-    "host":"hidden-echo-service",
-    "path":"/echo",
-    "body":"aGVsbG8sIHdvcmxkIQ=="
+    "m":"POST",
+    "h":"hidden-echo-service",
+    "p":"/echo",
+    "b":"aGVsbG8sIHdvcmxkIQ=="
 }';
 
 d="$(date +%s)";

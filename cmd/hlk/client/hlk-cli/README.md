@@ -23,12 +23,12 @@ $ hlk-cli --kernel {{HLK-address}} --do {{function-name}} --arg {{arguments}}
 
 ```bash
 ### Send message without response (example from hls-notifier) ###
-$ echo '{"method":"POST","host":"hls-notifier","path":"/msgbox","body":"aGVsbG8sIHdvcmxkIQ=="}' | hlk-cli -d send -a {{friend-name}}
+$ echo '{"m":"POST","h":"hls-notifier","p":"/msgbox","b":"aGVsbG8sIHdvcmxkIQ=="}' | hlk-cli -d send -a {{friend-name}}
 ```
 
 ```bash
 ### Send message and get response (example from hls-notifier) ###
-$ echo '{"method":"GET","host":"hls-notifier","path":"/notify"}' | hlk-cli -d fetch -a {{friend-name}}
+$ echo '{"m":"GET","h":"hls-notifier","p":"/notify"}' | hlk-cli -d fetch -a {{friend-name}}
 ```
 
 2. Onlines

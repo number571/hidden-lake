@@ -13,12 +13,12 @@ var (
 
 type SResponse struct {
 	SResponseBlock
-	FBody []byte `json:"body,omitempty"`
+	FBody []byte `json:"b,omitempty"`
 }
 
 type SResponseBlock struct {
-	FCode int               `json:"code,omitempty"`
-	FHead map[string]string `json:"head,omitempty"`
+	FCode int               `json:"c,omitempty"`
+	FHead map[string]string `json:"v,omitempty"`
 }
 
 func NewResponseBuilder() IResponseBuilder {

@@ -20,7 +20,7 @@ var (
 		"test_header3": "test_value3",
 	}
 	tgBody     = []byte("test_data")
-	tgBRequest = `{"method":"test_method","host":"test_host","path":"test_path","head":{"test_header1":"test_value1","test_header2":"test_value2","test_header3":"test_value3"},"body":"dGVzdF9kYXRh"}`
+	tgBRequest = `{"m":"test_method","h":"test_host","p":"test_path","v":{"test_header1":"test_value1","test_header2":"test_value2","test_header3":"test_value3"},"b":"dGVzdF9kYXRh"}`
 )
 
 func TestError(t *testing.T) {

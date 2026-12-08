@@ -76,15 +76,15 @@ $ make request-node2
 - `502` - get aliasName HLK
 
 ```json
-// header request size = (8 + 56) = 64B
-// body request size can be = (144 - 64) = 80B
+// header request size = (8 + 45) = 53B
+// body request size can be = (144 - 53) = 91B
 // RECOMMENDATION: empty body is equivalent to a PING request
-[uint32]{"method":"POST","host":"hls-notifier","path":"/notify"}[uint32][body]
+[uint32]{"m":"POST","h":"hls-notifier","p":"/notify"}[uint32][body]
 [body]=<bytes>
 
-// header response size = (8 + 12) = 20B
-// body response size can be = (144 - 20) = 124B
-[uint32]{"code":200}[uint32][body]
+// header response size = (8 + 9) = 17B
+// body response size can be = (144 - 17) = 127B
+[uint32]{"c":200}[uint32][body]
 [body]=<string>
 ```
 
