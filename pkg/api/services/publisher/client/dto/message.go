@@ -11,8 +11,8 @@ var (
 )
 
 type SMessage struct {
-	FHead *SMessageHead `json:"head"`
-	FBody *SMessageBody `json:"body"`
+	FHead *SMessageHead `json:"h"`
+	FBody *SMessageBody `json:"b"`
 }
 
 func NewMessage(pHead IMessageHead, pBody IMessageBody) IMessage {

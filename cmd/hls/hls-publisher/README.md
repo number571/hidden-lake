@@ -238,9 +238,9 @@ HTTP/1.1 200 OK
 Content-Type: application/json
 Hls-Publisher-Message-Nid: 0
 Date: Mon, 07 Dec 2026 22:40:52 GMT
-Content-Length: 96
+Content-Length: 90
 
-{"v":{"s":3,"u":"LJXskJM6lULj2Lt9HP87K8"},"b":{"d":"aGVsbG8sIHdvcmxkIQ==","t":1796683193}}
+{"h":{"s":3,"u":"LJXskJM6lULj2Lt9HP87K8"},"b":{"d":"aGVsbG8sIHdvcmxkIQ==","t":1796683193}}
 ```
 
 ### 4. /api/msgbox/size

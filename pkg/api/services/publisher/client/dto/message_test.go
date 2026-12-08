@@ -73,7 +73,7 @@ func TestMessage(t *testing.T) {
 	if _, err := LoadMessage("1"); err == nil {
 		t.Fatal("success load invalid json string")
 	}
-	if _, err := LoadMessage(`{"head":{"s":0,"u":"0000000000000000000000"},"body":{"d":"AAA=","t":1}}`); err == nil {
+	if _, err := LoadMessage(`{"h":{"s":0,"u":"0000000000000000000000"},"b":{"d":"AAA=","t":1}}`); err == nil {
 		t.Fatal("success load invalid message head")
 	}
 }
