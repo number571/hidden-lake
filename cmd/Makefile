@@ -59,6 +59,7 @@ build-cli:
 	done;
 
 move-apps:
+	mv $(BINPATH)/hlh/* $(BINPATH)/
 	mv $(BINPATH)/hla/* $(BINPATH)/
 	mv $(BINPATH)/hls/* $(BINPATH)/
 	mv $(BINPATH)/cli/* $(BINPATH)/
