@@ -44,15 +44,15 @@ install-deps-go:
 install-deps-proto: install-deps-meshtastic-proto
 
 install-deps-meshtastic-proto:
-	rm -rf build/_temp && mkdir -p build/_temp
-	cd build/_temp && git clone -b v2.8.3 https://github.com/meshtastic/protobufs
+	rm -rf build/tmp && mkdir -p build/tmp
+	cd build/tmp && git clone -b v2.8.3 https://github.com/meshtastic/protobufs
 	mkdir -p internal/adapters/meshtastic/pkg/pb
-	protoc --proto_path=build/_temp/protobufs \
+	protoc --proto_path=build/tmp/protobufs \
        --go_out=internal/adapters/meshtastic/pkg/pb \
        --go_opt=paths=source_relative \
 	   --go_opt=Mnanopb.proto=github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/pb \
-       build/_temp/protobufs/nanopb.proto \
-       build/_temp/protobufs/meshtastic/*.proto
+       build/tmp/protobufs/nanopb.proto \
+       build/tmp/protobufs/meshtastic/*.proto
 
 ### CHECK
 
