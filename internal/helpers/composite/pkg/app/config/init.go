@@ -4,8 +4,11 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"slices"
+	"strings"
 
 	"github.com/number571/hidden-lake/build"
+	"github.com/number571/hidden-lake/internal/adapters"
 	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
 	hla_https_settings "github.com/number571/hidden-lake/internal/adapters/https/pkg/settings"
 	hla_meshtastic_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
@@ -24,30 +27,26 @@ var mapInitConfig = map[string]string{
 	hla_meshtastic_settings.CAppAdapterName: hla_meshtastic_settings.CAppShortName,
 }
 
-func InitConfig(cfgPath string, initCfg *SConfig, networkKey string) (IConfig, error) {
+func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, error) {
 	if _, err := os.Stat(cfgPath); !os.IsNotExist(err) {
 		cfg, err := LoadConfig(cfgPath)
 		if err != nil {
 			return nil, errors.Join(ErrLoadConfig, err)
 		}
-		return cfg, nil
+		return rebuildConfig(cfg, useNetwork)
 	}
 	if initCfg == nil {
-		cfg, err := initConfig(networkKey)
-		if err != nil {
-			return nil, errors.Join(ErrInitDefaultConfig, err)
-		}
-		initCfg = cfg
+		initCfg = initConfig()
 	}
 	cfg, err := BuildConfig(cfgPath, initCfg)
 	if err != nil {
 		return nil, errors.Join(ErrBuildConfig, err)
 	}
-	return cfg, nil
+	return rebuildConfig(cfg, useNetwork)
 }
 
-func initConfig(networkKey string) (*SConfig, error) {
-	defaultConfig := &SConfig{
+func initConfig() *SConfig {
+	return &SConfig{
 		FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 		FApplications: []string{
 			hlk_settings.CAppShortName,
@@ -56,16 +55,25 @@ func initConfig(networkKey string) (*SConfig, error) {
 			hls_filesharer_settings.CAppShortName,
 		},
 	}
+}
 
-	if networkKey == "" {
-		return defaultConfig, nil
+func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
+	if pUseNetwork == "" {
+		return pCfg, nil
 	}
 
-	network, ok := build.GetNetwork(networkKey)
+	cfg := pCfg.(*SConfig)
+	network, ok := build.GetNetwork(pUseNetwork)
 	if !ok {
 		return nil, ErrNetworkNotFound
 	}
 
+	// clear all adapters by current config
+	cfg.FApplications = slices.DeleteFunc(cfg.FApplications, func(v string) bool {
+		return strings.HasPrefix(v, adapters.CAdapterShortName+"-")
+	})
+
+	// set adapters from network
 	mapUsed := make(map[string]struct{}, 16)
 	for _, c := range network.FConnections {
 		u, err := url.Parse(c)
@@ -84,8 +92,8 @@ func initConfig(networkKey string) (*SConfig, error) {
 			return nil, ErrAdapterNotFound
 		}
 
-		defaultConfig.FApplications = append(defaultConfig.FApplications, adapterName)
+		cfg.FApplications = append(cfg.FApplications, adapterName)
 	}
 
-	return defaultConfig, nil
+	return pCfg, nil
 }

@@ -42,7 +42,7 @@
 - `examples/filesharer`: add files into storage (examples not running without files)
 - `cmd/hls/*|cmd/hlk`: fix API http response codes in some calls
 - `cmd/hlk`: add check on null friend_name (aliasName) into API calls
-### BUG FIXES
+- `cmd/hlh/hlh-composite`: fix initialize adapter params then change from one to another
 
 <!-- ... -->
 

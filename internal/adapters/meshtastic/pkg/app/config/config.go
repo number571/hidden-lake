@@ -84,8 +84,7 @@ func LoadConfig(pFilepath string) (IConfig, error) {
 }
 
 func (p *SConfig) isValid() bool {
-	return true &&
-		p.FSettings.GetWorkSizeBits() == 0
+	return true
 }
 
 func (p *SConfig) initConfig() error {
