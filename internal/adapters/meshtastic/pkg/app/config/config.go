@@ -145,7 +145,7 @@ func (p *SConfigSettings) GetDatabaseEnabled() bool {
 }
 
 func (p *SConfigSettings) GetMaxDelayTime() time.Duration {
-	return time.Duration(p.FMaxDelayTimeMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FMaxDelayTimeMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfig) GetAddress() IAddress {

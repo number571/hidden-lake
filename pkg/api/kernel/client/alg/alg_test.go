@@ -15,13 +15,13 @@ func TestNothing(t *testing.T) {
 		t.Fatal("got != silent")
 	}
 
-	if CUnknownAlg.String() != "<nil>" { // nolint: goconst
+	if CUnknownAlg.String() != "<nil>" {
 		t.Fatal("unknown.string() != <nil>")
 	}
-	if CQBPAlg.String() != "qbp" { // nolint: goconst
+	if CQBPAlg.String() != "qbp" { //nolint: goconst
 		t.Fatal("qbp.string() != qbp")
 	}
-	if CSilentAlg.String() != "silent" { // nolint: goconst
+	if CSilentAlg.String() != "silent" { //nolint: goconst
 		t.Fatal("silent.string() != silent")
 	}
 }

@@ -230,7 +230,7 @@ Date: Mon, 19 Jan 2026 08:05:06 GMT
 Content-Length: 60
 Content-Type: application/json; charset=utf-8
 
-[{"filename":"example.txt","friend":"Bob","public":"false"}]
+[{"n":"example.txt","f":"Bob","p":"false"}]
 ```
 
 ### 4. /api/remote/file
@@ -299,7 +299,7 @@ Date: Sun, 01 Feb 2026 16:11:23 GMT
 Content-Length: 101
 Content-Type: application/json; charset=utf-8
 
-{{"filename":"example.txt","friend":"Bob","public":"false"},{"incindex":0,"download":0,"filesize":0}}
+{{"n":"example.txt","f":"Bob","p":"false"},{"i":0,"d":0,"s":0}}
 ```
 
 #### 5.2. DELETE Request

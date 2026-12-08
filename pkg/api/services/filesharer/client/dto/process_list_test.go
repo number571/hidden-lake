@@ -8,9 +8,9 @@ func TestDownloadProcessList(t *testing.T) {
 	t.Parallel()
 
 	v := `[
-	   {"key":{"filename":"111","friend":"aaa","public":false},"value":{"incindex":1,"download":10,"filesize":50}},
-	   {"key":{"filename":"222","friend":"bbb","public":false},"value":{"incindex":2,"download":20,"filesize":60}},
-	   {"key":{"filename":"333","friend":"ccc","public":false},"value":{"incindex":3,"download":30,"filesize":70}}
+	   {"k":{"n":"111","f":"aaa","p":false},"v":{"i":1,"d":10,"s":50}},
+	   {"k":{"n":"222","f":"bbb","p":false},"v":{"i":2,"d":20,"s":60}},
+	   {"k":{"n":"333","f":"ccc","p":false},"v":{"i":3,"d":30,"s":70}}
 ]`
 
 	if _, err := LoadDownloadProcessList(v); err != nil {

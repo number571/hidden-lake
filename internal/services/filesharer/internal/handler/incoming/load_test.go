@@ -91,7 +91,7 @@ func incomingLoadRequestGetSharingStorage(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadGateway {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -110,7 +110,7 @@ func incomingLoadRequestInvalidPublic(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -129,7 +129,7 @@ func incomingLoadRequestInvalidFileName(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -149,7 +149,7 @@ func incomingLoadRequestBigChunk(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusLengthRequired {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -164,7 +164,7 @@ func incomingLoadRequestNotFound(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -184,7 +184,7 @@ func incomingLoadRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -204,7 +204,7 @@ func incomingLoadRequestFileNotFound(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusNotFound {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -223,7 +223,7 @@ func incomingLoadRequestSize(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -238,7 +238,7 @@ func incomingLoadRequestFile(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -253,7 +253,7 @@ func incomingLoadRequestName(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -268,7 +268,7 @@ func incomingLoadRequestChunk(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -283,7 +283,7 @@ func incomingLoadRequestMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -306,7 +306,7 @@ func newTsHLSClient(pSettingsOK bool) *tsHLSClient {
 func (p *tsHLSClient) GetIndex(context.Context) error { return nil }
 func (p *tsHLSClient) GetSettings(context.Context) (hls_config.IConfigSettings, error) {
 	if !p.fSettingsOK {
-		return nil, errors.New("some error") // nolint: err113
+		return nil, errors.New("some error") //nolint: err113
 	}
 	return &hls_config.SConfigSettings{
 		FPayloadSizeBytes: 1024,

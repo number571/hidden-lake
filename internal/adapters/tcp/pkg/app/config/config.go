@@ -166,21 +166,21 @@ func (p *SAddress) GetInternal() string {
 }
 
 func (p *SConfigSettings) GetConnKeepPeriod() time.Duration {
-	return time.Duration(p.FConnKeepPeriodMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FConnKeepPeriodMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetSendTimeout() time.Duration {
-	return time.Duration(p.FSendTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FSendTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetRecvTimeout() time.Duration {
-	return time.Duration(p.FRecvTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FRecvTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetDialTimeout() time.Duration {
-	return time.Duration(p.FDialTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FDialTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetWaitTimeout() time.Duration {
-	return time.Duration(p.FWaitTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FWaitTimeoutMS) * time.Millisecond //nolint: gosec
 }

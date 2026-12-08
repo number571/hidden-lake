@@ -81,10 +81,10 @@ func testHandler(pMode int) IHandlerF {
 		pRequest request.IRequest,
 	) (response.IResponse, error) {
 		if pMode == 0 {
-			return nil, errors.New("some error") // nolint: err113
+			return nil, errors.New("some error") //nolint: err113
 		}
 		if pPubKey.ToString() != tgPubKey.ToString() {
-			return nil, errors.New("invalid pub key") // nolint: err113
+			return nil, errors.New("invalid pub key") //nolint: err113
 		}
 		if pMode == 1 {
 			return nil, nil

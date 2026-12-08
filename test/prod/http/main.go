@@ -104,7 +104,7 @@ func doTestRequest(networkKey string, retries int) (time.Duration, error) {
 			return 0, err
 		}
 		if string(rsp.GetBody()) != fmt.Sprintf(echoTemplate, msg) {
-			return 0, errors.New("got invalid response") // nolint: err113
+			return 0, errors.New("got invalid response") //nolint: err113
 		}
 	}
 

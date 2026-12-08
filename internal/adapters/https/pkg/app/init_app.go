@@ -79,7 +79,7 @@ func getCertPool(pPath string) (*x509.CertPool, error) {
 		if entry.IsDir() {
 			continue
 		}
-		certBytes, err := os.ReadFile(filepath.Join(certsDir, entry.Name())) // nolint:gosec
+		certBytes, err := os.ReadFile(filepath.Join(certsDir, entry.Name())) //nolint:gosec
 		if err != nil {
 			return nil, err
 		}
@@ -102,11 +102,11 @@ func getCertificate(pPath, externalAddr string) (tls.Certificate, error) {
 		_, err2 = os.Stat(keyFilePath)
 	)
 	if err1 == nil && err2 == nil {
-		certBytes, err := os.ReadFile(certFilePath) // nolint:gosec
+		certBytes, err := os.ReadFile(certFilePath) //nolint:gosec
 		if err != nil {
 			return tls.Certificate{}, err
 		}
-		keyBytes, err := os.ReadFile(keyFilePath) // nolint:gosec
+		keyBytes, err := os.ReadFile(keyFilePath) //nolint:gosec
 		if err != nil {
 			return tls.Certificate{}, err
 		}

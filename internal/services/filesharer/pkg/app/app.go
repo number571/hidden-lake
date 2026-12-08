@@ -115,7 +115,7 @@ func (p *sApp) disable(pCancel context.CancelFunc, pWg *sync.WaitGroup) state.IS
 		pCancel()
 		pWg.Wait() // wait canceled context
 
-		p.fStdfLogger.PushInfo(fmt.Sprintf( // nolint: perfsprint
+		p.fStdfLogger.PushInfo(fmt.Sprintf( //nolint: perfsprint
 			"%s is stopped",
 			hls_filesharer_settings.GetAppShortNameFMT(),
 		))

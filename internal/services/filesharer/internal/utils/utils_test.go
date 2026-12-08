@@ -16,7 +16,7 @@ func TestDownloadProcessKeysToString(t *testing.T) {
 	}
 
 	v := DownloadProcessKeysToString(pkeys)
-	except := `[{"filename":"111","friend":"aaa","public":false},{"filename":"222","friend":"bbb","public":false},{"filename":"333","friend":"ccc","public":false}]`
+	except := `[{"n":"111","f":"aaa","p":false},{"n":"222","f":"bbb","p":false},{"n":"333","f":"ccc","p":false}]`
 	if v != except {
 		t.Fatal("invalid string of process keys list")
 	}

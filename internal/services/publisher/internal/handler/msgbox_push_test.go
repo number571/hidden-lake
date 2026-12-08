@@ -125,7 +125,7 @@ func chatMessageGetRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -140,7 +140,7 @@ func chatMessagePostRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -155,7 +155,7 @@ func chatMessagePostRequestOKWithRemote(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusCreated {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -170,7 +170,7 @@ func chatMessagePostRequestOKWithoutUID(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -185,7 +185,7 @@ func chatMessagePostRequestOKWithPublic(handler http.HandlerFunc, code int) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != code {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -200,7 +200,7 @@ func chatMessagePostRequestUIDIsInvalid(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -215,7 +215,7 @@ func chatMessagePostRequestPublicIsInvalid(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -229,7 +229,7 @@ func chatMessagePostRequesRemoteIsInvalid(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -244,7 +244,7 @@ func chatMessagePostRequestFriendIsNull(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -259,7 +259,7 @@ func chatMessageRequestInvalidMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -274,7 +274,7 @@ func chatMessageRequestInvalidMessage(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil

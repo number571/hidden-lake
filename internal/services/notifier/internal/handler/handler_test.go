@@ -103,7 +103,7 @@ func testInitInternalServiceHTTP(
 	) // GET
 
 	buildSettings := build.GetSettings()
-	return &http.Server{ // nolint: gosec
+	return &http.Server{ //nolint: gosec
 		Addr:         pAddress,
 		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpCallbackTimeout(), "handle timeout"),
 		ReadTimeout:  buildSettings.GetHttpCallbackTimeout(),

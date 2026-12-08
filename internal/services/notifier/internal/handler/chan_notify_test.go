@@ -79,7 +79,7 @@ func chatNotifyRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -94,7 +94,7 @@ func chatNotifyRequestOKWithWait(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -109,7 +109,7 @@ func chatNotifyRequestFriendIsNull(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -124,7 +124,7 @@ func chatNotifyRequestWaitIsInvalid(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -139,7 +139,7 @@ func chatNotifyRequestGetOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -154,7 +154,7 @@ func chatNotifyRequestInvalidMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil

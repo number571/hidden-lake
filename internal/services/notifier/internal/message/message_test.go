@@ -81,11 +81,11 @@ func TestMessageBroker(t *testing.T) {
 	}
 
 	for i := range subLimit - 1 {
-		if err := msgBroker.Register(fmt.Sprintf("%d", i)); err != nil { // nolint: perfsprint
+		if err := msgBroker.Register(fmt.Sprintf("%d", i)); err != nil { //nolint: perfsprint
 			t.Fatal(err)
 		}
 	}
-	if err := msgBroker.Register("9999"); err == nil { // nolint: perfsprint
+	if err := msgBroker.Register("9999"); err == nil { //nolint: perfsprint
 		t.Fatal("success consume with overflow subscribes")
 	}
 }

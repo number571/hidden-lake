@@ -77,13 +77,13 @@ func (p SSettings) validate() error {
 }
 
 func (p SSettings) GetHttpReadTimeout() time.Duration {
-	return time.Duration(p.FNetworkManager.FHttpReadTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FNetworkManager.FHttpReadTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p SSettings) GetHttpHandleTimeout() time.Duration {
-	return time.Duration(p.FNetworkManager.FHttpHandleTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FNetworkManager.FHttpHandleTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p SSettings) GetHttpCallbackTimeout() time.Duration {
-	return time.Duration(p.FNetworkManager.FHttpCallbackTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FNetworkManager.FHttpCallbackTimeoutMS) * time.Millisecond //nolint: gosec
 }

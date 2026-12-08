@@ -7,20 +7,20 @@ import (
 )
 
 type sDownloadProcess struct {
-	sDownloadProcessKey   `json:"key"`
-	sDownloadProcessValue `json:"value"`
+	sDownloadProcessKey   `json:"k"`
+	sDownloadProcessValue `json:"v"`
 }
 
 type sDownloadProcessKey struct {
-	FFileName string `json:"filename"`
-	FFriend   string `json:"friend"`
-	FPublic   bool   `json:"public"`
+	FFileName string `json:"n"`
+	FFriend   string `json:"f"`
+	FPublic   bool   `json:"p"`
 }
 
 type sDownloadProcessValue struct {
-	FIncIndex uint64 `json:"incindex"`
-	FDownload uint64 `json:"download"`
-	FFileSize uint64 `json:"filesize"`
+	FIncIndex uint64 `json:"i"`
+	FDownload uint64 `json:"d"`
+	FFileSize uint64 `json:"s"`
 }
 
 func LoadDownloadProcess(pData interface{}) (IDownloadProcess, error) {

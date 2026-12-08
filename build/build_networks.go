@@ -102,7 +102,7 @@ func SetNetworks(networksMap map[string]SNetwork) error {
 }
 
 func (p SNetwork) validate() error {
-	switch { // nolint: gocritic, staticcheck
+	switch { //nolint: gocritic, staticcheck
 	case scheme.GetCryptoSchemeType(p.FCryptoSchemeType) == 0:
 		return errors.New("crypto_scheme_type unknown")
 	case alg.GetAnonymityType(p.FAnonymityAlgType) == 0:

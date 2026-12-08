@@ -135,7 +135,7 @@ func (p *sStream) Read(b []byte) (int, error) {
 func createTempFile(pTempFile string) error {
 	stat, err := os.Stat(pTempFile)
 	if errors.Is(err, os.ErrNotExist) {
-		_, err := os.Create(pTempFile) // nolint: gosec
+		_, err := os.Create(pTempFile) //nolint: gosec
 		return err
 	}
 	if err != nil {
@@ -148,7 +148,7 @@ func createTempFile(pTempFile string) error {
 	if err := os.Remove(pTempFile); err != nil {
 		return err
 	}
-	_, err = os.Create(pTempFile) // nolint: gosec
+	_, err = os.Create(pTempFile) //nolint: gosec
 	return err
 }
 
@@ -185,7 +185,7 @@ func (p *sStream) loadFileChunkFromTempFile() ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	if _, err := f.Seek(int64(p.fTempPosition), io.SeekStart); err != nil { // nolint: gosec
+	if _, err := f.Seek(int64(p.fTempPosition), io.SeekStart); err != nil { //nolint: gosec
 		return nil, err
 	}
 	chunk := make([]byte, p.fChunkSize)
@@ -193,7 +193,7 @@ func (p *sStream) loadFileChunkFromTempFile() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.fTempPosition += uint64(n) // nolint: gosec
+	p.fTempPosition += uint64(n) //nolint: gosec
 	return chunk[:n], nil
 }
 

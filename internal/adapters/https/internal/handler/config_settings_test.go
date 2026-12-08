@@ -37,7 +37,7 @@ func settingsAPIRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -56,7 +56,7 @@ func settingsAPIRequestMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {

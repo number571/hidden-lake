@@ -65,7 +65,7 @@ func incomingInfoRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -85,7 +85,7 @@ func incomingInfoRequestInvalidFriend(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadGateway {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -104,7 +104,7 @@ func incomingInfoRequestInvalidPublic(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -123,7 +123,7 @@ func incomingInfoRequestInvalidFileName(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -142,7 +142,7 @@ func incomingInfoRequestInvalidMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -162,7 +162,7 @@ func incomingInfoRequestNotFoundFile(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusNotFound {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {

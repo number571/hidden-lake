@@ -108,8 +108,8 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 
 	delay := time.Duration(0)
 	if maxDelay := p.fSettings.GetMaxDelayTime().Milliseconds(); maxDelay != 0 {
-		v := random.NewRandom().GetUint64() % uint64(maxDelay) // nolint:gosec
-		delay = time.Duration(v) * time.Millisecond            // nolint:gosec
+		v := random.NewRandom().GetUint64() % uint64(maxDelay) //nolint:gosec
+		delay = time.Duration(v) * time.Millisecond            //nolint:gosec
 	}
 
 	timer := time.NewTimer(delay)

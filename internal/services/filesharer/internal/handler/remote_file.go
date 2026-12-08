@@ -185,7 +185,7 @@ func HandleRemoteFileAPI(
 			return
 		}
 
-		file, err := os.Open(filePath) // nolint: gosec
+		file, err := os.Open(filePath) //nolint: gosec
 		if err != nil {
 			pLogger.PushErro(logBuilder.WithMessage("read_file"))
 			_ = api.Response(pW, http.StatusInternalServerError, "failed: read file")

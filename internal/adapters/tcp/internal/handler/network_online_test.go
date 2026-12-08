@@ -50,7 +50,7 @@ func networkOnlineRequestMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -65,7 +65,7 @@ func networkOnlineRequestGET(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -80,7 +80,7 @@ func networkOnlineRequestURLParse(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusTeapot {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -95,7 +95,7 @@ func networkOnlineRequestURLScheme(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusAccepted {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -110,7 +110,7 @@ func networkOnlineRequestDelConnection(handler http.HandlerFunc, code int) error
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != code {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil

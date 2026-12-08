@@ -460,7 +460,7 @@ func (p *tsNetworkNode) GetConnections() map[string]conn.IConn {
 func (p *tsNetworkNode) AddConnection(context.Context, string) error { return nil }
 func (p *tsNetworkNode) DelConnection(string) error {
 	if !p.fConnectionsOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }

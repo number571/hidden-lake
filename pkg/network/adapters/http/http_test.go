@@ -33,7 +33,7 @@ func TestError(t *testing.T) {
 	}
 }
 
-func TestHTTPAdapter(t *testing.T) { // nolint: gocyclo, maintidx
+func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	t.Parallel()
 
 	adapterSettings := adapters.NewSettings(&adapters.SSettings{FMessageSizeBytes: 8192})
@@ -168,11 +168,11 @@ func TestHTTPAdapter(t *testing.T) { // nolint: gocyclo, maintidx
 			return
 		}
 		if !bytes.Equal(msg1.GetHmac(), msg2.GetHmac()) {
-			errCh <- errors.New("invalid hmac (1)") // nolint: err113
+			errCh <- errors.New("invalid hmac (1)") //nolint: err113
 			return
 		}
 		if !bytes.Equal(msg1.GetHmac(), netMsg.GetHmac()) {
-			errCh <- errors.New("invalid hmac (2)") // nolint: err113
+			errCh <- errors.New("invalid hmac (2)") //nolint: err113
 			return
 		}
 		errCh <- nil
@@ -332,7 +332,7 @@ func testCustomProduceMessage(ctx context.Context, method, host, msg string) err
 	}
 	defer func() { _ = rsp.Body.Close() }()
 	if rsp.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 	return nil
 }

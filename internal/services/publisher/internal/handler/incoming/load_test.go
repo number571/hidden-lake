@@ -93,7 +93,7 @@ func TestHandleIncomingLoadHTTP(t *testing.T) {
 func incomingLoadRequestOKByUID(handler http.HandlerFunc, uid string) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s", uid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s", uid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -103,7 +103,7 @@ func incomingLoadRequestOKByUID(handler http.HandlerFunc, uid string) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -112,7 +112,7 @@ func incomingLoadRequestOKByUID(handler http.HandlerFunc, uid string) error {
 func incomingLoadRequestOKByUIDWithPublic(handler http.HandlerFunc, uid string) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s&pub", uid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s&pub", uid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -122,7 +122,7 @@ func incomingLoadRequestOKByUIDWithPublic(handler http.HandlerFunc, uid string) 
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -131,7 +131,7 @@ func incomingLoadRequestOKByUIDWithPublic(handler http.HandlerFunc, uid string) 
 func incomingLoadRequestInvalidMethod(handler http.HandlerFunc, uid string) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s", uid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s", uid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodPost, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -141,7 +141,7 @@ func incomingLoadRequestInvalidMethod(handler http.HandlerFunc, uid string) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -150,7 +150,7 @@ func incomingLoadRequestInvalidMethod(handler http.HandlerFunc, uid string) erro
 func incomingLoadRequestUnknownFriend(handler http.HandlerFunc, uid string) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s", uid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s", uid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	handler(w, req)
@@ -158,7 +158,7 @@ func incomingLoadRequestUnknownFriend(handler http.HandlerFunc, uid string) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadGateway {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -167,7 +167,7 @@ func incomingLoadRequestUnknownFriend(handler http.HandlerFunc, uid string) erro
 func incomingLoadRequesDoubleIDParam(handler http.HandlerFunc, uid string, nid uint64) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s&nid=%d", uid, nid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s&nid=%d", uid, nid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -177,7 +177,7 @@ func incomingLoadRequesDoubleIDParam(handler http.HandlerFunc, uid string, nid u
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -186,7 +186,7 @@ func incomingLoadRequesDoubleIDParam(handler http.HandlerFunc, uid string, nid u
 func incomingLoadRequestOKByNID(handler http.HandlerFunc, nid uint64) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?nid=%d", nid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?nid=%d", nid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -196,7 +196,7 @@ func incomingLoadRequestOKByNID(handler http.HandlerFunc, nid uint64) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -205,7 +205,7 @@ func incomingLoadRequestOKByNID(handler http.HandlerFunc, nid uint64) error {
 func incomingLoadRequestInvalidPublic(handler http.HandlerFunc, uid string) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s&pub=12345", uid) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s&pub=12345", uid) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -215,7 +215,7 @@ func incomingLoadRequestInvalidPublic(handler http.HandlerFunc, uid string) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -233,7 +233,7 @@ func incomingLoadRequestUndefinedID(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -242,7 +242,7 @@ func incomingLoadRequestUndefinedID(handler http.HandlerFunc) error {
 func incomingLoadRequestInvalidUID(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s", "123") // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s", "123") //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -252,7 +252,7 @@ func incomingLoadRequestInvalidUID(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -261,7 +261,7 @@ func incomingLoadRequestInvalidUID(handler http.HandlerFunc) error {
 func incomingLoadRequestInvalidNID(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?nid=%s", "qwerty") // nolint:perfsprint
+	path := fmt.Sprintf("/load?nid=%s", "qwerty") //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -271,7 +271,7 @@ func incomingLoadRequestInvalidNID(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -280,7 +280,7 @@ func incomingLoadRequestInvalidNID(handler http.HandlerFunc) error {
 func incomingLoadRequestUnknownUID(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/load?uid=%s", dto.NewMessageUID()) // nolint:perfsprint
+	path := fmt.Sprintf("/load?uid=%s", dto.NewMessageUID()) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -290,7 +290,7 @@ func incomingLoadRequestUnknownUID(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusNotFound {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil

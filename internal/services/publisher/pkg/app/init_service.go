@@ -77,7 +77,7 @@ func (p *sApp) initInternalServiceHTTP(
 	) // GET
 
 	buildSettings := build.GetSettings()
-	p.fIntServiceHTTP = &http.Server{ // nolint: gosec
+	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:         p.fConfig.GetAddress().GetInternal(),
 		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpCallbackTimeout(), "handle timeout"),
 		ReadTimeout:  buildSettings.GetHttpCallbackTimeout(),

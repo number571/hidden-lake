@@ -38,7 +38,7 @@ dJih8I1q1Kak2Q42nmiJxmBTmkVh+AjDIawhot9Bd+WtrTjK8wpZLglQTWKmJKS9
 qH41/WZQjphw4+HvkKLvkhfZtzajQzKMBDp62cc=
 -----END CERTIFICATE-----`
 
-	// nolint:gosec
+	//nolint:gosec
 	tcKeyPEM = `-----BEGIN RSA PRIVATE KEY-----
 MIICXgIBAAKBgQCupauZEA1aikzXV7OTO98XDsS02ZoLeTSeTT+rzv9bl3uGAyys
 5KDWeNLNjB0DuXcGtRJEZHztQRGC17bwgZ8INdxpBZuJgQKrYlYhPzmuob/pAqcY
@@ -90,7 +90,7 @@ func TestError(t *testing.T) {
 	}
 }
 
-func TestHTTPSAdapter(t *testing.T) { // nolint: gocyclo, maintidx
+func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	t.Parallel()
 
 	// cert, err := testGenerateInMemCert()
@@ -287,7 +287,7 @@ func TestHTTPSAdapter(t *testing.T) { // nolint: gocyclo, maintidx
 			nil,
 		)
 		if err == nil {
-			chErr1 <- errors.New("got double consume success") // nolint: err113
+			chErr1 <- errors.New("got double consume success") //nolint: err113
 			return
 		}
 		_, _, err = api.Request(
@@ -316,7 +316,7 @@ func TestHTTPSAdapter(t *testing.T) { // nolint: gocyclo, maintidx
 			return
 		}
 		if gotMsg.ToString() != netMsg2.ToString() {
-			chErr2 <- errors.New("got invalid message") // nolint: err113
+			chErr2 <- errors.New("got invalid message") //nolint: err113
 			return
 		}
 		chErr2 <- nil

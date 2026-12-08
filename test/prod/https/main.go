@@ -116,7 +116,7 @@ func doTestRequest(networkKey string, retries int) (time.Duration, error) {
 			return 0, err
 		}
 		if string(rsp.GetBody()) != fmt.Sprintf(echoTemplate, msg) {
-			return 0, errors.New("got invalid response") // nolint: err113
+			return 0, errors.New("got invalid response") //nolint: err113
 		}
 	}
 
@@ -230,7 +230,7 @@ func exchangeKeys(hlNode1, hlNode2 network.IHiddenLakeNode, key1, key2 layer2.IP
 func getPasswordByName(pPath, pNetworkKey, pName string) (string, error) {
 	creds := map[string]map[string]string{}
 
-	data, err := os.ReadFile(pPath) // nolint: gosec
+	data, err := os.ReadFile(pPath) //nolint: gosec
 	if err != nil {
 		return "", err
 	}
@@ -241,12 +241,12 @@ func getPasswordByName(pPath, pNetworkKey, pName string) (string, error) {
 
 	network, ok := creds[pNetworkKey]
 	if !ok {
-		return "", errors.New("network not found") // nolint: err113
+		return "", errors.New("network not found") //nolint: err113
 	}
 
 	p, ok := network[pName]
 	if !ok {
-		return "", errors.New("user not found") // nolint: err113
+		return "", errors.New("user not found") //nolint: err113
 	}
 
 	return p, nil
@@ -273,12 +273,12 @@ func getCertPool(pPath string) (*x509.CertPool, error) {
 		if entry.IsDir() {
 			continue
 		}
-		certBytes, err := os.ReadFile(filepath.Join(certsDir, entry.Name())) // nolint:gosec
+		certBytes, err := os.ReadFile(filepath.Join(certsDir, entry.Name())) //nolint:gosec
 		if err != nil {
 			return nil, err
 		}
 		if ok := certPool.AppendCertsFromPEM(certBytes); !ok {
-			return nil, errors.New("append certs from pem") // nolint: err113
+			return nil, errors.New("append certs from pem") //nolint: err113
 		}
 	}
 
@@ -296,11 +296,11 @@ func getCertificate(pPath, externalAddr string) (tls.Certificate, error) {
 		_, err2 = os.Stat(keyFilePath)
 	)
 	if err1 == nil && err2 == nil {
-		certBytes, err := os.ReadFile(certFilePath) // nolint:gosec
+		certBytes, err := os.ReadFile(certFilePath) //nolint:gosec
 		if err != nil {
 			return tls.Certificate{}, err
 		}
-		keyBytes, err := os.ReadFile(keyFilePath) // nolint:gosec
+		keyBytes, err := os.ReadFile(keyFilePath) //nolint:gosec
 		if err != nil {
 			return tls.Certificate{}, err
 		}

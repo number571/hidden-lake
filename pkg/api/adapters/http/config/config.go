@@ -12,8 +12,8 @@ func GetConfigSettings(pCfg config.IConfig) SConfigSettings {
 			FWorkSizeBits:     sett.GetWorkSizeBits(),
 			FNetworkKey:       sett.GetNetworkKey(),
 			FDatabaseEnabled:  sett.GetDatabaseEnabled(),
-			FReadTimeoutMS:    uint64(sett.GetReadTimeout().Milliseconds()),   // nolint: gosec
-			FHandleTimeoutMS:  uint64(sett.GetHandleTimeout().Milliseconds()), // nolint: gosec
+			FReadTimeoutMS:    uint64(sett.GetReadTimeout().Milliseconds()),   //nolint: gosec
+			FHandleTimeoutMS:  uint64(sett.GetHandleTimeout().Milliseconds()), //nolint: gosec
 		},
 	}
 }

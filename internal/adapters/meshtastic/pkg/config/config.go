@@ -10,7 +10,7 @@ func GetConfigSettings(pCfg config.IConfig) SConfigSettings {
 		SConfigSettings: config.SConfigSettings{
 			FMessageSizeBytes: sett.GetMessageSizeBytes(),
 			FDatabaseEnabled:  sett.GetDatabaseEnabled(),
-			FMaxDelayTimeMS:   uint64(sett.GetMaxDelayTime().Milliseconds()), // nolint:gosec
+			FMaxDelayTimeMS:   uint64(sett.GetMaxDelayTime().Milliseconds()), //nolint:gosec
 		},
 	}
 }

@@ -67,7 +67,7 @@ func indexAPIRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -86,7 +86,7 @@ type tsHLKClient struct {
 	fSmallPayloadSize bool
 }
 
-func newTsHLKClient(pSendOK bool, pSmallPayloadSize bool) *tsHLKClient { // nolint:
+func newTsHLKClient(pSendOK bool, pSmallPayloadSize bool) *tsHLKClient {
 	return &tsHLKClient{
 		fSendOK:           pSendOK,
 		fSmallPayloadSize: pSmallPayloadSize,
@@ -126,14 +126,14 @@ func (p *tsHLKClient) DelConnection(context.Context, string) error { return nil 
 
 func (p *tsHLKClient) SendRequest(context.Context, string, request.IRequest) error {
 	if !p.fSendOK {
-		return errors.New("error") // nolint: err113
+		return errors.New("error") //nolint: err113
 	}
 	return nil
 }
 
 func (p *tsHLKClient) FetchRequest(context.Context, string, request.IRequest) (response.IResponse, error) {
 	if !p.fSendOK {
-		return nil, errors.New("error") // nolint: err113
+		return nil, errors.New("error") //nolint: err113
 	}
 	resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte{1})
 	return resp.Build(), nil

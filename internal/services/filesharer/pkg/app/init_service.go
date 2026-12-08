@@ -88,7 +88,7 @@ func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 		handler.HandleLocalFileInfoAPI(pCtx, p.fHTTPLogger, pHlkClient, p.fPathTo),
 	) // GET
 
-	p.fIntServiceHTTP = &http.Server{ // nolint: gosec
+	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:    p.fConfig.GetAddress().GetInternal(),
 		Handler: mux,
 	}

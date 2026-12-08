@@ -82,7 +82,7 @@ func indexAPIRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -115,7 +115,7 @@ func newTsHLKClient(pSettingsOK bool, pSendOK bool, pSmallPayloadSize bool, pRes
 func (p *tsHLKClient) GetIndex(context.Context) error { return nil }
 func (p *tsHLKClient) GetSettings(context.Context) (hlk_config.IConfigSettings, error) {
 	if !p.fSettingsOK {
-		return nil, errors.New("error") // nolint: err113
+		return nil, errors.New("error") //nolint: err113
 	}
 	payloadSize := uint64(1024)
 	if p.fSmallPayloadSize {
@@ -148,14 +148,14 @@ func (p *tsHLKClient) DelConnection(context.Context, string) error { return nil 
 
 func (p *tsHLKClient) SendRequest(context.Context, string, request.IRequest) error {
 	if !p.fSendOK {
-		return errors.New("error") // nolint: err113
+		return errors.New("error") //nolint: err113
 	}
 	return nil
 }
 
 func (p *tsHLKClient) FetchRequest(context.Context, string, request.IRequest) (response.IResponse, error) {
 	if !p.fSendOK {
-		return nil, errors.New("error") // nolint: err113
+		return nil, errors.New("error") //nolint: err113
 	}
 	return p.fRespBuilder.Build(), nil
 }
@@ -199,7 +199,7 @@ func (p *tsDatabase) Size(string) uint64 {
 
 func (p *tsDatabase) Push(_ string, pM dto.IMessage) (uint64, error) {
 	if !p.fPushOK {
-		return 0, errors.New("some error") // nolint: err113
+		return 0, errors.New("some error") //nolint: err113
 	}
 	p.fMsg = pM
 	return 0, nil
@@ -207,14 +207,14 @@ func (p *tsDatabase) Push(_ string, pM dto.IMessage) (uint64, error) {
 
 func (p *tsDatabase) Recv(string, string) error {
 	if !p.fRecvOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }
 
 func (p *tsDatabase) LoadByUID(string, string) (uint64, dto.IMessage, error) {
 	if !p.fLoadOK {
-		return 0, nil, errors.New("some error") // nolint: err113
+		return 0, nil, errors.New("some error") //nolint: err113
 	}
 	if p.fMsg == nil {
 		return 0, nil, database.ErrNotFoundMessage
@@ -224,7 +224,7 @@ func (p *tsDatabase) LoadByUID(string, string) (uint64, dto.IMessage, error) {
 
 func (p *tsDatabase) LoadByEnum(string, uint64) (dto.IMessage, error) {
 	if !p.fLoadOK {
-		return nil, errors.New("some error") // nolint: err113
+		return nil, errors.New("some error") //nolint: err113
 	}
 	if p.fMsg == nil {
 		return nil, database.ErrNotFoundMessage

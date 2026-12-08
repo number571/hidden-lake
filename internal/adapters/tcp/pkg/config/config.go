@@ -12,11 +12,11 @@ func GetConfigSettings(pCfg config.IConfig) SConfigSettings {
 			FWorkSizeBits:     cfgSettings.GetWorkSizeBits(),
 			FNetworkKey:       cfgSettings.GetNetworkKey(),
 			FDatabaseEnabled:  cfgSettings.GetDatabaseEnabled(),
-			FConnKeepPeriodMS: uint64(cfgSettings.GetConnKeepPeriod().Milliseconds()), // nolint: gosec
-			FSendTimeoutMS:    uint64(cfgSettings.GetSendTimeout().Milliseconds()),    // nolint: gosec
-			FRecvTimeoutMS:    uint64(cfgSettings.GetRecvTimeout().Milliseconds()),    // nolint: gosec
-			FDialTimeoutMS:    uint64(cfgSettings.GetDialTimeout().Milliseconds()),    // nolint: gosec
-			FWaitTimeoutMS:    uint64(cfgSettings.GetWaitTimeout().Milliseconds()),    // nolint: gosec
+			FConnKeepPeriodMS: uint64(cfgSettings.GetConnKeepPeriod().Milliseconds()), //nolint: gosec
+			FSendTimeoutMS:    uint64(cfgSettings.GetSendTimeout().Milliseconds()),    //nolint: gosec
+			FRecvTimeoutMS:    uint64(cfgSettings.GetRecvTimeout().Milliseconds()),    //nolint: gosec
+			FDialTimeoutMS:    uint64(cfgSettings.GetDialTimeout().Milliseconds()),    //nolint: gosec
+			FWaitTimeoutMS:    uint64(cfgSettings.GetWaitTimeout().Milliseconds()),    //nolint: gosec
 		},
 	}
 }

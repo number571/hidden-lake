@@ -158,11 +158,11 @@ func (p *SConfigSettings) GetWorkSizeBits() uint64 {
 }
 
 func (p *SConfigSettings) GetReadTimeout() time.Duration {
-	return time.Duration(p.FReadTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FReadTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetHandleTimeout() time.Duration {
-	return time.Duration(p.FHandleTimeoutMS) * time.Millisecond // nolint: gosec
+	return time.Duration(p.FHandleTimeoutMS) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfigSettings) GetDatabaseEnabled() bool {

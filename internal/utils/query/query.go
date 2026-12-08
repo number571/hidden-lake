@@ -21,6 +21,6 @@ func GetBoolValueFromQuery(qp url.Values, key string) (bool, error) {
 	case "1", "true":
 		return true, nil
 	default:
-		return false, errors.New("undefined") // nolint: err113
+		return false, errors.New("undefined") //nolint: err113
 	}
 }

@@ -57,7 +57,7 @@ func configConnectsRequestMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -72,7 +72,7 @@ func configConnectsRequestGET(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -87,7 +87,7 @@ func configConnectsRequestURLParse(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusTeapot {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -102,7 +102,7 @@ func configConnectsRequestURLScheme(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusAccepted {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -117,7 +117,7 @@ func configConnectsRequestAddConnection(handler http.HandlerFunc, code int) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != code {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -132,7 +132,7 @@ func configConnectsRequestDelConnection(handler http.HandlerFunc, code int) erro
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != code {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -202,13 +202,13 @@ func (p *tsNetworkNode) GetConnections() map[string]conn.IConn {
 }
 func (p *tsNetworkNode) AddConnection(context.Context, string) error {
 	if p.fWithFail {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }
 func (p *tsNetworkNode) DelConnection(string) error {
 	if p.fWithFail {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }

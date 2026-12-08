@@ -93,7 +93,7 @@ func TestHandleIncomingPushHTTP(t *testing.T) {
 func incomingPushRequestOK(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) // nolint:perfsprint
+	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodPost, path, bytes.NewBuffer([]byte("hello, world!")))
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -103,7 +103,7 @@ func incomingPushRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -112,7 +112,7 @@ func incomingPushRequestOK(handler http.HandlerFunc) error {
 func incomingPushRequestOKWithExist(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) // nolint:perfsprint
+	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodPost, path, bytes.NewBuffer([]byte("hello, world!")))
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -122,7 +122,7 @@ func incomingPushRequestOKWithExist(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusAccepted {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -140,7 +140,7 @@ func incomingPushRequestUIDIsInvalid(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -149,7 +149,7 @@ func incomingPushRequestUIDIsInvalid(handler http.HandlerFunc) error {
 func incomingPushRequestInvalidMessage(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
 
-	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) // nolint:perfsprint
+	path := fmt.Sprintf("/push?uid=%s", dto.NewMessageUID()) //nolint:perfsprint
 	req := httptest.NewRequest(http.MethodPost, path, nil)
 
 	req.Header.Set(hlk_settings.CHeaderFriendName, "abc")
@@ -159,7 +159,7 @@ func incomingPushRequestInvalidMessage(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadRequest {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -174,7 +174,7 @@ func incomingPushRequestFriendIsNull(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusBadGateway {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -189,7 +189,7 @@ func incomingPushRequestMethod(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusMethodNotAllowed {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	return nil
@@ -219,7 +219,7 @@ func (p *tsDatabase) Size(string) uint64 {
 
 func (p *tsDatabase) Push(_ string, pM dto.IMessage) (uint64, error) {
 	if !p.fPushOK {
-		return 0, errors.New("some error") // nolint: err113
+		return 0, errors.New("some error") //nolint: err113
 	}
 	p.fMsg = pM
 	return 0, nil
@@ -231,7 +231,7 @@ func (p *tsDatabase) Recv(string, string) error {
 
 func (p *tsDatabase) LoadByUID(string, string) (uint64, dto.IMessage, error) {
 	if !p.fLoadOK {
-		return 0, nil, errors.New("some error") // nolint: err113
+		return 0, nil, errors.New("some error") //nolint: err113
 	}
 	if p.fMsg == nil {
 		return 0, nil, database.ErrNotFoundMessage
@@ -241,7 +241,7 @@ func (p *tsDatabase) LoadByUID(string, string) (uint64, dto.IMessage, error) {
 
 func (p *tsDatabase) LoadByEnum(string, uint64) (dto.IMessage, error) {
 	if !p.fLoadOK {
-		return nil, errors.New("some error") // nolint: err113
+		return nil, errors.New("some error") //nolint: err113
 	}
 	if p.fMsg == nil {
 		return nil, database.ErrNotFoundMessage

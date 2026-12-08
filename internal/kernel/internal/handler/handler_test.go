@@ -272,13 +272,13 @@ type tsEditor struct {
 
 func (p *tsEditor) UpdateConnections([]string) error {
 	if !p.fEditorOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }
 func (p *tsEditor) UpdateFriends(map[string]layer2.IParticipantKey) error {
 	if !p.fEditorOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }
@@ -444,13 +444,13 @@ func (p *tsNode) GetKeysContainer() layer2.IKeysContainer { return layer2.NewKey
 
 func (p *tsNode) SendPayload(context.Context, layer2.IParticipantKey, []byte) error {
 	if !p.fSendOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }
 func (p *tsNode) FetchPayload(context.Context, layer2.IParticipantKey, []byte) ([]byte, error) {
 	if !p.fFetchOK {
-		return nil, errors.New("some error") // nolint: err113
+		return nil, errors.New("some error") //nolint: err113
 	}
 	if !p.fLoadResponseOK {
 		return []byte{123}, nil
@@ -499,7 +499,7 @@ func (p *tsNetworkNode) GetConnections() map[string]conn.IConn {
 func (p *tsNetworkNode) AddConnection(context.Context, string) error { return nil }
 func (p *tsNetworkNode) DelConnection(string) error {
 	if !p.fConnectionsOK {
-		return errors.New("some error") // nolint: err113
+		return errors.New("some error") //nolint: err113
 	}
 	return nil
 }

@@ -102,7 +102,7 @@ func HandleMsgboxPushAPI(
 		}
 
 		index, msg, err := pDatabase.LoadByUID(aliasNameForDB, msgUID)
-		if err != nil { // nolint:nestif
+		if err != nil { //nolint:nestif
 			if !errors.Is(err, database.ErrNotFoundMessage) {
 				pLogger.PushErro(logBuilder.WithMessage("load_message"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: load message from database")

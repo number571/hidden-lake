@@ -113,7 +113,7 @@ func TestBuildConfig(t *testing.T) {
 
 func testIncorrectConfig(configFile string) error {
 	if _, err := LoadConfig(configFile); err == nil {
-		return errors.New("success load config on non exist file") // nolint: err113
+		return errors.New("success load config on non exist file") //nolint: err113
 	}
 
 	if err := os.WriteFile(configFile, []byte("abc"), 0600); err != nil {
@@ -121,7 +121,7 @@ func testIncorrectConfig(configFile string) error {
 	}
 
 	if _, err := LoadConfig(configFile); err == nil {
-		return errors.New("success load config with invalid structure") // nolint: err113
+		return errors.New("success load config with invalid structure") //nolint: err113
 	}
 
 	cfg1Bytes := []byte(strings.ReplaceAll(testNewConfigString(), "settings", "settings_v2"))
@@ -135,7 +135,7 @@ func testIncorrectConfig(configFile string) error {
 	}
 
 	if _, err := LoadConfig(configFile); err == nil {
-		return errors.New("success load config with invalid fields (logging)") // nolint: err113
+		return errors.New("success load config with invalid fields (logging)") //nolint: err113
 	}
 
 	return nil

@@ -8,16 +8,16 @@ func TestDownloadProcess(t *testing.T) {
 	key := NewDownloadProcessKey("aaa", "111", false)
 	value := NewDownloadProcessValue(1, 10, 50)
 
-	if key.ToString() != `{"filename":"111","friend":"aaa","public":false}` {
+	if key.ToString() != `{"n":"111","f":"aaa","p":false}` {
 		t.Fatal("invalid key format")
 	}
-	if value.ToString() != `{"incindex":1,"download":10,"filesize":50}` {
+	if value.ToString() != `{"i":1,"d":10,"s":50}` {
 		t.Fatal("invalid value format")
 	}
 
 	v := NewDownloadProcess(key, value)
 
-	if v.ToString() != `{"key":{"filename":"111","friend":"aaa","public":false},"value":{"incindex":1,"download":10,"filesize":50}}` {
+	if v.ToString() != `{"k":{"n":"111","f":"aaa","p":false},"v":{"i":1,"d":10,"s":50}}` {
 		t.Fatal("invalid format")
 	}
 

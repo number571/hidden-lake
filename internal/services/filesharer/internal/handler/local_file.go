@@ -45,7 +45,7 @@ func HandleLocalFileAPI(
 
 		switch pR.Method {
 		case http.MethodGet:
-			file, err := os.Open(fullPath) // nolint: gosec
+			file, err := os.Open(fullPath) //nolint: gosec
 			if err != nil {
 				if os.IsNotExist(err) {
 					pLogger.PushWarn(logBuilder.WithMessage("file_not_found"))
@@ -82,7 +82,7 @@ func HandleLocalFileAPI(
 				return
 			}
 
-			dst, err := os.Create(fullPath) // nolint: gosec
+			dst, err := os.Create(fullPath) //nolint: gosec
 			if err != nil {
 				pLogger.PushErro(logBuilder.WithMessage("create_file"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: create file")

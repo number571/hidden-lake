@@ -263,7 +263,7 @@ func (p *tsHLSClient) FetchRequest(c context.Context, s string, r request.IReque
 	case strings.Contains(r.GetPath(), "/load"):
 		switch p.fErrType {
 		case 3:
-			return nil, errors.New("error") // nolint: err113
+			return nil, errors.New("error") //nolint: err113
 		case 4:
 			return response.NewResponseBuilder().
 				WithCode(500).
@@ -296,7 +296,7 @@ func (p *tsHLSClient) FetchRequest(c context.Context, s string, r request.IReque
 			}).
 			WithBody(respBytes)
 	default:
-		return nil, errors.New("unknown path") // nolint:err113
+		return nil, errors.New("unknown path") //nolint:err113
 	}
 	return resp.Build(), nil
 }
@@ -307,7 +307,7 @@ type sFileInfo struct {
 	FSize uint64
 }
 
-func newFileInfoFromBytes(pName string, b []byte) fileinfo.IFileInfo { // nolint: unparam
+func newFileInfoFromBytes(pName string, b []byte) fileinfo.IFileInfo { //nolint: unparam
 	return &sFileInfo{
 		FName: pName,
 		FHash: hashing.NewHasher(b).ToString()[:fileinfo.CTrimHashSize<<1],

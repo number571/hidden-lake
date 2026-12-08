@@ -1,4 +1,3 @@
-// nolint:goconst
 package alg
 
 type IAlgType int

@@ -109,7 +109,7 @@ func indexAPIRequestOK(handler http.HandlerFunc) error {
 	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		return errors.New("bad status code") // nolint: err113
+		return errors.New("bad status code") //nolint: err113
 	}
 
 	if _, err := io.ReadAll(res.Body); err != nil {
@@ -180,7 +180,7 @@ func newTsHLKClient(pFetchType int, pSettingsOK bool) *tsHLKClient {
 func (p *tsHLKClient) GetIndex(context.Context) error { return nil }
 func (p *tsHLKClient) GetSettings(context.Context) (hlk_config.IConfigSettings, error) {
 	if !p.fSettingsOK {
-		return nil, errors.New("error") // nolint: err113
+		return nil, errors.New("error") //nolint: err113
 	}
 	return &hlk_config.SConfigSettings{
 		FPayloadSizeBytes: 1024,
@@ -224,7 +224,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte(`["example.txt"]`))
 		return resp.Build(), nil
 	case 1:
-		return nil, errors.New("error") // nolint: err113
+		return nil, errors.New("error") //nolint: err113
 	case 0:
 		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil

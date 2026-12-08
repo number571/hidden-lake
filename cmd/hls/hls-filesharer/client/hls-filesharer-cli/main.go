@@ -69,7 +69,7 @@ func main() {
 	}
 }
 
-func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
+func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
 	inputPath := strings.TrimSuffix(gFlags.Get("-p").GetStringValue(pArgs), "/")
 	if err := os.MkdirAll(inputPath, 0700); err != nil {
 		return errors.Join(ErrMkdirPath, err)
@@ -103,7 +103,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 	switch do {
 	case "cancel":
 		fileName := gFlags.Get("-a").GetStringValue(pArgs)
-		err := hlfClient.DelRemoteFileProc(pCtx, friend, fileName) // nolint:gosec
+		err := hlfClient.DelRemoteFileProc(pCtx, friend, fileName) //nolint:gosec
 		if err != nil {
 			return err
 		}
@@ -118,7 +118,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 			printDownloadProcessList(procList)
 			return nil
 		}
-		downloadProcess, err := hlfClient.GetRemoteFileProc(pCtx, friend, fileName) // nolint:gosec
+		downloadProcess, err := hlfClient.GetRemoteFileProc(pCtx, friend, fileName) //nolint:gosec
 		if err != nil {
 			return err
 		}
@@ -131,9 +131,9 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 		)
 		page := gFlags.Get("-a").GetInt64Value(pArgs)
 		if isLocal {
-			pagesCount, fileList, err = hlfClient.GetLocalList(pCtx, friend, uint64(page)) // nolint:gosec
+			pagesCount, fileList, err = hlfClient.GetLocalList(pCtx, friend, uint64(page)) //nolint:gosec
 		} else {
-			pagesCount, fileList, err = hlfClient.GetRemoteList(pCtx, friend, uint64(page)) // nolint:gosec
+			pagesCount, fileList, err = hlfClient.GetRemoteList(pCtx, friend, uint64(page)) //nolint:gosec
 		}
 		if err != nil {
 			return err
@@ -161,7 +161,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 		)
 
 		fileName := gFlags.Get("-a").GetStringValue(pArgs)
-		tmpFile, err = os.CreateTemp("", fmt.Sprintf("%s-*.tmp", fileName)) // nolint: perfsprint
+		tmpFile, err = os.CreateTemp("", fmt.Sprintf("%s-*.tmp", fileName)) //nolint: perfsprint
 		if err != nil {
 			return err
 		}
@@ -171,7 +171,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 			_ = os.Remove(tmpFile.Name())
 		}()
 
-		if isLocal { // nolint: nestif
+		if isLocal { //nolint: nestif
 			err := hlfClient.GetLocalFile(
 				&processWriter{fW: tmpFile},
 				pCtx,
@@ -222,7 +222,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 		}
 
 		filePath := gFlags.Get("-a").GetStringValue(pArgs)
-		file, err := os.Open(filePath) // nolint: gosec
+		file, err := os.Open(filePath) //nolint: gosec
 		if err != nil {
 			return err
 		}
@@ -235,7 +235,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { // nolint:gocyclo
 
 		fmt.Println("\nuploaded!")
 	default:
-		return errors.Join(ErrUnknownAction, errors.New(do)) // nolint:err113
+		return errors.Join(ErrUnknownAction, errors.New(do)) //nolint:err113
 	}
 
 	return nil
@@ -248,7 +248,7 @@ type processWriter struct {
 
 func (p *processWriter) Write(b []byte) (n int, err error) {
 	n, err = p.fW.Write(b)
-	p.fP += uint64(n) // nolint: gosec
+	p.fP += uint64(n) //nolint: gosec
 	fmt.Printf("\rdownloading ... %dB", p.fP)
 	return n, err
 }
@@ -286,7 +286,7 @@ func printFileInfo(pFileInfo dto.IFileInfo) {
 }
 
 func copyFile(dstFilePath string, tmpFile *os.File) error {
-	dstFile, err := os.OpenFile(dstFilePath, os.O_CREATE|os.O_WRONLY, 0600) // nolint: gosec
+	dstFile, err := os.OpenFile(dstFilePath, os.O_CREATE|os.O_WRONLY, 0600) //nolint: gosec
 	if err != nil {
 		return err
 	}
