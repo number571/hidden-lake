@@ -11,7 +11,7 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp
+      - SERVICE_NETWORK=std-external-tcp-cfg0
       - SERVICE_PATH=examples/echo_service/production/recv_hls
     networks:
       - local-network
@@ -20,7 +20,7 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp
+      - SERVICE_NETWORK=std-external-tcp-cfg0
       - SERVICE_PATH=examples/echo_service/production/send_hls
     ports:
       - 7572:7572

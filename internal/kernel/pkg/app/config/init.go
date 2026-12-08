@@ -45,6 +45,7 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 	cfg.FSettings.FNetworkKey = pUseNetwork
 	cfg.FSettings.FCryptoSchemeType = network.FCryptoSchemeType
+	cfg.FSettings.FAnonymityAlgType = network.FAnonymityAlgType
 	cfg.FSettings.FMessageSizeBytes = network.FMessageSizeBytes
 	cfg.FSettings.FWorkSizeBits = network.FWorkSizeBits
 	cfg.FSettings.FFetchTimeoutMS = network.FFetchTimeoutMS

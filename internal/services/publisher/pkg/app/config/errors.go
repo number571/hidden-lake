@@ -1,7 +1,7 @@
 package config
 
 const (
-	errPrefix = "internal/services/notifier/pkg/app/config = "
+	errPrefix = "internal/services/publisher/pkg/app/config = "
 )
 
 type SError struct {

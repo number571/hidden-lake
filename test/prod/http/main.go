@@ -11,11 +11,16 @@ import (
 	"time"
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
+	"github.com/number571/go-peer/pkg/crypto/random"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2/hybrid"
+	"github.com/number571/go-peer/pkg/crypto/scheme/layer2/symmetric"
+	c_symmetric "github.com/number571/go-peer/pkg/crypto/symmetric"
 	"github.com/number571/go-peer/pkg/storage/cache"
 	"github.com/number571/go-peer/pkg/storage/database"
 	"github.com/number571/hidden-lake/build"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/alg"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/network"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 	"github.com/number571/hidden-lake/pkg/network/adapters/http"
@@ -27,6 +32,11 @@ import (
 
 const (
 	echoTemplate = "echo: %s;"
+)
+
+var (
+	// crypto_scheme_type=symmetric
+	cSharedSecret = random.NewRandom().GetBytes(c_symmetric.CCipherKeySize)
 )
 
 func main() {
@@ -50,7 +60,7 @@ func main() {
 		go func(nk string) {
 			defer wg.Done()
 
-			networkByKey, _ := build.GetNetwork(networkKey)
+			networkByKey, _ := build.GetNetwork(nk)
 			connections := networkByKey.FConnections.GetByScheme(hla_http_settings.CAppAdapterName)
 			if len(connections) == 0 {
 				return // pass another adapter
@@ -103,15 +113,35 @@ func doTestRequest(networkKey string, retries int) (time.Duration, error) {
 
 func newNode(networkKey string, name string) (network.IHiddenLakeNode, layer2.IParticipantKey) {
 	privKey := asymmetric.NewPrivKey()
+	networkByKey, _ := build.GetNetwork(networkKey)
 	adapterSettings := adapters.NewSettingsByNetworkKey(networkKey)
+
+	var (
+		pKey    layer2.IParticipantKey
+		pScheme layer2.IScheme
+	)
+	switch scheme.GetCryptoSchemeType(networkByKey.FCryptoSchemeType) {
+	case scheme.CHybridScheme:
+		pScheme, _ = hybrid.NewScheme(privKey, adapterSettings.GetMessageSizeBytes())
+		pKey = privKey.GetPubKey()
+	case scheme.CSymmetricScheme:
+		pScheme, _ = symmetric.NewScheme(adapterSettings.GetMessageSizeBytes())
+		pKey = c_symmetric.NewCipherGCM(cSharedSecret)
+	default:
+		panic("unknown crypto_scheme_type")
+	}
+
 	node, err := network.NewHiddenLakeNode(
 		network.NewSettings(&network.SSettings{
 			FAdapterSettings: adapterSettings,
+			FQBPSettings: &network.SQBPSettings{
+				FIsDisabled: alg.GetAnonymityType(networkByKey.FAnonymityAlgType) != alg.CQBPAlg,
+			},
+			FServeSettings: &network.SServeSettings{
+				FFetchTimeout: time.Duration(networkByKey.FFetchTimeoutMS) * time.Millisecond, //nolint:gosec
+			},
 		}),
-		func() layer2.IScheme {
-			scheme, _ := hybrid.NewScheme(privKey, adapterSettings.GetMessageSizeBytes())
-			return scheme
-		}(),
+		func() layer2.IScheme { return pScheme }(),
 		layer2.NewKeysContainer(),
 		func() database.IKVDatabase {
 			kv, err := database.NewKVDatabase(name + "_" + networkKey + ".db")
@@ -139,7 +169,7 @@ func newNode(networkKey string, name string) (network.IHiddenLakeNode, layer2.IP
 	if err != nil {
 		panic(err)
 	}
-	return node, privKey.GetPubKey()
+	return node, pKey
 }
 
 func exchangeKeys(hlNode1, hlNode2 network.IHiddenLakeNode, key1, key2 layer2.IParticipantKey) (layer2.IParticipantKey, layer2.IParticipantKey) {

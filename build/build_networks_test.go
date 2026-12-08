@@ -15,6 +15,11 @@ func TestHiddenLakeNetworks(t *testing.T) {
 
 	network.FCryptoSchemeType = "symmetric"
 	if err := network.validate(); err == nil {
+		t.Fatal("success validate with invalid anonymity_alg_type")
+	}
+
+	network.FAnonymityAlgType = "qbp"
+	if err := network.validate(); err == nil {
 		t.Fatal("success validate with invalid message_size_bytes")
 	}
 

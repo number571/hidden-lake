@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	hls_notifier_settings "github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
+	hls_publisher_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 )
 
 const (
@@ -62,7 +62,7 @@ func TestInit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if config3.GetAddress().GetInternal() != hls_notifier_settings.CDefaultInternalAddress {
+	if config3.GetAddress().GetInternal() != hls_publisher_settings.CDefaultInternalAddress {
 		t.Fatal("got invalid field with exist config (3)")
 	}
 }

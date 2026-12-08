@@ -5,7 +5,7 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp
+      - SERVICE_NETWORK=std-external-tcp-cfg0
       - SERVICE_PATH=examples/filesharer/production/node1_hlf
     ports:
       - 8541:8541
@@ -15,7 +15,7 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp
+      - SERVICE_NETWORK=std-external-tcp-cfg0
       - SERVICE_PATH=examples/filesharer/production/node2_hlf
     ports:
       - 7541:7541

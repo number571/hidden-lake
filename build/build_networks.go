@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/number571/go-peer/pkg/encoding"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/alg"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 )
 
@@ -41,6 +42,7 @@ type SNetworksYAML struct {
 
 type SNetwork struct {
 	FCryptoSchemeType string       `yaml:"crypto_scheme_type"`
+	FAnonymityAlgType string       `yaml:"anonymity_alg_type"`
 	FMessageSizeBytes uint64       `yaml:"message_size_bytes"`
 	FWorkSizeBits     uint64       `yaml:"work_size_bits"`
 	FFetchTimeoutMS   uint64       `yaml:"fetch_timeout_ms"`
@@ -103,6 +105,8 @@ func (p SNetwork) validate() error {
 	switch { // nolint: gocritic, staticcheck
 	case scheme.GetCryptoSchemeType(p.FCryptoSchemeType) == 0:
 		return errors.New("crypto_scheme_type unknown")
+	case alg.GetAnonymityType(p.FAnonymityAlgType) == 0:
+		return errors.New("anonymity_alg_type unknown")
 	case p.FMessageSizeBytes == 0:
 		return errors.New("message_size_bytes = 0")
 	case p.FFetchTimeoutMS == 0:

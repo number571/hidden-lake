@@ -7,7 +7,7 @@ echo "
 Description=HiddenLakeServiceNotifier
 
 [Service]
-ExecStart=$HOME/.hidden-lake/bin/hls-notifier_amd64_linux --path $HOME/hidden-lake/etc
+ExecStart=$HOME/.hidden-lake/bin/hls-notifier_amd64_linux --path $HOME/.hidden-lake/etc
 Restart=always
 RestartSec=10
 

@@ -7,7 +7,7 @@ echo "
 Description=HiddenLakeAdapterMeshtastic
 
 [Service]
-ExecStart=$HOME/.hidden-lake/bin/hla-meshtastic_amd64_linux --path $HOME/hidden-lake/etc
+ExecStart=$HOME/.hidden-lake/bin/hla-meshtastic_amd64_linux --path $HOME/.hidden-lake/etc
 Restart=always
 RestartSec=10
 

@@ -7,7 +7,7 @@ echo "
 Description=HiddenLakeKernel
 
 [Service]
-ExecStart=$HOME/.hidden-lake/bin/hlk_amd64_linux --path $HOME/hidden-lake/etc
+ExecStart=$HOME/.hidden-lake/bin/hlk_amd64_linux --path $HOME/.hidden-lake/etc
 Restart=always
 RestartSec=10
 

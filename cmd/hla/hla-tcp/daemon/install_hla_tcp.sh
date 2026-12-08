@@ -7,7 +7,7 @@ echo "
 Description=HiddenLakeAdapterTCP
 
 [Service]
-ExecStart=$HOME/.hidden-lake/bin/hla-tcp_amd64_linux --path $HOME/hidden-lake/etc
+ExecStart=$HOME/.hidden-lake/bin/hla-tcp_amd64_linux --path $HOME/.hidden-lake/etc
 Restart=always
 RestartSec=10
 

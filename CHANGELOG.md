@@ -34,6 +34,7 @@
 - `cmd/hls/hls-filesharer`: change API functions
 - `cmd/hla/hla-meshtastic`: change Python implementation to Go, change config params
 - `examples`: change examples to flat path model
+- `cmd/*/daemon/install_*.sh`: change path: $HOME/hidden-lake/etc -> $HOME/.hidden-lake/etc
 
 ### BUG FIXES
 

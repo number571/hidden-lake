@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	networkKey = "std-external-tcp"
+	networkKey = "std-external-tcp-cfg0"
 )
 
 func main() {

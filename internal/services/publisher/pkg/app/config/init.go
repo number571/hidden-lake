@@ -6,7 +6,7 @@ import (
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
-	hls_notifier_settings "github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
+	hls_publisher_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 )
 
 func InitConfig(cfgPath string, initCfg *SConfig) (IConfig, error) {
@@ -20,8 +20,8 @@ func InitConfig(cfgPath string, initCfg *SConfig) (IConfig, error) {
 			},
 			FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 			FAddress: &SAddress{
-				FInternal: hls_notifier_settings.CDefaultInternalAddress,
-				FExternal: hls_notifier_settings.CDefaultExternalAddress,
+				FInternal: hls_publisher_settings.CDefaultInternalAddress,
+				FExternal: hls_publisher_settings.CDefaultExternalAddress,
 			},
 			FConnection: hlk_settings.CDefaultInternalAddress,
 		}

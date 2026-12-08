@@ -190,10 +190,10 @@ $ ./hlh-composite_amd64_linux
 
 ## Production
 
-The HLK node is easily connected to the production environment throw HLA=tcp. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
+The HLK node is easily connected to the production environment throw exist relayers. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
 
 ```bash
-$ hlh-composite --network std-external-tcp
+$ hlh-composite --network std-external-tcp-cfg1
 ```
 
 You can also create your own networks by copying the contents of the networks.yml file to the execution directory with the renamed name `hl-networks.yml`. Further, the contents of this file can be overwritten or supplemented.
