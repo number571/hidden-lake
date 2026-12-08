@@ -4,7 +4,7 @@ __Step 1__. Run HLH=composite (composite of HL services).
 
 ```bash
 $ go install github.com/number571/hidden-lake/cmd/hlh/hlh-composite@latest
-$ hlh-composite --network std-external-tcp
+$ hlh-composite --network std-external-tcp-cfg0
 ### Run HLK, HLA=tcp, HLS=notifier, HLS=publisher, HLS=filesharer ###
 ```
 
