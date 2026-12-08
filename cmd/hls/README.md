@@ -25,10 +25,10 @@
 
 ## Installation
 
-It is necessary to replace `<application>` with an existing service in the list.
+It is necessary to replace `<service>` with an existing service in the list.
 
 ```bash
-$ go install github.com/number571/hidden-lake/cmd/hls/hls-<application>@latest
+$ go install github.com/number571/hidden-lake/cmd/hls/hls-<service>@latest
 ```
 
 ## How it works
@@ -61,17 +61,17 @@ HLK-response = {"code":int,"head":map[string]string,"body":base64}
 Default build and run
 
 ```bash 
-$ go run ./cmd/hls/hls-<application>
+$ go run ./cmd/hls/hls-<service>
 
-> [INFO] 2024/12/29 03:40:06 HLS=<application> is started
+> [INFO] 2024/12/29 03:40:06 HLS=<service> is started
 > ...
 ```
 
-Creates [`./hls-<application>.yml`](./hls-notifier/hls-notifier.yml) file (as example `notifier`). Also can create another files / directories (as example `hls-filesharer.stg` in `filesharer`)
+Creates [`./hls-<service>.yml`](./hls-notifier/hls-notifier.yml) file (as example `notifier`). Also can create another files / directories (as example `hls-filesharer.stg` in `filesharer`)
 
 ## Running options
 
 ```bash
-$ hls-<application> --path /root
+$ hls-<service> --path /root
 # path    = path to config, database, key files
 ```

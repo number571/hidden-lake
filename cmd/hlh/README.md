@@ -13,10 +13,10 @@
 
 ## Installation
 
-It is necessary to replace `<application>` with an existing helper in the list.
+It is necessary to replace `<helper>` with an existing helper in the list.
 
 ```bash
-$ go install github.com/number571/hidden-lake/cmd/hlh/hlh-<application>@latest
+$ go install github.com/number571/hidden-lake/cmd/hlh/hlh-<helper>@latest
 ```
 
 ## Supported platforms
