@@ -19,6 +19,9 @@ import (
 	hla_tcp_app "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/app"
 	hla_tcp_settings "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/settings"
 
+	hla_udpbt_app "github.com/number571/hidden-lake/internal/adapters/udpbt/pkg/app"
+	hla_udpbt_settings "github.com/number571/hidden-lake/internal/adapters/udpbt/pkg/settings"
+
 	hla_http_app "github.com/number571/hidden-lake/internal/adapters/http/pkg/app"
 	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
 
@@ -42,6 +45,7 @@ var (
 	mapInitApp = map[string]func([]string, flag.IFlags) (types.IRunner, error){
 		hlk_settings.CAppShortName:            hlk_app.InitApp,
 		hla_tcp_settings.CAppShortName:        hla_tcp_app.InitApp,
+		hla_udpbt_settings.CAppShortName:      hla_udpbt_app.InitApp,
 		hla_http_settings.CAppShortName:       hla_http_app.InitApp,
 		hla_https_settings.CAppShortName:      hla_https_app.InitApp,
 		hla_meshtastic_settings.CAppShortName: hla_meshtastic_app.InitApp,

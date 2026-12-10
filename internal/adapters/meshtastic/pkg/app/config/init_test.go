@@ -21,7 +21,7 @@ func TestRebuild(t *testing.T) {
 		t.Fatal("success init config with rebuild for unknown network")
 	}
 
-	network := "std-internal-meshtastic"
+	network := "std-internal-meshtastic-cfg0"
 	if _, ok := build.GetNetwork(network); !ok {
 		t.Fatal("not found network")
 	}

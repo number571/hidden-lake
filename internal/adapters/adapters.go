@@ -10,6 +10,12 @@ const (
 )
 
 const (
-	CDefaultExternalAddress = "127.0.0.1:9501"
-	CDefaultInternalAddress = "127.0.0.1:9502"
+	CDefaultHost         = "127.0.0.1"
+	CDefaultExternalPort = "9501"
+	CDefaultInternalPort = "9502"
+)
+
+const (
+	CDefaultExternalAddress = CDefaultHost + ":" + CDefaultExternalPort
+	CDefaultInternalAddress = CDefaultHost + ":" + CDefaultInternalPort
 )

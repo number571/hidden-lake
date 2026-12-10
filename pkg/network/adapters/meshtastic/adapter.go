@@ -15,6 +15,7 @@ import (
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/random"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
+	"github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	internal_anon_logger "github.com/number571/hidden-lake/internal/utils/logger/anon"
 )
 
@@ -96,10 +97,10 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 		WithHash(pNetMsg.GetHash()).
 		WithProof(pNetMsg.GetProof()).
 		WithSize(msgGotLen).
-		WithConn("meshtastic")
+		WithConn(settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		p.fLogger.PushWarn(logBuilder.WithType(anon_logger.CLogWarnIncorrectLayer1))
+		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
 

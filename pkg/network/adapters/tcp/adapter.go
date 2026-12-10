@@ -13,6 +13,7 @@ import (
 
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
+	"github.com/number571/hidden-lake/internal/adapters/tcp/pkg/settings"
 	internal_anon_logger "github.com/number571/hidden-lake/internal/utils/logger/anon"
 )
 
@@ -90,8 +91,8 @@ func (p *sTCPAdapter) handlerFunc() network.IHandlerF {
 			WithConn(conn.GetSocket().RemoteAddr().String())
 
 		if uint64(msgGotLen) != msgLen {
-			p.fLogger.PushWarn(logBuilder)
-			return ErrReceiveMessage
+			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
+			return ErrInvalidMessageSize
 		}
 
 		p.fLogger.PushInfo(logBuilder)
@@ -151,10 +152,10 @@ func (p *sTCPAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 		WithHash(pNetMsg.GetHash()).
 		WithProof(pNetMsg.GetProof()).
 		WithSize(msgGotLen).
-		WithConn("tcp")
+		WithConn(settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		p.fLogger.PushWarn(logBuilder)
+		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
 

@@ -138,10 +138,10 @@ func (p *sHTTPSAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) e
 		WithHash(pNetMsg.GetHash()).
 		WithProof(pNetMsg.GetProof()).
 		WithSize(len(pNetMsg.ToBytes())).
-		WithConn("https")
+		WithConn(hla_settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		p.fLogger.PushWarn(logBuilder)
+		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
 

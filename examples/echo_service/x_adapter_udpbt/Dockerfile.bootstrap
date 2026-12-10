@@ -1,0 +1,12 @@
+FROM golang:1.26-alpine AS builder
+WORKDIR /src
+
+# Копируем весь репозиторий (или сначала go.mod и go.sum из корня)
+COPY . .
+
+# Укажите актуальный путь до папки bootstrap от корня проекта
+RUN go build -o /out/bootstrap ./examples/echo_service/x_adapter_udpbt/bootstrap
+
+FROM alpine:latest
+COPY --from=builder /out/bootstrap /app/bootstrap
+ENTRYPOINT ["/app/bootstrap"]

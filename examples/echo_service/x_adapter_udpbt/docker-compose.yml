@@ -1,0 +1,167 @@
+version: "3.8"
+
+services:
+  recv_hls_service:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/_service/Dockerfile
+    networks:
+      - local-network
+
+  dht-bootstrap:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/x_adapter_udpbt/Dockerfile.bootstrap
+    networks:
+      hidden-lake:
+        ipv4_address: 10.10.0.2
+
+  nat-recv:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/x_adapter_udpbt/Dockerfile.nat
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - ./nat-entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/bin/sh", "/entrypoint.sh", "10.10.0.10", "192.168.10.0/24"]
+    healthcheck:
+      test: ["CMD-SHELL", "iptables -t nat -L POSTROUTING -n | grep -Eq 'MASQUERADE|SNAT'"]
+      interval: 1s
+      timeout: 2s
+      retries: 15
+    networks:
+      hidden-lake:
+        ipv4_address: 10.10.0.10
+      nat-recv-net:
+        ipv4_address: 192.168.10.1
+
+  nat-send:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/x_adapter_udpbt/Dockerfile.nat
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - ./nat-entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/bin/sh", "/entrypoint.sh", "10.10.0.20", "192.168.20.0/24"]
+    healthcheck:
+      test: ["CMD-SHELL", "iptables -t nat -L POSTROUTING -n | grep -Eq 'MASQUERADE|SNAT'"]
+      interval: 1s
+      timeout: 2s
+      retries: 15
+    networks:
+      hidden-lake:
+        ipv4_address: 10.10.0.20
+      nat-send-net:
+        ipv4_address: 192.168.20.1
+
+  net-recv:
+    image: alpine:latest
+    cap_add:
+      - NET_ADMIN
+    command: >
+      /bin/sh -c "
+      until ip addr show | grep -q 192.168.10.2; do sleep 0.5; done;
+      route add -net 10.10.0.0/24 gw 192.168.10.1;
+      tail -f /dev/null"
+    healthcheck:
+      test: ["CMD-SHELL", "route -n | grep -q 192.168.10.1"]
+      interval: 1s
+      timeout: 2s
+      retries: 15
+    depends_on:
+      nat-recv:
+        condition: service_healthy
+    networks:
+      local-network:
+      nat-recv-net:
+        ipv4_address: 192.168.10.2
+
+  net-send:
+    image: alpine:latest
+    cap_add:
+      - NET_ADMIN
+    command: >
+      /bin/sh -c "
+      until ip addr show | grep -q 192.168.20.2; do sleep 0.5; done;
+      route add -net 10.10.0.0/24 gw 192.168.20.1;
+      tail -f /dev/null"
+    healthcheck:
+      test: ["CMD-SHELL", "route -n | grep -q 192.168.20.1"]
+      interval: 1s
+      timeout: 2s
+      retries: 15
+    ports:
+      - "7572:7572"
+    depends_on:
+      nat-send:
+        condition: service_healthy
+    networks:
+      host-access-net:
+      nat-send-net:
+        ipv4_address: 192.168.20.2
+
+  recv_hls:
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    network_mode: "service:net-recv"
+    environment:
+      - SERVICE_PATH=examples/echo_service/x_adapter_udpbt/recv_hls
+      - DHT_BOOTSTRAP=10.10.0.2:6881
+    depends_on:
+      net-recv:
+        condition: service_healthy
+      dht-bootstrap:
+        condition: service_started
+      recv_hls_service:
+        condition: service_started
+
+  send_hls:
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    network_mode: "service:net-send"
+    environment:
+      - SERVICE_PATH=examples/echo_service/x_adapter_udpbt/send_hls
+      - DHT_BOOTSTRAP=10.10.0.2:6881
+    depends_on:
+      net-send:
+        condition: service_healthy
+      dht-bootstrap:
+        condition: service_started
+
+networks:
+  local-network:
+    driver: bridge
+
+  host-access-net:
+    driver: bridge
+
+  hidden-lake:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+          gateway: 10.10.0.1
+
+  nat-recv-net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.10.0/24
+          gateway: 192.168.10.254
+
+  nat-send-net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.168.20.0/24
+          gateway: 192.168.20.254

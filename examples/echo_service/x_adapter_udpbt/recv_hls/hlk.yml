@@ -1,0 +1,17 @@
+settings:
+  crypto_scheme_type: symmetric
+  message_size_bytes: 312
+  work_size_bits:     18
+  network_key: oMj49BD8he1n8bfq
+logging:
+  - info
+  - warn
+  - erro
+address:
+  external: 127.0.0.1:8571
+services:
+  hidden-echo-service: recv_hls_service:8080
+endpoints:
+  - 127.0.0.1:8522
+friends:
+  Alice: aabbccddeeff11223344556677889900aabbccddeeff11223344556677889900

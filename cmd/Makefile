@@ -10,6 +10,7 @@ build:
 	for app in \
 		hlk	\
 		hla/hla-tcp	\
+		hla/hla-udpbt \
 		hla/hla-http \
 		hla/hla-https \
 		hla/hla-meshtastic \

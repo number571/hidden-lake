@@ -83,7 +83,7 @@ The `Hidden Lake` is an anonymous network built on a `micro-service` architectur
 
 ## Requirements
 
-1. Go version `>= 1.25`
+1. Go version `>= 1.26`
 
 ## Releases
 
@@ -94,6 +94,7 @@ All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux
 1. Go library [github.com/number571/go-peer](https://github.com/number571/go-peer "go-peer")
 2. Go library [go.bug.st/serial](https://go.bug.st/serial "serial")
 3. Go library [google.golang.org/protobuf](https://google.golang.org/protobuf "protobuf")
+4. Go library [github.com/anacrolix/dht/v2](https://github.com/anacrolix/dht "dht")
 
 ### Protobuf
 
@@ -157,6 +158,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	* [HLS=filesharer](cmd/hls/hls-filesharer) - view storage and download files 
 4. Adapters:
 	* [HLA=tcp](cmd/hla/hla-tcp) - adapts HL traffic over TCP protocol
+	* [HLA=udpbt](cmd/hla/hla-udpbt) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 	* [HLA=http](cmd/hla/hla-http) - adapts HL traffic over HTTP protocol
 	* [HLA=https](cmd/hla/hla-https) - adapts HL traffic over HTTPS protocol
 	* [HLA=meshtastic](cmd/hla/hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa protocol

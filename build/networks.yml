@@ -1,20 +1,20 @@
 default: &default_network
   crypto_scheme_type: hybrid  # asymmetric+symmetric
   anonymity_alg_type: qbp     # queue-based problem
-  message_size_bytes: 8192    # 8KiB
+  message_size_bytes: 8192    # 8KiB + 72B layer1
   work_size_bits:     22      # PoW(22b)
   fetch_timeout_ms:   60000   # 60s for response
   queue_period_ms:    5000    # 5s per message
 networks:
-  std-external-tcp-cfg2:
+  # TCP-TURN: default configuration: hybrid/qbp/8KiB/22w/60s/5s
+  std-external-tcp-cfg0:
     <<: *default_network
-    anonymity_alg_type: silent  # only E2E encryption (without anonymity alg)
-    work_size_bits:     25      # ~15s (without parallel) AMD Ryzen AI 9 HX 370 w/ Radeon 890M
-    fetch_timeout_ms:   180000  # 3m
     connections: 
-      # provider=vdsina.ru
-      # expired=?(eternal)
-      - tcp://94.103.91.81:9501
+      # provider=ruvds.ru
+      # expired=30.07.2027
+      - tcp://195.133.1.126:9501
+
+  # TCP-TURN: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
   std-external-tcp-cfg1:
     <<: *default_network
     crypto_scheme_type: symmetric
@@ -24,20 +24,64 @@ networks:
       # provider=4vps.su
       # expired=10.08.2027
       - tcp://193.233.18.245:9501
-  std-external-tcp-cfg0:
+
+  # TCP-TURN: not-anonymous configuration: hybrid/silent/8KiB/25w/180s/5s
+  std-external-tcp-cfg2:
     <<: *default_network
+    anonymity_alg_type: silent  # only E2E encryption (without anonymity alg)
+    work_size_bits:     25      # ~15s (without parallel) AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+    fetch_timeout_ms:   180000  # 3m
     connections: 
-      # provider=ruvds.ru
-      # expired=30.07.2027
-      - tcp://195.133.1.126:9501
-  std-internal-meshtastic:
+      # provider=vdsina.ru
+      # expired=?(eternal)
+      - tcp://94.103.91.81:9501
+
+  # UDP-hole-punching: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
+  std-external-udpbt-cfg0:
+    <<: *default_network
+    crypto_scheme_type: symmetric # only this scheme can transport small messages
+    message_size_bytes: 312       # +72B layer1 = 384B
+    work_size_bits:     18
+    connections: 
+      # provider=bittorrent
+      # expired=?(eternal)
+      - udpbt://some_random_value_for_dht_table_search_0
+
+  # UDP-hole-punching: not-anonymous configuration: symmetric/silent/312B/25w/180s/5s
+  std-external-udpbt-cfg1:
+    <<: *default_network
+    crypto_scheme_type: symmetric # only this scheme can transport small messages
+    anonymity_alg_type: silent    # only E2E encryption (without anonymity alg)
+    message_size_bytes: 312       # +72B layer1 = 384B
+    work_size_bits:     25        # ~15s (without parallel) AMD Ryzen AI 9 HX 370 w/ Radeon 890M
+    fetch_timeout_ms:   180000    # 3m
+    connections: 
+      # provider=bittorrent
+      # expired=?(eternal)
+      - udpbt://some_random_value_for_dht_table_search_1
+
+  # Meshtastic/LoRa: symmetric configuration: symmetric/qbp/200B/0w/900s/240s
+  std-internal-meshtastic-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     message_size_bytes: 200       # limit of bytes in the meshtastic network
-    work_size_bits:     0         # layer1 is removed by adapter
+    work_size_bits:     0         # layer1 is removed by adapter (so +72B not used)
     fetch_timeout_ms:   900000    # 15m for response
     queue_period_ms:    240000    # 4m per message (~MediumFast ok)
     connections: 
-      # provider=localhost
+      # provider=localhost/lora
+      # HLH=composite need register this by scheme
+      - meshtastic://_
+
+  # Meshtastic/LoRa: not-anonymous configuration: symmetric/silent/200B/0w/900s/240s
+  std-internal-meshtastic-cfg1:
+    <<: *default_network
+    anonymity_alg_type: silent    # only E2E encryption (without anonymity alg)
+    crypto_scheme_type: symmetric # only this scheme can transport small messages
+    message_size_bytes: 200       # limit of bytes in the meshtastic network
+    work_size_bits:     0         # layer1 is removed by adapter (so +72B not used)
+    fetch_timeout_ms:   300000    # 5m for response
+    connections: 
+      # provider=localhost/lora
       # HLH=composite need register this by scheme
       - meshtastic://_

@@ -10,6 +10,6 @@ logging:
 - erro
 address:
   external: /dev/ttyUSB0@0 # (linux), COM3@0 (windows), /dev/cu.usbserial-0001@0 (darwin)
-  internal: 127.0.0.1:9501
+  internal: 127.0.0.1:9502
 endpoints: 
 - 127.0.0.1:9571

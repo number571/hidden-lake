@@ -127,10 +127,10 @@ func (p *sHTTPAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) er
 		WithHash(pNetMsg.GetHash()).
 		WithProof(pNetMsg.GetProof()).
 		WithSize(msgGotLen).
-		WithConn("http")
+		WithConn(settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		p.fLogger.PushWarn(logBuilder)
+		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
 

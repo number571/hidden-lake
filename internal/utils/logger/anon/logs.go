@@ -66,6 +66,7 @@ const (
 	CLogWarnTooManyRequests
 	CLogWarnConsumeLocked
 	CLogWarnNotInitialized
+	CLogWarnInvalidMessageSize
 
 	// ERRO
 	CLogErroLoadRequestType
