@@ -10,6 +10,7 @@ import (
 	hla_meshtastic_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
+	"github.com/number571/hidden-lake/pkg/network/adapters/meshtastic"
 )
 
 func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, error) {
@@ -45,7 +46,7 @@ func initConfig() *SConfig {
 
 func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 	if pUseNetwork == "" {
-		return pCfg, nil
+		return validateConfig(pCfg)
 	}
 
 	cfg := pCfg.(*SConfig)
@@ -67,6 +68,18 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 	if err != nil {
 		return nil, errors.Join(ErrRebuildConfig, ErrLoadConfig, err)
 	}
+	return validateConfig(rCfg)
+}
 
-	return rCfg, nil
+// Post-validate config
+func validateConfig(pCfg IConfig) (IConfig, error) {
+	switch {
+	// Meshtastic/LoRa has limit packet size = 200B
+	case pCfg.GetSettings().GetMessageSizeBytes() > meshtastic.CLimitMessageSizeBytes:
+		return nil, ErrInvalidConfig
+	// HLA=meshtastic allow only work_size_bits=0
+	case pCfg.GetSettings().GetWorkSizeBits() != 0:
+		return nil, ErrInvalidConfig
+	}
+	return pCfg, nil
 }

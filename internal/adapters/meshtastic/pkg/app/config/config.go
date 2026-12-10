@@ -22,11 +22,6 @@ type SConfigSettings struct {
 	FMaxDelayTimeMS   uint64 `json:"max_delay_time_ms,omitempty" yaml:"max_delay_time_ms,omitempty"`
 }
 
-type SConnection struct {
-	FDevPath string `json:"devpath,omitempty" yaml:"devpath,omitempty"`
-	FChannel uint8  `json:"channel,omitempty" yaml:"channel,omitempty"`
-}
-
 type SConfig struct {
 	fFilepath string
 	fLogging  logger.ILogging
