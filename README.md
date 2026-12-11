@@ -158,7 +158,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	* [HLS=filesharer](cmd/hls/hls-filesharer) - view storage and download files 
 4. Adapters:
 	* [HLA=tcp](cmd/hla/hla-tcp) - adapts HL traffic over TCP protocol
-	* [HLA=udpbt](cmd/hla/hla-udpbt) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
+	* [HLA=udpdht](cmd/hla/hla-udpdht) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 	* [HLA=http](cmd/hla/hla-http) - adapts HL traffic over HTTP protocol
 	* [HLA=https](cmd/hla/hla-https) - adapts HL traffic over HTTPS protocol
 	* [HLA=meshtastic](cmd/hla/hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa protocol

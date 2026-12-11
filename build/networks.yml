@@ -37,7 +37,7 @@ networks:
       - tcp://94.103.91.81:9501
 
   # UDP-hole-punching: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
-  std-external-udpbt-cfg0:
+  std-external-udpdht-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     message_size_bytes: 312       # +72B layer1 = 384B
@@ -45,10 +45,10 @@ networks:
     connections: 
       # provider=bittorrent
       # expired=?(eternal)
-      - udpbt://some_random_value_for_dht_table_search_0
+      - udpdht://some_random_value_for_dht_table_search_0
 
   # UDP-hole-punching: not-anonymous configuration: symmetric/silent/312B/25w/180s/5s
-  std-external-udpbt-cfg1:
+  std-external-udpdht-cfg1:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     anonymity_alg_type: silent    # only E2E encryption (without anonymity alg)
@@ -58,7 +58,7 @@ networks:
     connections: 
       # provider=bittorrent
       # expired=?(eternal)
-      - udpbt://some_random_value_for_dht_table_search_1
+      - udpdht://some_random_value_for_dht_table_search_1
 
   # Meshtastic/LoRa: symmetric configuration: symmetric/qbp/200B/0w/900s/240s
   std-internal-meshtastic-cfg0:

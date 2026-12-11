@@ -18,7 +18,7 @@ $ go install github.com/number571/hidden-lake/cmd/hla/hla-meshtastic@latest
 
 ## How it works
 
-HLA=meshtastic uses USB serial port for send/recv messages via Meshtastic/LoRa32 device.
+HLA=meshtastic uses USB serial port for send/recv messages via Meshtastic/LoRa32 device. Uses protobufs [github.com/meshtastic/protobufs@v2.8.3](https://github.com/meshtastic/protobufs/tree/v2.8.3).
 
 ## Supported platforms
 
