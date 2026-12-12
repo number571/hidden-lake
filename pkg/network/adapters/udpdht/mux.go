@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	p2pMagicByte = 0xFF // Custom byte
-	dhtMagicByte = 0x64 // BitTorrent DHT bencode byte
+	cWriteMagicByte = 0xFF // Custom byte
+	cAliveMagicByte = 0xFE // Custom byte
+	cBtDHTMagicByte = 0x64 // BitTorrent DHT bencode byte
 )
 
 type incomingPacket struct {
@@ -54,18 +55,18 @@ func (m *muxPacketConn) run() error {
 		copy(data, buf[:n])
 
 		switch data[0] {
-		case p2pMagicByte:
+		case cWriteMagicByte:
 			select {
 			case m.p2pIncoming <- incomingPacket{data: data[1:], addr: addr}:
 			default:
 			}
-		case dhtMagicByte:
+		case cBtDHTMagicByte:
 			select {
 			case m.dhtIncoming <- incomingPacket{data: data, addr: addr}:
 			default:
 			}
-		default:
-			// ignore
+		case cAliveMagicByte: // ignore
+		default: // ignore
 		}
 	}
 }

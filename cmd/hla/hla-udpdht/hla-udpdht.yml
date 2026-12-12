@@ -7,6 +7,7 @@
 #   register_period_ms: 0 # -> 900000
 #   finder_period_ms: 0 # -> 300000
 #   cleaner_period_ms: 0 # -> 60000
+#   keep_alive_period_ms: 0 # -> 10000
 logging:
 - info
 - warn

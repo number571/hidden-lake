@@ -81,6 +81,7 @@ func (p *sUDPDHTAdapter) WithLogger(pName string, pLogger logger.ILogger) IUDPDH
 
 func (p *sUDPDHTAdapter) Run(pCtx context.Context) error {
 	services := []internal_types.IServiceF{
+		p.runKeepAliveProc,
 		p.runPacketListener,
 		p.runPeerRegister,
 		p.runPeersFinder,
@@ -187,28 +188,34 @@ func (p *sUDPDHTAdapter) Produce(_ context.Context, pNetMsg layer1.IMessage) err
 		return ErrInvalidMessageSize
 	}
 
+	if err := p.readyToProduce(logBuilder); err != nil {
+		// internal logging
+		return err
+	}
+
+	pushLog := p.fLogger.PushInfo
+	if err := p.sendPacket(cWriteMagicByte, msgBytes); err != nil {
+		pushLog = p.fLogger.PushWarn
+	}
+
+	pushLog(logBuilder)
+	return nil
+}
+
+func (p *sUDPDHTAdapter) readyToProduce(pLogBuilder anon_logger.ILogBuilder) error {
 	p.fMutex.RLock()
 	defer p.fMutex.RUnlock()
 
 	if p.fMuxPacketConn == nil {
-		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
+		p.fLogger.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
 		return ErrListenerNotInitialized
 	}
 
 	if len(p.fKnownPeers) == 0 {
-		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
+		p.fLogger.PushInfo(pLogBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
 		return ErrNoConnections
 	}
 
-	pushLog := p.fLogger.PushInfo
-	for _, kp := range p.fKnownPeers {
-		packet := append([]byte{p2pMagicByte}, msgBytes...)
-		if _, err := p.fMuxPacketConn.WriteTo(packet, kp.fAddr); err != nil {
-			pushLog = p.fLogger.PushWarn
-		}
-	}
-
-	pushLog(logBuilder)
 	return nil
 }
 
@@ -243,6 +250,23 @@ func (p *sUDPDHTAdapter) DelOnline(pConn string) bool {
 
 	delete(p.fKnownPeers, pConn)
 	return true
+}
+
+func (p *sUDPDHTAdapter) runKeepAliveProc(pCtx context.Context, pWg *sync.WaitGroup, pChErr chan<- error) {
+	defer pWg.Done()
+
+	ticker := time.NewTicker(p.fSettings.GetKeepAlivePeriod())
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-pCtx.Done():
+			return
+		case <-ticker.C:
+		}
+
+		_ = p.sendPacket(cAliveMagicByte, []byte{1})
+	}
 }
 
 func (p *sUDPDHTAdapter) runPacketListener(pCtx context.Context, pWg *sync.WaitGroup, pChErr chan<- error) {
@@ -407,6 +431,20 @@ func (p *sUDPDHTAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	default:
 		return false
 	}
+}
+
+func (p *sUDPDHTAdapter) sendPacket(pType byte, pData []byte) error {
+	p.fMutex.RLock()
+	defer p.fMutex.RUnlock()
+
+	var lastErr error
+	for _, kp := range p.fKnownPeers {
+		packet := append([]byte{pType}, pData...)
+		if _, err := p.fMuxPacketConn.WriteTo(packet, kp.fAddr); err != nil {
+			lastErr = err
+		}
+	}
+	return lastErr
 }
 
 func (p *sUDPDHTAdapter) getExpirePeriod() time.Duration {

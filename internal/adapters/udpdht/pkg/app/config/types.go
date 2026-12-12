@@ -37,6 +37,7 @@ type IConfigSettings interface {
 	GetRegisterPeriod() time.Duration
 	GetFinderPeriod() time.Duration
 	GetCleanerPeriod() time.Duration
+	GetKeepAlivePeriod() time.Duration
 }
 
 type IAddress interface {

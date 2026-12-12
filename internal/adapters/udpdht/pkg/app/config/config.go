@@ -24,6 +24,7 @@ type SConfigSettings struct {
 	FRegisterPeriodMS      uint64 `json:"register_period_ms,omitempty" yaml:"register_period_ms,omitempty"`
 	FFinderPeriodMS        uint64 `json:"finder_period_ms,omitempty" yaml:"finder_period_ms,omitempty"`
 	FCleanerPeriodMS       uint64 `json:"cleaner_period_ms,omitempty" yaml:"cleaner_period_ms,omitempty"`
+	FKeepAlivePeriod       uint64 `json:"keep_alive_period_ms,omitempty" yaml:"keep_alive_period_ms,omitempty"`
 }
 
 type SConfig struct {
@@ -171,6 +172,10 @@ func (p *SConfigSettings) GetFinderPeriod() time.Duration {
 
 func (p *SConfigSettings) GetCleanerPeriod() time.Duration {
 	return time.Duration(p.FCleanerPeriodMS) * time.Millisecond //nolint: gosec
+}
+
+func (p *SConfigSettings) GetKeepAlivePeriod() time.Duration {
+	return time.Duration(p.FKeepAlivePeriod) * time.Millisecond //nolint: gosec
 }
 
 func (p *SConfig) GetAddress() IAddress {

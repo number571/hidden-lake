@@ -17,9 +17,10 @@ const (
 )
 
 const (
-	CDefaultRegisterPeriod = 15 * time.Minute
-	CDefaultFinderPeriod   = 5 * time.Minute
-	CDefaultCleanerPeriod  = 1 * time.Minute
+	CDefaultRegisterPeriod  = 15 * time.Minute
+	CDefaultFinderPeriod    = 5 * time.Minute
+	CDefaultCleanerPeriod   = 1 * time.Minute
+	CDefaultKeepAlivePeriod = 10 * time.Second
 )
 
 type SSettings sSettings
@@ -35,6 +36,7 @@ type SServeSettings struct {
 	FRegisterPeriod        time.Duration
 	FFinderPeriod          time.Duration
 	FCleanerPeriod         time.Duration
+	FKeepAlivePeriod       time.Duration
 }
 
 func NewSettings(pSett *SSettings) ISettings {
@@ -65,6 +67,9 @@ func (p *sSettings) initDefault() *sSettings {
 	if p.FServeSettings.FCleanerPeriod == 0 {
 		p.FServeSettings.FCleanerPeriod = CDefaultCleanerPeriod
 	}
+	if p.FServeSettings.FKeepAlivePeriod == 0 {
+		p.FServeSettings.FKeepAlivePeriod = CDefaultKeepAlivePeriod
+	}
 	return p
 }
 
@@ -94,4 +99,8 @@ func (p *sSettings) GetFinderPeriod() time.Duration {
 
 func (p *sSettings) GetCleanerPeriod() time.Duration {
 	return p.FServeSettings.FCleanerPeriod
+}
+
+func (p *sSettings) GetKeepAlivePeriod() time.Duration {
+	return p.FServeSettings.FKeepAlivePeriod
 }

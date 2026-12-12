@@ -78,6 +78,7 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 					FRegisterPeriod:        cfgSettings.GetRegisterPeriod(),
 					FFinderPeriod:          cfgSettings.GetFinderPeriod(),
 					FCleanerPeriod:         cfgSettings.GetCleanerPeriod(),
+					FKeepAlivePeriod:       cfgSettings.GetKeepAlivePeriod(),
 				},
 			}),
 			lruCache,
