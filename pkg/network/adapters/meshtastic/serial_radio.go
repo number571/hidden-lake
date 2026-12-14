@@ -112,9 +112,13 @@ func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error
 }
 
 func (r *serialRadio) close() error {
-	if !r.ready() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if r.port == nil {
 		return nil
 	}
+
 	return r.port.Close()
 }
 
