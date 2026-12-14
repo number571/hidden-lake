@@ -30,7 +30,7 @@ brew install tor
 
 ## How it works
 
-HLA=tor uses `/adapter/produce`, `/adapter/consume` handle functions to Produce/Consume HL messages.
+HLA=tor uses [github.com/cretz/bine](https://github.com/cretz/bine "bine") library.
 
 ## Supported platforms
 
