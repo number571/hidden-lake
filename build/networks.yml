@@ -7,7 +7,7 @@ default: &default_network
   queue_period_ms:    5000    # 5s per message
 networks:
   # TCP-TURN: default configuration: hybrid/qbp/8KiB/22w/60s/5s
-  std-external-tcp-cfg0:
+  std-network-tcp-cfg0:
     <<: *default_network
     connections: 
       # provider=ruvds.ru
@@ -15,7 +15,7 @@ networks:
       - tcp://195.133.1.126:9501
 
   # TCP-TURN: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
-  std-external-tcp-cfg1:
+  std-network-tcp-cfg1:
     <<: *default_network
     crypto_scheme_type: symmetric
     message_size_bytes: 312 # +72B layer1 = 384B
@@ -26,7 +26,7 @@ networks:
       - tcp://193.233.18.245:9501
 
   # TCP-TURN: not-anonymous configuration: hybrid/silent/8KiB/25w/180s/5s
-  std-external-tcp-cfg2:
+  std-network-tcp-cfg2:
     <<: *default_network
     anonymity_alg_type: silent  # only E2E encryption (without anonymity alg)
     work_size_bits:     25      # ~15s (without parallel) AMD Ryzen AI 9 HX 370 w/ Radeon 890M
@@ -37,7 +37,7 @@ networks:
       - tcp://94.103.91.81:9501
 
   # UDP-hole-punching: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
-  std-external-udpdht-cfg0:
+  std-network-udpdht-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     message_size_bytes: 312       # +72B layer1 = 384B
@@ -48,7 +48,7 @@ networks:
       - udpdht://jdoan48nfjmdiah281nod93nnaydz2id # used random string
 
   # UDP-hole-punching: not-anonymous configuration: symmetric/silent/312B/25w/180s/5s
-  std-external-udpdht-cfg1:
+  std-network-udpdht-cfg1:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     anonymity_alg_type: silent    # only E2E encryption (without anonymity alg)
@@ -61,7 +61,7 @@ networks:
       - udpdht://n29nfdsydmwo0dn2t61ixz930dldhyw6 # used random string
 
   # Meshtastic/LoRa: symmetric configuration: symmetric/qbp/200B/0w/900s/240s
-  std-internal-meshtastic-cfg0:
+  std-network-meshtastic-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
     message_size_bytes: 200       # limit of bytes in the meshtastic network
@@ -74,7 +74,7 @@ networks:
       - meshtastic://_
 
   # Meshtastic/LoRa: not-anonymous configuration: symmetric/silent/200B/0w/900s/240s
-  std-internal-meshtastic-cfg1:
+  std-network-meshtastic-cfg1:
     <<: *default_network
     anonymity_alg_type: silent    # only E2E encryption (without anonymity alg)
     crypto_scheme_type: symmetric # only this scheme can transport small messages

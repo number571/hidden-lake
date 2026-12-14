@@ -5,7 +5,7 @@ settings:
   fetch_timeout_ms: 60000
   queue_period_ms: 5000
   work_size_bits: 22
-  network_key: std-external-tcp-cfg0
+  network_key: std-network-tcp-cfg0
 logging:
 - info
 - warn

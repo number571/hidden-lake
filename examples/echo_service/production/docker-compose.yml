@@ -15,7 +15,7 @@ services:
     volumes:
       - ./recv_hls:/hidden-lake/etc
     environment:
-      - SERVICE_NETWORK=std-external-tcp-cfg0
+      - SERVICE_NETWORK=std-network-tcp-cfg0
     networks:
       - local-network
   send_hls:
@@ -26,7 +26,7 @@ services:
     volumes:
       - ./send_hls:/hidden-lake/etc
     environment:
-      - SERVICE_NETWORK=std-external-tcp-cfg0
+      - SERVICE_NETWORK=std-network-tcp-cfg0
     ports:
       - 7572:7572
 networks:
