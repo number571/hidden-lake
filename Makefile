@@ -10,7 +10,7 @@ _TEST_UTILS_PATH=./test/utils
 _TEST_RESULT_PATH=./test/result
 
 _CHECK_ERROR_FUNC=if [ $$? != 0 ]; then exit 1; fi
-_GO_TEST_LIST=go list ./... | grep -vE '/(cmd|pkg/pb|examples|test/prod|test/utils)'
+_GO_TEST_LIST=go list ./... | grep -vE '/(cmd|pkg/pb|projects|examples|test/prod|test/utils)'
 
 .PHONY: default \
 	build clean \
