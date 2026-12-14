@@ -5,7 +5,9 @@
 ## Installation
 
 ```bash
-$ go install github.com/number571/hl-client@latest
+$ git clone --depth 1 https://github.com/number571/hidden-lake 
+$ cd hidden-lake/projects/hl-client
+$ go install .
 ```
 
 ## How it works
@@ -15,7 +17,7 @@ The `Hidden Lake Client` connects to four Hidden Lake services: HLK (kernel), HL
 - To edit connections / friends lists, used API of the `HLK`
 - To ping a friend, used API of the `HLS=notifier`
 - To send a text message, used API of the `HLS=publisher `
-- To send a file, used API of the `HLS=messenger + HLS=filesharer`
+- To send a file, used API of the `HLS=publisher + HLS=filesharer`
 
 ### About file transfer
 
