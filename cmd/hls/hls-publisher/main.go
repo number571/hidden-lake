@@ -33,7 +33,7 @@ var (
 func main() {
 	args := os.Args[1:]
 	if ok := gFlags.Validate(args); !ok {
-		fmt.Println("args invalid")
+		fmt.Fprintln(os.Stderr, "args invalid")
 		os.Exit(1)
 	}
 
@@ -49,7 +49,8 @@ func main() {
 
 	app, err := app.InitApp(args, gFlags)
 	if err != nil {
-		panic(err)
+		fmt.Fprintln(os.Stderr, "init app:", err)
+		os.Exit(2)
 	}
 
 	shutdown := make(chan os.Signal, 1)

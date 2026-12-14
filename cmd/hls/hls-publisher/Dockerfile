@@ -1,14 +1,24 @@
-FROM --platform=linux/amd64 ubuntu:20.04
+# Build
+FROM --platform=linux/amd64 golang:1.26-alpine AS builder
 
-RUN apt-get update && apt-get install -y wget gcc
-RUN wget https://go.dev/dl/go1.25.0.linux-amd64.tar.gz && \ 
-    tar -C /opt -xzf go1.25.0.linux-amd64.tar.gz
+WORKDIR /hidden-lake/bin
 
-WORKDIR /hidden-lake
-ENV PATH="${PATH}:/opt/go/bin"
+ENV GOTOOLCHAIN=local
+
+COPY go.mod go.sum ./
+RUN go mod download
 
 COPY ./ ./
-RUN go build -o hls-notifier ./cmd/hls/hls-notifier
+RUN go build -o hls-publisher ./cmd/hls/hls-publisher
 
-ENV SERVICE_PATH="."
-CMD ./hls-notifier --path "${SERVICE_PATH}"
+# Run
+FROM --platform=linux/amd64 alpine:latest
+
+WORKDIR /hidden-lake/bin
+
+COPY --from=builder /hidden-lake/bin/hls-publisher ./hls-publisher
+RUN mkdir -p /hidden-lake/etc
+
+ENV SERVICE_PATH="/hidden-lake/etc"
+
+CMD ./hls-publisher --path "${SERVICE_PATH}" 

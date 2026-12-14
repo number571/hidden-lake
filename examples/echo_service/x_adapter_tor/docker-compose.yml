@@ -1,0 +1,67 @@
+version: "3"
+services:
+  recv_hls_service:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/_service/Dockerfile
+    networks:
+      - local-network
+  recv_hls:
+    command:
+      [
+        "sh",
+        "-c",
+        "apk add --no-cache tor su-exec && \
+          echo 'Log notice stdout' > /etc/tor/torrc && \
+          exec su-exec 1000:1000 /hidden-lake/bin/hlh-composite --path /hidden-lake/etc"
+      ]
+    user: "0:0"
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
+    networks:
+      - local-network
+      - hidden-lake
+  send_hls:
+    command:
+      [
+        "sh",
+        "-c",
+        "apk add --no-cache tor su-exec && \
+          echo 'Log notice stdout' > /etc/tor/torrc &&
+          exec su-exec 1000:1000 /hidden-lake/bin/hlh-composite --path /hidden-lake/etc"
+      ]
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    user: "0:0"
+    volumes:
+      - ./send_hls:/hidden-lake/etc
+    ports:
+      - 7572:7572
+    networks:
+      - hidden-lake
+  middle_hla:
+    command:
+      [
+        "sh",
+        "-c",
+        "apk add --no-cache tor su-exec && \
+          echo 'Log notice stdout' > /etc/tor/torrc && \
+          exec su-exec 1000:1000 /hidden-lake/bin/hla-tor --path /hidden-lake/etc"
+      ]
+    build:
+      context: ./../../../
+      dockerfile: cmd/hla/hla-tor/Dockerfile
+    user: "0:0"
+    volumes:
+      - ./middle_hla:/hidden-lake/etc
+    networks:
+      - hidden-lake
+networks:
+  local-network:
+    driver: bridge
+  hidden-lake:
+    driver: bridge

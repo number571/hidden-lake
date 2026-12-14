@@ -15,6 +15,7 @@ import (
 	"github.com/number571/go-peer/pkg/crypto/random"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
 	testutils_gopeer "github.com/number571/go-peer/test/utils"
+	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
 	"github.com/number571/hidden-lake/internal/adapters/https/pkg/app/config"
 	"github.com/number571/hidden-lake/internal/adapters/https/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
@@ -240,7 +241,7 @@ func TestApp(t *testing.T) {
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[28]+settings.CHandleAdapterProducePath+"?sid=username1",
+		"https://"+testutils.TgAddrs[28]+hla_http_settings.CHandleAdapterProducePath+"?sid=username1",
 		http.Header{settings.CAuthTokenHeader: []string{"password1"}},
 		net2Msg.ToBytes(),
 	)

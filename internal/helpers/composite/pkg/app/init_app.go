@@ -19,6 +19,9 @@ import (
 	hla_tcp_app "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/app"
 	hla_tcp_settings "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/settings"
 
+	hla_tor_app "github.com/number571/hidden-lake/internal/adapters/tor/pkg/app"
+	hla_tor_settings "github.com/number571/hidden-lake/internal/adapters/tor/pkg/settings"
+
 	hla_udpdht_app "github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/app"
 	hla_udpdht_settings "github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/settings"
 
@@ -43,15 +46,19 @@ import (
 
 var (
 	mapInitApp = map[string]func([]string, flag.IFlags) (types.IRunner, error){
-		hlk_settings.CAppShortName:            hlk_app.InitApp,
+		// Kernel
+		hlk_settings.CAppShortName: hlk_app.InitApp,
+		// Services
+		hls_notifier_settings.CAppShortName:   hls_notifier_app.InitApp,
+		hls_publisher_settings.CAppShortName:  hls_publisher_app.InitApp,
+		hls_filesharer_settings.CAppShortName: hls_filesharer_app.InitApp,
+		// Adapters
 		hla_tcp_settings.CAppShortName:        hla_tcp_app.InitApp,
+		hla_tor_settings.CAppShortName:        hla_tor_app.InitApp,
 		hla_udpdht_settings.CAppShortName:     hla_udpdht_app.InitApp,
 		hla_http_settings.CAppShortName:       hla_http_app.InitApp,
 		hla_https_settings.CAppShortName:      hla_https_app.InitApp,
 		hla_meshtastic_settings.CAppShortName: hla_meshtastic_app.InitApp,
-		hls_notifier_settings.CAppShortName:   hls_notifier_app.InitApp,
-		hls_publisher_settings.CAppShortName:  hls_publisher_app.InitApp,
-		hls_filesharer_settings.CAppShortName: hls_filesharer_app.InitApp,
 	}
 )
 

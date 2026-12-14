@@ -38,7 +38,7 @@ $ go run ./cmd/hla/hla-meshtastic
 ```
 
 Open port `9502` (HTTP, internal).
-Creates [`./hla-meshtastic.yml`](./hla-meshtastic.yml) file.
+Creates [`./hla-meshtastic.yml`](./hla-meshtastic.yml) and `./hla-meshtastic.db` (if database_enabled=true) files.
 
 ## Running options
 

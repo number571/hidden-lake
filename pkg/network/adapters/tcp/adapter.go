@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	netMessageChanSize = 32
+	netMessageChanSize = 64
 )
 
 var (

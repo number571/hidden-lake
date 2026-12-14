@@ -41,7 +41,7 @@ var (
 func main() {
 	args := os.Args[1:]
 	if ok := gFlags.Validate(args); !ok {
-		fmt.Println("args invalid")
+		fmt.Fprintln(os.Stderr, "args invalid")
 		os.Exit(1)
 	}
 

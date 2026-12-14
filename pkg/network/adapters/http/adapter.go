@@ -349,16 +349,6 @@ func (p *sHTTPAdapter) adapterProduceHandler(_ context.Context) func(w http.Resp
 	}
 }
 
-func (p *sHTTPAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
-	p.fDataBroker.Produce(pMsg)
-	select {
-	case p.fNetMsgChan <- pMsg:
-		return true
-	default:
-		return false
-	}
-}
-
 func (p *sHTTPAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.ResponseWriter, r *http.Request) {
 	buildSettings := build.GetSettings()
 
@@ -404,5 +394,15 @@ func (p *sHTTPAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.R
 
 		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseSendNetworkMessage))
 		_ = api.Response(w, http.StatusOK, msg.ToString())
+	}
+}
+
+func (p *sHTTPAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
+	p.fDataBroker.Produce(pMsg)
+	select {
+	case p.fNetMsgChan <- pMsg:
+		return true
+	default:
+		return false
 	}
 }

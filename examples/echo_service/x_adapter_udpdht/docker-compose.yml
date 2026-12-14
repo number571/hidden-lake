@@ -12,8 +12,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hla/hla-udpdht/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_adapter_udpdht/hla_udpdht
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./hla_udpdht:/hidden-lake/etc
     networks:
       hidden-lake:
         ipv4_address: 10.10.0.2
@@ -113,9 +114,9 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     network_mode: "service:net-recv"
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_adapter_udpdht/recv_hls
-      - DHT_BOOTSTRAP=10.10.0.2:6881
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
     depends_on:
       net-recv:
         condition: service_healthy
@@ -129,9 +130,9 @@ services:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     network_mode: "service:net-send"
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_adapter_udpdht/send_hls
-      - DHT_BOOTSTRAP=10.10.0.2:6881
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./send_hls:/hidden-lake/etc
     depends_on:
       net-send:
         condition: service_healthy

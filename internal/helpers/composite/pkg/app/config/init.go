@@ -13,6 +13,7 @@ import (
 	hla_https_settings "github.com/number571/hidden-lake/internal/adapters/https/pkg/settings"
 	hla_meshtastic_settings "github.com/number571/hidden-lake/internal/adapters/meshtastic/pkg/settings"
 	hla_tcp_settings "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/settings"
+	hla_tor_settings "github.com/number571/hidden-lake/internal/adapters/tor/pkg/settings"
 	hla_udpdht_settings "github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/settings"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	hls_filesharer_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
@@ -22,7 +23,9 @@ import (
 )
 
 var mapInitConfig = map[string]string{
+	// Adapters
 	hla_tcp_settings.CAppAdapterName:        hla_tcp_settings.CAppShortName,
+	hla_tor_settings.CAppShortName:          hla_tor_settings.CAppShortName,
 	hla_udpdht_settings.CAppAdapterName:     hla_udpdht_settings.CAppShortName,
 	hla_http_settings.CAppAdapterName:       hla_http_settings.CAppShortName,
 	hla_https_settings.CAppAdapterName:      hla_https_settings.CAppShortName,

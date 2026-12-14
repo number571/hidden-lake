@@ -1,3 +1,7 @@
+settings:
+  message_size_bytes: 8192
+  work_size_bits: 22
+  network_key: some_test_network
 logging:
 - info
 - warn
@@ -5,5 +9,7 @@ logging:
 address:
   external: 127.0.0.1:7511
   internal: 127.0.0.1:7512
-endpoints: 
+endpoints:
 - 127.0.0.1:7571
+connections:
+- 127.0.0.1:7522

@@ -10,8 +10,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_adapter_meshtastic/recv_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
     devices:
       - "/dev/ttyUSB1:/dev/ttyUSB1"
     networks:
@@ -21,8 +22,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_adapter_meshtastic/send_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./send_hls:/hidden-lake/etc
     devices:
       - "/dev/ttyUSB0:/dev/ttyUSB0"
     ports:

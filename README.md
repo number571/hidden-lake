@@ -95,6 +95,7 @@ All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux
 2. Go library [go.bug.st/serial](https://go.bug.st/serial "serial")
 3. Go library [google.golang.org/protobuf](https://google.golang.org/protobuf "protobuf")
 4. Go library [github.com/anacrolix/dht/v2](https://github.com/anacrolix/dht "dht")
+5. Go library [github.com/cretz/bine](https://github.com/cretz/bine "bine")
 
 ### Protobuf
 
@@ -158,6 +159,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	* [HLS=filesharer](cmd/hls/hls-filesharer) - view storage and download files 
 4. Adapters:
 	* [HLA=tcp](cmd/hla/hla-tcp) - adapts HL traffic over TCP protocol
+	* [HLA=tor](cmd/hla-tor) - adapts HL traffic over Tor network
 	* [HLA=udpdht](cmd/hla/hla-udpdht) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 	* [HLA=http](cmd/hla/hla-http) - adapts HL traffic over HTTP protocol
 	* [HLA=https](cmd/hla/hla-https) - adapts HL traffic over HTTPS protocol

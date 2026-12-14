@@ -1,22 +1,24 @@
 version: "3"
 services:
-  node1_hlc:
+  node1_hlm:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/publisher/simple/node1_hlm
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./node1_hlm:/hidden-lake/etc
     ports:
       - 8080:8080
       - 8572:8572
     networks:
       - hidden-lake
-  node2_hlc:
+  node2_hlm:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/publisher/simple/node2_hlm
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./node2_hlm:/hidden-lake/etc
     ports:
       - 7070:7070
       - 7572:7572

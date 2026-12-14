@@ -10,8 +10,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_anonymity_silent/recv_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
     networks:
       - local-network
       - hidden-lake
@@ -19,8 +20,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_anonymity_silent/send_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./send_hls:/hidden-lake/etc
     ports:
       - 7572:7572
     networks:
@@ -29,8 +31,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hla/hla-tcp/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/x_anonymity_silent/middle_hla
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./middle_hla:/hidden-lake/etc
     networks:
       - hidden-lake
 networks:

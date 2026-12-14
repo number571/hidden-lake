@@ -6,6 +6,16 @@
 
 *??? ??, ????*
 
+### IMPROVEMENTS
+
+- `cmd/hla`: add new adapter HLA=udpdht
+- `cmd/hla`: add new adapter HLA=tor
+
+### CHANGES
+
+- `cmd/*/Dockerfile`: change ubuntu:20.04 -> golang:1.26-alpine
+- `cmd/*/Dockerfile`: change build / run method
+
 <!-- ... -->
 
 ## v1.12.0

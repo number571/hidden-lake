@@ -18,6 +18,7 @@ import (
 	"github.com/number571/go-peer/pkg/logger"
 	"github.com/number571/go-peer/pkg/storage/cache"
 	"github.com/number571/hidden-lake/build"
+	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
 	hla_settings "github.com/number571/hidden-lake/internal/adapters/https/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/broker"
@@ -26,8 +27,8 @@ import (
 )
 
 const (
-	cHandleAdapterProduceTemplate = "https://" + "%s" + hla_settings.CHandleAdapterProducePath + "?sid=%s"
-	cHandleAdapterConsumeTemplate = "https://" + "%s" + hla_settings.CHandleAdapterConsumePath + "?sid=%s"
+	cHandleAdapterProduceTemplate = "https://" + "%s" + hla_http_settings.CHandleAdapterProducePath + "?sid=%s"
+	cHandleAdapterConsumeTemplate = "https://" + "%s" + hla_http_settings.CHandleAdapterConsumePath + "?sid=%s"
 )
 
 var (
@@ -101,8 +102,8 @@ func (p *sHTTPSAdapter) Run(pCtx context.Context) error {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc(hla_settings.CHandleAdapterProducePath, p.adapterProduceHandler(pCtx))
-	mux.HandleFunc(hla_settings.CHandleAdapterConsumePath, p.adapterConsumeHandler(pCtx))
+	mux.HandleFunc(hla_http_settings.CHandleAdapterProducePath, p.adapterProduceHandler(pCtx))
+	mux.HandleFunc(hla_http_settings.CHandleAdapterConsumePath, p.adapterConsumeHandler(pCtx))
 
 	readTimeout := (p.fSettings.GetReadTimeout() << 1)
 	handleTimeout := (p.fSettings.GetHandleTimeout() << 1)

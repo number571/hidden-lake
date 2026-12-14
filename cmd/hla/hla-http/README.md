@@ -34,7 +34,7 @@ $ go run ./cmd/hla/hla-http
 ```
 
 Open port `9501` (HTTP, external), `9502` (HTTP, internal).
-Creates [`./hla-http.yml`](./hla-http.yml) file.
+Creates [`./hla-http.yml`](./hla-http.yml) and `./hla-http.db` (if database_enabled=true) files.
 
 ## Running options
 

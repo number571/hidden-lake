@@ -4,14 +4,16 @@ services:
     build:
       context: ./../../../
       dockerfile: examples/echo_service/_service/Dockerfile
+    user: "${UID:-1000}:${GID:-1000}"
     networks:
       - local-network
   recv_hls:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/routing/recv_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
     networks:
       - local-network
       - hidden-lake
@@ -19,8 +21,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/routing/send_hls
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./send_hls:/hidden-lake/etc
     ports:
       - 7572:7572
     networks:
@@ -29,24 +32,27 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hla/hla-tcp/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/routing/middle_hla_1
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./middle_hla_1:/hidden-lake/etc
     networks:
       - hidden-lake
   middle_hla_2:
     build:
       context: ./../../../
       dockerfile: cmd/hla/hla-tcp/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/routing/middle_hla_2
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./middle_hla_2:/hidden-lake/etc
     networks:
       - hidden-lake
   middle_hla_3:
     build:
       context: ./../../../
       dockerfile: cmd/hla/hla-tcp/Dockerfile
-    environment:
-      - SERVICE_PATH=examples/echo_service/routing/middle_hla_3
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./middle_hla_3:/hidden-lake/etc
     networks:
       - hidden-lake
 networks:

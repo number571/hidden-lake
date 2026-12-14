@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	netMessageChanSize = 32
+	netMessageChanSize = 64
 )
 
 var (
@@ -104,6 +104,7 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 		return ErrInvalidMessageSize
 	}
 
+	// adapter can redirect received message
 	hash := encoding.HexEncode(pNetMsg.GetHash())
 	_ = p.fCache.Set(hash, []byte{})
 

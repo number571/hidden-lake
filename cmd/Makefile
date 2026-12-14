@@ -10,6 +10,7 @@ build:
 	for app in \
 		hlk	\
 		hla/hla-tcp	\
+		hla/hla-tor	\
 		hla/hla-udpdht \
 		hla/hla-http \
 		hla/hla-https \

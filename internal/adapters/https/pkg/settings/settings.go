@@ -33,10 +33,5 @@ const (
 )
 
 const (
-	CHandleAdapterProducePath = "/adapter/produce"
-	CHandleAdapterConsumePath = "/adapter/consume"
-)
-
-const (
 	CAuthTokenHeader = "Auth-Token"
 )

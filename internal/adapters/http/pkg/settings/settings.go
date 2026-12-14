@@ -34,7 +34,9 @@ const (
 	CHandleNetworkOnlinePath  = "/api/network/online"
 	CHandleConfigSettingsPath = "/api/config/settings"
 	CHandleConfigConnectsPath = "/api/config/connects"
+)
 
+const (
 	CHandleAdapterProducePath = "/adapter/produce"
 	CHandleAdapterConsumePath = "/adapter/consume"
 )

@@ -34,7 +34,7 @@ $ go run ./cmd/hla/hla-tcp
 ```
 
 Open port `9501` (TCP, external), `9502` (HTTP, internal).
-Creates [`./hla-tcp.yml`](./hla-tcp.yml) file.
+Creates [`./hla-tcp.yml`](./hla-tcp.yml) and `./hla-tcp.db` (if database_enabled=true) files.
 
 ## Running options
 

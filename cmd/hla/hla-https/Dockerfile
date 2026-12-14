@@ -1,15 +1,25 @@
-FROM --platform=linux/amd64 ubuntu:20.04
+# Build
+FROM --platform=linux/amd64 golang:1.26-alpine AS builder
 
-RUN apt-get update && apt-get install -y wget gcc
-RUN wget https://go.dev/dl/go1.25.0.linux-amd64.tar.gz && \ 
-    tar -C /opt -xzf go1.25.0.linux-amd64.tar.gz
+WORKDIR /hidden-lake/bin
 
-WORKDIR /hidden-lake
-ENV PATH="${PATH}:/opt/go/bin"
+ENV GOTOOLCHAIN=local
+
+COPY go.mod go.sum ./
+RUN go mod download
 
 COPY ./ ./
 RUN go build -o hla-https ./cmd/hla/hla-https
 
+# Run
+FROM --platform=linux/amd64 alpine:latest
+
+WORKDIR /hidden-lake/bin
+
+COPY --from=builder /hidden-lake/bin/hla-https ./hla-https
+RUN mkdir -p /hidden-lake/etc
+
 ENV SERVICE_NETWORK=""
-ENV SERVICE_PATH="."
+ENV SERVICE_PATH="/hidden-lake/etc"
+
 CMD ./hla-https --path "${SERVICE_PATH}" --network "${SERVICE_NETWORK}"

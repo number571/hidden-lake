@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	netMessageChanSize = 32
+	netMessageChanSize = 64
 )
 
 var (
@@ -193,6 +193,10 @@ func (p *sUDPDHTAdapter) Produce(_ context.Context, pNetMsg layer1.IMessage) err
 		return err
 	}
 
+	// adapter can redirect received message
+	hash := encoding.HexEncode(pNetMsg.GetHash())
+	_ = p.fCache.Set(hash, []byte{})
+
 	pushLog := p.fLogger.PushInfo
 	if err := p.sendPacket(cWriteMagicByte, msgBytes); err != nil {
 		pushLog = p.fLogger.PushWarn
@@ -208,7 +212,7 @@ func (p *sUDPDHTAdapter) readyToProduce(pLogBuilder anon_logger.ILogBuilder) err
 
 	if p.fMuxPacketConn == nil {
 		p.fLogger.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
-		return ErrListenerNotInitialized
+		return ErrNotInitialized
 	}
 
 	if len(p.fKnownPeers) == 0 {

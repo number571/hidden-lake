@@ -7,7 +7,6 @@ import (
 
 	"github.com/anacrolix/dht/v2/krpc"
 	peer_store "github.com/anacrolix/dht/v2/peer-store"
-	"github.com/anacrolix/torrent/metainfo"
 )
 
 var (
@@ -21,14 +20,14 @@ type peerEntry struct {
 
 type sTTLPeerStore struct {
 	mu            sync.RWMutex
-	peers         map[metainfo.Hash]map[string]peerEntry
+	peers         map[peer_store.InfoHash]map[string]peerEntry
 	ttl           time.Duration
 	cleanupPeriod time.Duration
 }
 
 func newTTLPeerStore(ttl, cleanupPeriod time.Duration) *sTTLPeerStore {
 	p := &sTTLPeerStore{
-		peers:         make(map[metainfo.Hash]map[string]peerEntry, 128),
+		peers:         make(map[peer_store.InfoHash]map[string]peerEntry, 128),
 		ttl:           ttl,
 		cleanupPeriod: cleanupPeriod,
 	}
@@ -49,7 +48,7 @@ func (p *sTTLPeerStore) Run(pCtx context.Context) error {
 	}
 }
 
-func (p *sTTLPeerStore) AddPeer(infoHash metainfo.Hash, peer krpc.NodeAddr) {
+func (p *sTTLPeerStore) AddPeer(infoHash peer_store.InfoHash, peer krpc.NodeAddr) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -66,7 +65,7 @@ func (p *sTTLPeerStore) AddPeer(infoHash metainfo.Hash, peer krpc.NodeAddr) {
 	}
 }
 
-func (p *sTTLPeerStore) GetPeers(infoHash metainfo.Hash) []krpc.NodeAddr {
+func (p *sTTLPeerStore) GetPeers(infoHash peer_store.InfoHash) []krpc.NodeAddr {
 	now := time.Now()
 
 	p.mu.RLock()

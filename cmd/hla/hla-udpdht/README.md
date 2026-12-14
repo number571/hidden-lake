@@ -34,7 +34,7 @@ $ go run ./cmd/hla/hla-udpdht
 ```
 
 Open port `9501` (UDP, external), `9502` (HTTP, internal).
-Creates [`./hla-udpdht.yml`](./hla-udpdht.yml) file.
+Creates [`./hla-udpdht.yml`](./hla-udpdht.yml) and `./hla-udpdht.db` (if database_enabled=true) files.
 
 ## Running options
 

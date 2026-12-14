@@ -1,8 +1,14 @@
+settings:
+  message_size_bytes: 8192
+  work_size_bits: 22
+  network_key: some_test_network
 logging:
 - info
 - warn
 - erro
 address:
   internal: 127.0.0.1:8522
-endpoints: 
+endpoints:
 - 127.0.0.1:8511
+connections:
+- middle_hla:6581
