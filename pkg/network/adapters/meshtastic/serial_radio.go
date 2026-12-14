@@ -24,7 +24,7 @@ const (
 )
 
 type serialRadio struct {
-	mu      sync.Mutex
+	mu      sync.RWMutex
 	port    io.ReadWriteCloser
 	devPath string
 }
@@ -56,16 +56,15 @@ func openSerialPort(ctx context.Context, devPath string, mode *serial.Mode) (ser
 		return nil, fmt.Errorf("open port %s: %w", devPath, err)
 	}
 
-	// На платах ESP32 (Heltec, T-Beam) открытие порта может вызвать перезагрузку контроллера
-	// из-за переключения линий DTR/RTS. Даем плате 2 секунды на старт.
-	// Для nRF52 (RAK4631) явно включаем DTR, иначе плата не будет отдавать данные в USB CDC:
+	// On ESP32 boards (Heltec, T-Beam), opening the port may cause the controller to reboot
+	// due to the DTR/RTS lines being toggled. Give the board 2 seconds to start.
+	// For nRF52 (RAK4631), explicitly enable DTR, otherwise the board will not transmit data to the USB CDC:
 	_ = port.SetDTR(true)
 	if err := funcs.SleepWithContext(ctx, 2*time.Second); err != nil {
 		return nil, errors.Join(err, port.Close())
 	}
 
-	// Отправляем последовательность пробуждения (32 байта 0xC3), чтобы переключить
-	// Serial-интерфейс из режима текстовых логов в режим приема Protobuf-фреймов
+	// Send a wake-up sequence (32 bytes 0xC3) to switch the serial interface from text log mode to Protobuf frame reception mode.
 	wakeUp := make([]byte, 32)
 	for i := range wakeUp {
 		wakeUp[i] = cStartByte1
@@ -83,6 +82,8 @@ func openSerialPort(ctx context.Context, devPath string, mode *serial.Mode) (ser
 			WantConfigId: uint32(random.NewRandom().GetUint64()), //nolint:gosec
 		},
 	}
+
+	// no need mutex on initialize
 	if err := sendProto(port, startPack); err != nil {
 		return nil, errors.Join(err, port.Close())
 	}
@@ -94,7 +95,9 @@ func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	_ = r.close()
+	if r.port != nil {
+		_ = r.port.Close()
+	}
 
 	ctx, cancel := context.WithTimeout(pCtx, pTimeout)
 	defer cancel()
@@ -105,19 +108,18 @@ func (r *serialRadio) reopen(pCtx context.Context, pTimeout time.Duration) error
 	}
 
 	r.port = serialRadio.port
-
 	return nil
 }
 
 func (r *serialRadio) close() error {
-	if r.port == nil {
+	if !r.ready() {
 		return nil
 	}
 	return r.port.Close()
 }
 
 func (r *serialRadio) send(channel uint8, body []byte) error {
-	if r.port == nil {
+	if !r.ready() {
 		return ErrSerialNotInitialized
 	}
 
@@ -145,7 +147,7 @@ func (r *serialRadio) send(channel uint8, body []byte) error {
 }
 
 func (r *serialRadio) read(channel uint8) ([]byte, error) {
-	if r.port == nil {
+	if !r.ready() {
 		return nil, ErrSerialNotInitialized
 	}
 
@@ -189,6 +191,13 @@ func (r *serialRadio) read(channel uint8) ([]byte, error) {
 			return b, nil
 		}
 	}
+}
+
+func (r *serialRadio) ready() bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	return r.port != nil
 }
 
 func sendProto(port io.ReadWriteCloser, msg *pb.ToRadio) error {
