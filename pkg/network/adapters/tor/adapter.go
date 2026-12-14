@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -333,7 +332,6 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 			default:
 				msg, err := p.consumeMessage(pCtx, addr)
 				if err != nil {
-					fmt.Println("AAA: ", err)
 					p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
 					select {
 					case <-pCtx.Done():

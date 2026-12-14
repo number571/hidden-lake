@@ -45,7 +45,7 @@ networks:
     connections: 
       # provider=bittorrent
       # expired=?(eternal)
-      - udpdht://some_random_value_for_dht_table_search_0
+      - udpdht://jdoan48nfjmdiah281nod93nnaydz2id # used random string
 
   # UDP-hole-punching: not-anonymous configuration: symmetric/silent/312B/25w/180s/5s
   std-external-udpdht-cfg1:
@@ -58,7 +58,7 @@ networks:
     connections: 
       # provider=bittorrent
       # expired=?(eternal)
-      - udpdht://some_random_value_for_dht_table_search_1
+      - udpdht://n29nfdsydmwo0dn2t61ixz930dldhyw6 # used random string
 
   # Meshtastic/LoRa: symmetric configuration: symmetric/qbp/200B/0w/900s/240s
   std-internal-meshtastic-cfg0:

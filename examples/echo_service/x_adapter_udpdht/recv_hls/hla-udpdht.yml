@@ -7,6 +7,7 @@ settings:
   register_period_ms: 15000
   finder_period_ms: 5000
   cleaner_period_ms: 5000
+  keep_alive_period_ms: 5000
 logging:
 - info
 - warn
