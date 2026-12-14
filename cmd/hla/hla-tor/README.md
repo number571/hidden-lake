@@ -12,6 +12,22 @@ The `Hidden Lake Adapter (Tor)` allows adapt HL traffic over Tor network.
 $ go install github.com/number571/hidden-lake/cmd/hla/hla-tor@latest
 ```
 
+## Requirements
+
+1. Installed `tor` package
+
+```bash
+# ubuntu / debian
+sudo apt update && sudo apt install -y tor
+
+# darwin
+brew install tor
+
+# windows 
+## download from https://download.torproject.org/tor/
+## and edit `tor_exe_path` field in the hla-tor.yml
+```
+
 ## How it works
 
 HLA=tor uses `/adapter/produce`, `/adapter/consume` handle functions to Produce/Consume HL messages.

@@ -12,6 +12,10 @@ The `Hidden Lake Adapter (UDPDHT)` adapts HL traffic over Bittorrent/DHT protoco
 $ go install github.com/number571/hidden-lake/cmd/hla/hla-udpdht@latest
 ```
 
+## Requirements
+
+1. Router without the Symmetric NAT option enabled
+
 ## How it works
 
 HLA=udpdht uses [github.com/anacrolix/dht/v2](https://github.com/anacrolix/dht "dht") library.
