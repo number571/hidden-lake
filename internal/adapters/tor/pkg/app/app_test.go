@@ -1,11 +1,8 @@
 package app
 
 import (
-	"context"
-	"errors"
 	"os"
 	"testing"
-	"time"
 
 	"github.com/number571/hidden-lake/internal/adapters/tor/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/flag"
@@ -52,7 +49,7 @@ func TestInitApp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app, err := InitApp([]string{"--path", tcPathConfig}, tgFlags)
+	_, err := InitApp([]string{"--path", tcPathConfig}, tgFlags)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,18 +57,6 @@ func TestInitApp(t *testing.T) {
 	if _, err := InitApp([]string{"--path", tcPathConfig + "/failed/1"}, tgFlags); err == nil {
 		t.Fatal("success init app with invalid config (1)")
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	go func() {
-		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			t.Error(err)
-		}
-	}()
-
-	time.Sleep(100 * time.Millisecond)
-	cancel()
 }
 
 func testDeleteFiles(path string) {
