@@ -1,4 +1,4 @@
-module github.com/number571/hl-client
+module github.com/number571/cmd/hlc/hlc-desktop
 
 go 1.25.0
 

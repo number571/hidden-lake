@@ -256,7 +256,7 @@ func listenMessages(w fyne.Window, friend string) {
 				return
 			default:
 			}
-			f, _, msg, err := hlsPublisherClient.ListenMessage(ctx, "hl-client")
+			f, _, msg, err := hlsPublisherClient.ListenMessage(ctx, "hlc-dekstop")
 			if err != nil {
 				select {
 				case <-ctx.Done():

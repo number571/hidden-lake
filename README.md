@@ -150,25 +150,22 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 
 1. Main:
 	* [HLK](cmd/hlk) - anonymizes traffic using the QB-problem
-2. Helpers:
+2. Clients
+	* [HLC=desktop](cmd/hlc/hlc-desktop) - client written in Go &amp; Fyne
+3. Helpers:
 	* [HLH=keyops](cmd/hlh/hlh-keyops) - generate / encapsulate / decapsulate key operations
 	* [HLH=composite](cmd/hlh/hlh-composite) - runs many HL services as one application
-3. Services:
+4. Services:
 	* [HLS=notifier](cmd/hls/hls-notifier) - send and recv notification bytes
 	* [HLS=publisher](cmd/hls/hls-publisher) - push and load publications by options
 	* [HLS=filesharer](cmd/hls/hls-filesharer) - view storage and download files 
-4. Adapters:
+5. Adapters:
 	* [HLA=tcp](cmd/hla/hla-tcp) - adapts HL traffic over TCP protocol
 	* [HLA=tor](cmd/hla-tor) - adapts HL traffic over Tor network
 	* [HLA=udpdht](cmd/hla/hla-udpdht) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 	* [HLA=http](cmd/hla/hla-http) - adapts HL traffic over HTTP protocol
 	* [HLA=https](cmd/hla/hla-https) - adapts HL traffic over HTTPS protocol
 	* [HLA=meshtastic](cmd/hla/hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa protocol
-
-### External applications
-
-1. [HL-Client](https://github.com/number571/hl-client) - client for «Hidden Lake» network written in Go &amp; Fyne
-2. [HL-Chat](https://github.com/number571/hl-chat) - console group chat based on «Hidden Lake» network
 
 ## Build and run
 

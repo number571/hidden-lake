@@ -3,8 +3,8 @@ GC=go build
 ROOPATH=..
 BINPATH=$(ROOPATH)/bin
 
-.PHONY: default build build-cli move-apps remove-std clean 
-default: build build-cli move-apps remove-std
+.PHONY: default build build-cli build-client move-apps remove-std clean 
+default: build build-cli build-client move-apps remove-std
 
 build: 
 	for app in \
@@ -60,12 +60,21 @@ build-cli:
 		done; \
 	done;
 
+build-client: 
+	for app in \
+		hlc/hlc-desktop; \
+	do \
+		echo "build $${app}"; \
+		make -C $${app}; \
+	done;
+
 move-apps:
+	mv $(BINPATH)/hlc/* $(BINPATH)/
 	mv $(BINPATH)/hlh/* $(BINPATH)/
 	mv $(BINPATH)/hla/* $(BINPATH)/
 	mv $(BINPATH)/hls/* $(BINPATH)/
 	mv $(BINPATH)/cli/* $(BINPATH)/
-	rm -r $(BINPATH)/hla $(BINPATH)/hls 
+	rm -r $(BINPATH)/hla $(BINPATH)/hls $(BINPATH)/hlc $(BINPATH)/hlh $(BINPATH)/cli
 
 remove-std:
 	cd $(BINPATH) && ls | grep -xv -E ".*_.*_.*" | xargs rm -r 

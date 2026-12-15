@@ -1,5 +1,8 @@
-.PHONY: default install-deps build
-default: build 
+ROOPATH=../../..
+BINPATH=$(ROOPATH)/bin
+
+.PHONY: default install-deps build move-apps
+default: build move-apps
 
 install-deps:
 	go install github.com/fyne-io/fyne-cross@latest
@@ -14,9 +17,13 @@ build:
 			fyne-cross $${platform} -arch=$${arch} --app-id hidden.lake.client --icon images/icons/icon.png; \
 			if [[ $$platform == "windows" ]] \
 			then \
-				cp fyne-cross/bin/$${platform}-$${arch}/hl-client.exe ./bin/hl-client_$${arch}_$${platform}.exe; \
+				mv fyne-cross/bin/$${platform}-$${arch}/hlc-desktop.exe ./bin/hlc-desktop_$${arch}_$${platform}.exe; \
 			else \
-				cp fyne-cross/bin/$${platform}-$${arch}/hl-client ./bin/hl-client_$${arch}_$${platform}; \
+				mv fyne-cross/bin/$${platform}-$${arch}/hlc-desktop ./bin/hlc-desktop_$${arch}_$${platform}; \
 			fi; \
 		done; \
 	done;
+
+move-apps:
+	mkdir -p $(BINPATH)/hlc
+	mv bin/* $(BINPATH)/hlc
