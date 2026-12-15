@@ -6,7 +6,7 @@
 
 `Hidden Lake Clients` are client applications with a ready-made interface for interacting with HLK/HLS.
 
-## List of helpers
+## List of clients
 
 1. [HLC=desktop](hlc-desktop) - client written in Go &amp; Fyne
 
