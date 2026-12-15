@@ -1,4 +1,7 @@
-settings: {}
+settings:
+  message_size_bytes: 8192
+  work_size_bits: 22
+  network_key: std-external-tcp-cfg0
 logging:
 - info
 - warn
@@ -8,3 +11,5 @@ address:
   internal: :7502
 endpoints:
 - 127.0.0.1:7571
+connections:
+- 195.133.1.126:9501

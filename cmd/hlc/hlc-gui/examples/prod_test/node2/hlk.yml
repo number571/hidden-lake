@@ -1,4 +1,11 @@
-settings: {}
+settings:
+  crypto_scheme_type: hybrid
+  anonymity_alg_type: qbp
+  message_size_bytes: 8192
+  fetch_timeout_ms: 60000
+  queue_period_ms: 5000
+  work_size_bits: 22
+  network_key: std-external-tcp-cfg0
 logging:
 - info
 - warn
