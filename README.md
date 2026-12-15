@@ -151,7 +151,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 1. Main:
 	* [HLK](cmd/hlk) - anonymizes traffic using the QB-problem
 2. Clients
-	* [HLC=desktop](cmd/hlc/hlc-desktop) - client written in Go &amp; Fyne
+	* [HLC=gui](cmd/hlc/hlc-gui) - client written in Go &amp; Fyne
 3. Helpers:
 	* [HLH=keyops](cmd/hlh/hlh-keyops) - generate / encapsulate / decapsulate key operations
 	* [HLH=composite](cmd/hlh/hlh-composite) - runs many HL services as one application

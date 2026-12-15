@@ -1,4 +1,4 @@
-module github.com/number571/cmd/hlc/hlc-desktop
+module github.com/number571/cmd/hlc/hlc-gui
 
 go 1.25.0
 

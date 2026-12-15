@@ -8,7 +8,7 @@
 
 ## List of clients
 
-1. [HLC=desktop](hlc-desktop) - client written in Go &amp; Fyne
+1. [HLC=gui](hlc-gui) - client written in Go &amp; Fyne
 
 ## Installation
 

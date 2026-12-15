@@ -5,7 +5,7 @@ services:
       context: https://github.com/number571/hidden-lake.git#master
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp-cfg0
+      - SERVICE_NETWORK=std-network-tcp-cfg0
       - SERVICE_PATH=/hidden-lake/node1
     ports:
       - 8572:8572
@@ -19,7 +19,7 @@ services:
       context: https://github.com/number571/hidden-lake.git#master
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     environment:
-      - SERVICE_NETWORK=std-external-tcp-cfg0
+      - SERVICE_NETWORK=std-network-tcp-cfg0
       - SERVICE_PATH=/hidden-lake/node2
     ports:
       - 7572:7572

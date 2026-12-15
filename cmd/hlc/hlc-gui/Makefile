@@ -17,9 +17,9 @@ build:
 			fyne-cross $${platform} -arch=$${arch} --app-id hidden.lake.client --icon images/icons/icon.png; \
 			if [[ $$platform == "windows" ]] \
 			then \
-				mv fyne-cross/bin/$${platform}-$${arch}/hlc-desktop.exe ./bin/hlc-desktop_$${arch}_$${platform}.exe; \
+				mv fyne-cross/bin/$${platform}-$${arch}/hlc-gui.exe ./bin/hlc-gui_$${arch}_$${platform}.exe; \
 			else \
-				mv fyne-cross/bin/$${platform}-$${arch}/hlc-desktop ./bin/hlc-desktop_$${arch}_$${platform}; \
+				mv fyne-cross/bin/$${platform}-$${arch}/hlc-gui ./bin/hlc-gui_$${arch}_$${platform}; \
 			fi; \
 		done; \
 	done;

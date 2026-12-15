@@ -1,4 +1,4 @@
-# HLC=desktop
+# HLC=gui
 
 > Client for anonymous network «Hidden Lake» written in Go &amp; Fyne
 
@@ -6,7 +6,7 @@
 
 ```bash
 $ git clone --depth 1 https://github.com/number571/hidden-lake 
-$ cd hidden-lake/cmd/hlc/hlc-desktop
+$ cd hidden-lake/cmd/hlc/hlc-gui
 $ go install .
 ```
 
@@ -33,7 +33,7 @@ The `Hidden Lake Client` connects to four Hidden Lake services: HLK (kernel), HL
 ## Running options
 
 ```bash 
-$ hlc-desktop -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-address}} -f {{HLS=filesharer-address}}
+$ hlc-gui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-address}} -f {{HLS=filesharer-address}}
 # [-k, --kernel]     = address of the HLK internal address (default localhost:9572)
 # [-n, --notifier]   = address of the HLS=notifier internal address (default localhost:9591)
 # [-p, --publisher]  = address of the HLS=publisher internal address (default localhost:9551)

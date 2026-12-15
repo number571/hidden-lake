@@ -62,7 +62,7 @@ build-cli:
 
 build-client: 
 	for app in \
-		hlc/hlc-desktop; \
+		hlc/hlc-gui; \
 	do \
 		echo "build $${app}"; \
 		make -C $${app}; \
