@@ -3,10 +3,11 @@ GC=go build
 ROOPATH=..
 BINPATH=$(ROOPATH)/bin
 
-.PHONY: default build build-cli build-client move-apps remove-std clean 
-default: build build-cli build-client move-apps remove-std
+.PHONY: default build build-cli build-client move-apps clean 
+default: build build-cli build-client move-apps
 
 build: 
+	mkdir -p $(BINPATH)
 	for app in \
 		hlk	\
 		hla/hla-tcp	\
@@ -21,7 +22,6 @@ build:
 		hlh/hlh-composite \
 		hlh/hlh-keyops; \
 	do \
-		$(GC) -o $(BINPATH)/$${app} ./$${app}; \
 		for arch in amd64 arm64; \
 		do \
 			for platform in linux windows darwin; \
@@ -38,13 +38,13 @@ build:
 	done;
 
 build-cli: 
+	mkdir -p $(BINPATH)
 	for app in \
 		hlk/client/hlk-cli \
 		hls/hls-notifier/client/hls-notifier-cli \
 		hls/hls-publisher/client/hls-publisher-cli \
 		hls/hls-filesharer/client/hls-filesharer-cli; \
 	do \
-		$(GC) -o $(BINPATH)/cli/$$(basename "$${app}") ./$${app}; \
 		for arch in amd64 arm64; \
 		do \
 			for platform in linux windows darwin; \
@@ -61,23 +61,20 @@ build-cli:
 	done;
 
 build-client: 
+	mkdir -p $(BINPATH)
 	for app in \
 		hlc/hlc-gui; \
 	do \
 		echo "build $${app}"; \
-		make -C $${app}; \
+		make build -C $${app}; \
 	done;
 
 move-apps:
-	mv $(BINPATH)/hlc/* $(BINPATH)/
-	mv $(BINPATH)/hlh/* $(BINPATH)/
-	mv $(BINPATH)/hla/* $(BINPATH)/
-	mv $(BINPATH)/hls/* $(BINPATH)/
-	mv $(BINPATH)/cli/* $(BINPATH)/
-	rm -r $(BINPATH)/hla $(BINPATH)/hls $(BINPATH)/hlc $(BINPATH)/hlh $(BINPATH)/cli
-
-remove-std:
-	cd $(BINPATH) && ls | grep -xv -E ".*_.*_.*" | xargs rm -r 
+	-mv $(BINPATH)/hlc/* $(BINPATH)/ ; rm -r $(BINPATH)/hlc
+	-mv $(BINPATH)/hlh/* $(BINPATH)/ ; rm -r $(BINPATH)/hlh
+	-mv $(BINPATH)/hla/* $(BINPATH)/ ; rm -r $(BINPATH)/hla
+	-mv $(BINPATH)/hls/* $(BINPATH)/ ; rm -r $(BINPATH)/hls
+	-mv $(BINPATH)/cli/* $(BINPATH)/ ; rm -r $(BINPATH)/cli
 
 clean:
 	rm -f $(BINPATH)/*

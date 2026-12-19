@@ -1,29 +1,27 @@
-ROOPATH=../../..
-BINPATH=$(ROOPATH)/bin
+APPPATH=./cmd/hlc/hlc-gui
 
-.PHONY: default install-deps build move-apps
-default: build move-apps
+ROOTPATH=../../..
+BINPATH=$(ROOTPATH)/bin/hlc
+
+.PHONY: default install-deps build 
+default: build 
 
 install-deps:
 	go install github.com/fyne-io/fyne-cross@latest
 
 build:
-	mkdir -p bin
+	mkdir -p $(BINPATH)
 	for arch in amd64 arm64; \
 	do \
 		for platform in linux windows; \
 		do \
 			echo "build $${arch}_$${platform}"; \
-			fyne-cross $${platform} -arch=$${arch} --app-id hidden.lake.client --icon images/icons/icon.png; \
+			(cd ${ROOTPATH} && fyne-cross $${platform} -arch=$${arch} --name hlc-gui --app-id hidden.lake.client --icon ${APPPATH}/images/icons/icon.png ${APPPATH}); \
 			if [[ $$platform == "windows" ]] \
 			then \
-				mv fyne-cross/bin/$${platform}-$${arch}/hlc-gui.exe ./bin/hlc-gui_$${arch}_$${platform}.exe; \
+				mv ${ROOTPATH}/fyne-cross/bin/$${platform}-$${arch}/hlc-gui.exe ${BINPATH}/hlc-gui_$${arch}_$${platform}.exe; \
 			else \
-				mv fyne-cross/bin/$${platform}-$${arch}/hlc-gui ./bin/hlc-gui_$${arch}_$${platform}; \
+				mv ${ROOTPATH}/fyne-cross/bin/$${platform}-$${arch}/hlc-gui ${BINPATH}/hlc-gui_$${arch}_$${platform}; \
 			fi; \
 		done; \
 	done;
-
-move-apps:
-	mkdir -p $(BINPATH)/hlc
-	mv bin/* $(BINPATH)/hlc

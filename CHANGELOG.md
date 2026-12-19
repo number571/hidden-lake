@@ -10,6 +10,7 @@
 
 - `cmd/hla`: add new adapter HLA=udpdht
 - `cmd/hla`: add new adapter HLA=tor
+- `cmd/hlc`: move external app HL-Client to cmd/hlc/hlc-gui
 
 ### CHANGES
 
