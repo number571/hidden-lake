@@ -104,7 +104,7 @@ func TestHandleMsgboxLoadAPI(t *testing.T) {
 		WithCode(200).
 		WithHead(map[string]string{
 			settings.CHeaderAnotherMessageIDOnLoad: msg.GetHead().GetUID(),
-			settings.CHeaderMessageStateOnLoad:     fmt.Sprintf("%d", dto.CIncomingState),
+			settings.CHeaderMessageStateOnLoad:     fmt.Sprintf("%d", dto.CPublishedState),
 		}).
 		WithBody([]byte{1})
 

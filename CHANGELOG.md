@@ -17,6 +17,10 @@
 - `cmd/*/Dockerfile`: change ubuntu:20.04 -> golang:1.26-alpine
 - `cmd/*/Dockerfile`: change build / run method
 
+### BUG FIXES
+
+- `cmd/hls/hls-publisher`: add check msgState=CPublishedState on Load if isPublic=true
+
 <!-- ... -->
 
 ## v1.12.0
