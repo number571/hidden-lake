@@ -80,7 +80,7 @@ const (
 	servicePingInterval       = 5 * time.Second
 	friendPingInterval        = 3 * time.Minute
 	listenRetryInterval       = 1 * time.Second
-	filesharerPollInterval    = 2 * time.Second
+	filesharerPollInterval    = 3 * time.Second
 	filesharerMsgPrefix       = "hls-filesharer:"
 	downloadsDir              = "hlc-tui.stg"
 )
@@ -440,9 +440,11 @@ func cmdLoadFilesharerProcs() tea.Cmd {
 	}
 }
 
+type filesharerPollTickMsg struct{}
+
 func scheduleFilesharerPoll() tea.Cmd {
 	return tea.Tick(filesharerPollInterval, func(time.Time) tea.Msg {
-		return cmdLoadFilesharerProcs()()
+		return filesharerPollTickMsg{}
 	})
 }
 
@@ -2219,6 +2221,7 @@ func (m model) Init() tea.Cmd {
 		pingServicesCmd(m.hlServices),
 		scheduleFriendsPing(m.friends),
 		cmdLoadFilesharerProcs(),
+		scheduleFilesharerPoll(),
 	)
 }
 
@@ -2238,23 +2241,26 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// Ответы от HLK / HLS API, пинг сервисов и друзей, процессы filesharer
 	switch apiMsg := msg.(type) {
+	case filesharerPollTickMsg:
+		return m, tea.Batch(cmdLoadFilesharerProcs(), scheduleFilesharerPoll())
+
 	case filesharerProcsLoadedMsg:
 		if apiMsg.err != nil {
 			m.addLog("ERR", m.tr("Ошибка GetRemoteListProc: %v", "GetRemoteListProc error: %v"), apiMsg.err)
-		} else {
-			m.remoteProcs = apiMsg.procs
-			if m.dlCursorIdx >= len(m.remoteProcs) {
-				m.dlCursorIdx = len(m.remoteProcs) - 1
-			}
-			if m.dlCursorIdx < 0 {
-				m.dlCursorIdx = 0
-			}
-			if m.focus == focusDownloads {
-				m.syncDownloadsViewport()
-				m.ensureDownloadVisible()
-			}
+			return m, nil
 		}
-		return m, scheduleFilesharerPoll()
+		m.remoteProcs = apiMsg.procs
+		if m.dlCursorIdx >= len(m.remoteProcs) {
+			m.dlCursorIdx = len(m.remoteProcs) - 1
+		}
+		if m.dlCursorIdx < 0 {
+			m.dlCursorIdx = 0
+		}
+		if m.focus == focusDownloads {
+			m.syncDownloadsViewport()
+			m.ensureDownloadVisible()
+		}
+		return m, nil
 
 	case filesharerPutResultMsg:
 		if apiMsg.err != nil {
