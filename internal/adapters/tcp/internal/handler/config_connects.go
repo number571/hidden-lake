@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/number571/go-peer/pkg/logger"
 	"github.com/number571/go-peer/pkg/network"
@@ -70,7 +71,12 @@ func HandleConfigConnectsAPI(
 				return
 			}
 
-			_ = pNetworkNode.AddConnection(pCtx, u.Host) // connection may be refused (closed)
+			go func() {
+				ctx, cancel := context.WithTimeout(pCtx, 5*time.Second)
+				defer cancel()
+
+				_ = pNetworkNode.AddConnection(ctx, u.Host) // connection may be refused (closed)
+			}()
 
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 			_ = api.Response(pW, http.StatusOK, "success: update connections")

@@ -12,11 +12,12 @@ var (
 )
 
 const (
-	CDefaultServiceName  = "_"
-	CDefaultFetchTimeout = time.Minute
-	CDefaultQueuePeriod  = 5 * time.Second
-	CDefaultPowParallel  = 1
-	CDefaultQBPConsumers = 1
+	CDefaultServiceName              = "_"
+	CDefaultFetchTimeout             = time.Minute
+	CDefaultQueuePeriod              = 5 * time.Second
+	CDefaultPowParallel              = 1
+	CDefaultQBPConsumers             = 1
+	CDefaultSwitchRandomKeyAfterIter = 4096
 )
 
 type SSettings sSettings
@@ -27,9 +28,10 @@ type sSettings struct {
 }
 
 type SQBPSettings struct {
-	FIsDisabled        bool
-	FGeneratePeriod    time.Duration
-	FNumberOfConsumers uint64
+	FIsDisabled               bool
+	FGeneratePeriod           time.Duration
+	FNumberOfConsumers        uint64
+	FSwitchRandomKeyAfterIter uint64
 }
 
 type SServeSettings struct {
@@ -65,6 +67,10 @@ func (p *sSettings) initDefault() *sSettings {
 
 	if p.FQBPSettings.FNumberOfConsumers == 0 {
 		p.FQBPSettings.FNumberOfConsumers = CDefaultQBPConsumers
+	}
+
+	if p.FQBPSettings.FSwitchRandomKeyAfterIter == 0 {
+		p.FQBPSettings.FSwitchRandomKeyAfterIter = CDefaultSwitchRandomKeyAfterIter
 	}
 
 	if p.FServeSettings == nil {
@@ -127,4 +133,8 @@ func (p *SQBPSettings) GetGeneratePeriod() time.Duration {
 
 func (p *SQBPSettings) GetNumberOfConsumers() uint64 {
 	return p.FNumberOfConsumers
+}
+
+func (p *SQBPSettings) GetSwitchRandomKeyAfterIter() uint64 {
+	return p.FSwitchRandomKeyAfterIter
 }

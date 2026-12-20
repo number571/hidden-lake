@@ -12,7 +12,7 @@ $ go install .
 
 ## How it works
 
-The `Hidden Lake Client` connects to four Hidden Lake services: HLK (kernel), HLS=notifier, HLS=publisher, HLS=filesharer. 
+The `HLC=gui` connects to four Hidden Lake services: HLK (kernel), HLS=notifier, HLS=publisher, HLS=filesharer. 
 
 - To edit connections / friends lists, used API of the `HLK`
 - To ping a friend, used API of the `HLS=notifier`

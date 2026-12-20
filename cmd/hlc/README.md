@@ -9,6 +9,7 @@
 ## List of clients
 
 1. [HLC=gui](hlc-gui) - client written in Go &amp; Fyne
+2. [HLC=tui](hlc-tui) - client written in Go &amp; Bubbletea
 
 ## Installation
 

@@ -138,9 +138,10 @@ func getQueueProcessor(
 			FSettings: pSettings.GetAdapterSettings(),
 			FParallel: pSettings.GetPowParallel(),
 		}),
-		FQueuePeriod:  qbpSettings.GetGeneratePeriod(),
-		FConsumersCap: qbpSettings.GetNumberOfConsumers(),
-		FQueuePoolCap: buildSettings.FStorageManager.FQueuePoolCap,
+		FQueuePoolCap:             buildSettings.FStorageManager.FQueuePoolCap,
+		FQueuePeriod:              qbpSettings.GetGeneratePeriod(),
+		FConsumersCap:             qbpSettings.GetNumberOfConsumers(),
+		FSwitchRandomKeyAfterIter: qbpSettings.GetSwitchRandomKeyAfterIter(),
 	})
 
 	processor := queue.NewQBProblemProcessor

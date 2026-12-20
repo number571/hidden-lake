@@ -1,0 +1,10 @@
+settings:
+  response_enabled: true
+logging:
+- info
+- warn
+- erro
+address:
+  internal: :8551
+  external: :8552
+connection: 127.0.0.1:8572

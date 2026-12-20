@@ -35,6 +35,7 @@ type IQBPSettings interface {
 	GetIsDisabled() bool
 	GetGeneratePeriod() time.Duration
 	GetNumberOfConsumers() uint64
+	GetSwitchRandomKeyAfterIter() uint64
 }
 
 type ISrvSettings interface {

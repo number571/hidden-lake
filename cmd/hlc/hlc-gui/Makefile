@@ -1,4 +1,5 @@
-APPPATH=./cmd/hlc/hlc-gui
+APPNAME=hlc-gui
+APPPATH=./cmd/hlc/$(APPNAME)
 
 ROOTPATH=../../..
 BINPATH=$(ROOTPATH)/bin/hlc
@@ -15,7 +16,7 @@ build:
 	do \
 		for platform in linux windows; \
 		do \
-			echo "build $${arch}_$${platform}"; \
+			echo "build $(APPNAME)_$${arch}_$${platform}"; \
 			(cd ${ROOTPATH} && fyne-cross $${platform} -arch=$${arch} --name hlc-gui --app-id hidden.lake.client --icon ${APPPATH}/images/icons/icon.png ${APPPATH}); \
 			if [[ $$platform == "windows" ]] \
 			then \
