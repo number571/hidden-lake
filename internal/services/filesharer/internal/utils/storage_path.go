@@ -3,6 +3,7 @@ package utils
 import (
 	"path/filepath"
 
+	"github.com/number571/go-peer/pkg/crypto/hashing"
 	hls_filesharer_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 )
 
@@ -46,5 +47,6 @@ func getStoragePath(
 		directPath = filepath.Join(pPathTo, hls_filesharer_settings.CPathSharingSTG)
 	}
 
-	return filepath.Join(directPath, pAliasName)
+	hashAliasName := hashing.NewHasher([]byte(pAliasName)).ToString()
+	return filepath.Join(directPath, hashAliasName)
 }

@@ -20,6 +20,9 @@
 ### BUG FIXES
 
 - `cmd/hls/hls-publisher`: add check msgState=CPublishedState on Load if isPublic=true
+- `cmd/hls/hls-filesharer`: change getStoragePath: use aliasName -> use hash(aliasName)
+- `cmd/hla/hla-https`: fix getCertPool
+- `cmd/hlk`: add check void host on HandleConfigConnectsAPI
 
 <!-- ... -->
 

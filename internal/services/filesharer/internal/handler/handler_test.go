@@ -95,13 +95,13 @@ func TestHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	tmpFile := "./testdata/hls-filesharer.stg/private/abc/example111.txt.pfalse"
+	tmpFile := "./testdata/hls-filesharer.stg/private/cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7/example111.txt.pfalse"
 	if err := os.WriteFile(tmpFile, []byte("hello, world!"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = os.Remove(tmpFile) }()
 
-	tmpFileInfo := "./testdata/hls-filesharer.stg/private/abc/~example111.txt.pfalse"
+	tmpFileInfo := "./testdata/hls-filesharer.stg/private/cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7/~example111.txt.pfalse"
 	if err := os.WriteFile(tmpFileInfo, []byte("_info_"), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -265,7 +265,7 @@ func getCertPool(pPath string) (*x509.CertPool, error) {
 	}
 
 	certPool, err := x509.SystemCertPool()
-	if err == nil {
+	if err != nil {
 		certPool = x509.NewCertPool()
 	}
 

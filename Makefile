@@ -18,6 +18,7 @@ _GO_TEST_LIST=go list ./... | grep -vE '/(cmd|pkg/pb|examples|test/prod|test/uti
 	test-coverage test-coverage-view test-coverage-treemap test-coverage-badge \
 	go-fmt-vet \
 	git-status git-push \
+	clone-project-into-file \
 	install-deps install-deps-go install-deps-meshtastic-proto \
 	check-hashsum-meshtastic-proto
 
@@ -119,3 +120,9 @@ git-status: lint-run test-coverage test-coverage-treemap test-coverage-badge git
 git-push:
 	git commit -m "update"
 	git push 
+
+### CLONE CODE
+
+clone-project-into-file:
+	find "$$(go list -m -f '{{.Dir}}' github.com/number571/go-peer)/pkg" -name "*.go" ! -name "*_test.go" -exec head -n 100000 {} + > test/_todo/gopeer_pkg.txt
+	find . -name "*.go" ! -name "*_test.go" ! -name "*.pb.go" -exec head -n 100000 {} + > test/_todo/hidden_lake_code.txt

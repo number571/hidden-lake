@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/number571/go-peer/pkg/logger"
@@ -51,7 +52,8 @@ func HandleConfigConnectsAPI(
 		}
 
 		connect := strings.TrimSpace(string(connectBytes))
-		if connect == "" {
+		u, err := url.Parse(connect)
+		if err != nil || u.Scheme == "" || u.Host == "" {
 			pLogger.PushWarn(logBuilder.WithMessage("read_connect"))
 			_ = api.Response(pW, http.StatusTeapot, "failed: connect is nil")
 			return

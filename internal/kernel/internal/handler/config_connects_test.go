@@ -82,7 +82,7 @@ func TestHandleConnectsAPI2(t *testing.T) {
 
 func connectsAPIRequestDeleteOK(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("127.0.0.1:9999"))
+	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("tcp://127.0.0.1:9999"))
 
 	handler(w, req)
 	res := w.Result()
@@ -101,7 +101,7 @@ func connectsAPIRequestDeleteOK(handler http.HandlerFunc) error {
 
 func connectsAPIRequestPostOK(handler http.HandlerFunc) error {
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("127.0.0.1:9999"))
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("tcp://127.0.0.1:9999"))
 
 	handler(w, req)
 	res := w.Result()

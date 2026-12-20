@@ -104,7 +104,7 @@ func (p *sSilentQueueProcessor) runMainPoolFiller(pCtx context.Context, pCancel 
 }
 
 func (p *sSilentQueueProcessor) pushMessage(pCtx context.Context, pRawMsg []byte) error {
-	chNetMsg := make(chan layer1.IMessage)
+	chNetMsg := make(chan layer1.IMessage, 1)
 	go func() {
 		chNetMsg <- layer1.NewMessage(
 			p.fSettings.GetMessageConstructSettings(),
