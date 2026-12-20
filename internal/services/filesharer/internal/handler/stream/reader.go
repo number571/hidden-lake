@@ -124,7 +124,7 @@ func (p *sStream) Read(b []byte) (int, error) {
 	default:
 	}
 
-	hashSum := encoding.HexEncode(p.fHasher.Sum(nil)[:fileinfo.CTrimHashSize])
+	hashSum := encoding.HexEncode(p.fHasher.Sum(nil))[:hls_filesharer_settings.CTrimHashSizeOnInfo]
 	if hashSum != p.fFileInfo.GetHash() {
 		return 0, ErrInvalidHash
 	}

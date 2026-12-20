@@ -310,7 +310,7 @@ type sFileInfo struct {
 func newFileInfoFromBytes(pName string, b []byte) fileinfo.IFileInfo { //nolint: unparam
 	return &sFileInfo{
 		FName: pName,
-		FHash: hashing.NewHasher(b).ToString()[:fileinfo.CTrimHashSize<<1],
+		FHash: hashing.NewHasher(b).ToString()[:hls_filesharer_settings.CTrimHashSizeOnInfo],
 		FSize: uint64(len(b)),
 	}
 }

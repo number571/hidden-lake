@@ -87,11 +87,10 @@ func (p *sFileInfo) ToString() string {
 }
 
 func isValidHexHash(hash string) bool {
-	v, err := hex.DecodeString(hash)
-	if err != nil {
+	if _, err := hex.DecodeString(hash); err != nil {
 		return false
 	}
-	return len(v) == CTrimHashSize
+	return len(hash) == CTrimHashSize
 }
 
 func getFileSize(filename string) (uint64, error) {
@@ -112,5 +111,5 @@ func getFileHash(filename string) (string, error) {
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
 	}
-	return encoding.HexEncode(h.Sum(nil)[:CTrimHashSize]), nil
+	return encoding.HexEncode(h.Sum(nil))[:CTrimHashSize], nil
 }

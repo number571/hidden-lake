@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/number571/hidden-lake/internal/services"
+	"github.com/number571/hidden-lake/pkg/api/services/filesharer/client/dto"
 )
 
 var (
@@ -67,7 +68,8 @@ const (
 const (
 	CHeaderFileHashOnLoad   = "F-H"
 	CHeaderPagesCountOnList = "P-C"
-	CTrimHashSizeOnLoad     = 16 // hex encode
+	CTrimHashSizeOnLoad     = 16                // in hex encode
+	CTrimHashSizeOnInfo     = dto.CTrimHashSize // in hex encode
 )
 
 const (
