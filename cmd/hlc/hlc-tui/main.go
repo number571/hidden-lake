@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -68,15 +69,6 @@ const (
 	statusReceived
 )
 
-type dlState int
-
-const (
-	dlDownloading dlState = iota
-	dlPaused
-	dlCompleted
-	dlError
-)
-
 const (
 	sidebarWidth              = 24
 	maxLogLines               = 500
@@ -88,6 +80,9 @@ const (
 	servicePingInterval       = 5 * time.Second
 	friendPingInterval        = 3 * time.Minute
 	listenRetryInterval       = 1 * time.Second
+	filesharerPollInterval    = 2 * time.Second
+	filesharerMsgPrefix       = "hls-filesharer:"
+	downloadsDir              = "hlc-tui.stg"
 )
 
 type chatMessage struct {
@@ -99,16 +94,16 @@ type chatMessage struct {
 	isFile    bool
 	fileName  string
 	fileSize  string
-	fileData  []byte
 }
 
-type downloadTask struct {
-	id         int
-	sender     string
-	fileName   string
-	sourceData []byte
-	received   []byte
-	state      dlState
+type remoteProcItem struct {
+	alias     string
+	fileName  string
+	incIndex  uint64
+	download  uint64
+	fileSize  uint64
+	finished  bool
+	errString string
 }
 
 type IClient interface {
@@ -120,14 +115,6 @@ type hlServiceItem struct {
 	name      string
 	endpoint  string
 	client    IClient
-}
-
-type downloadTickMsg struct{}
-
-func scheduleDownloadTick() tea.Cmd {
-	return tea.Tick(time.Second, func(time.Time) tea.Msg {
-		return downloadTickMsg{}
-	})
 }
 
 // --- HLK / HLS API Сообщения и команды ---
@@ -181,14 +168,57 @@ type publisherIncomingItem struct {
 	timestamp string
 }
 
-type publisherBoxLoadedMsg struct {
-	items     []publisherIncomingItem
-	nextIndex uint64
-	err       error
-}
-
 type friendsPingResultMsg struct {
 	online map[string]bool
+}
+
+type filesharerPutResultMsg struct {
+	alias    string
+	fileName string
+	fileSize string
+	err      error
+}
+
+type filesharerDownloadResultMsg struct {
+	alias       string
+	fileName    string
+	savedPath   string
+	downloading bool
+	isOwn       bool
+	err         error
+}
+
+type filesharerProcsLoadedMsg struct {
+	procs []remoteProcItem
+	err   error
+}
+
+type filesharerProcDeletedMsg struct {
+	alias    string
+	fileName string
+	err      error
+}
+
+func hasNotGraphicCharacters(pS string) bool {
+	for _, c := range pS {
+		if !unicode.IsPrint(c) && c != '\n' && c != '\r' && c != '\t' {
+			return true
+		}
+	}
+	return false
+}
+
+func parsePublisherPayload(raw string) (text string, fileName string, isFile bool) {
+	if strings.HasPrefix(raw, filesharerMsgPrefix) {
+		name := strings.TrimPrefix(raw, filesharerMsgPrefix)
+		if name != "" {
+			return "", name, true
+		}
+	}
+	if hasNotGraphicCharacters(raw) {
+		return "<binary data>", "", false
+	}
+	return raw, "", false
 }
 
 func cmdGetFriends() tea.Cmd {
@@ -272,6 +302,163 @@ func cmdPushMessage(alias, text string, msgIdx int) tea.Cmd {
 	}
 }
 
+// cmdPutLocalFile загружает локальный файл в HLS=filesharer через PutLocalFile(ctx, alias, fileName, reader)
+func cmdPutLocalFile(alias, absPath, fileName, fileSize string) tea.Cmd {
+	return func() tea.Msg {
+		f, err := os.Open(absPath)
+		if err != nil {
+			return filesharerPutResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				fileSize: fileSize,
+				err:      err,
+			}
+		}
+		defer f.Close()
+
+		ctx := context.Background()
+		err = hlsFilesharerClient.PutLocalFile(ctx, alias, fileName, f)
+		return filesharerPutResultMsg{
+			alias:    alias,
+			fileName: fileName,
+			fileSize: fileSize,
+			err:      err,
+		}
+	}
+}
+
+// cmdDownloadFile скачивает файл аналогично Fyne-клиенту:
+// если isOwn == true -> GetLocalFile(writer, ctx, alias, fileName)
+// если isOwn == false -> GetRemoteFile(writer, ctx, alias, fileName)
+func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
+	return func() tea.Msg {
+		ctx := context.Background()
+		if err := os.MkdirAll(downloadsDir, 0o755); err != nil {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      err,
+			}
+		}
+
+		outPath := filepath.Join(downloadsDir, filepath.Base(fileName))
+		writer, err := os.Create(outPath)
+		if err != nil {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      err,
+			}
+		}
+
+		if isOwn {
+			err := hlsFilesharerClient.GetLocalFile(writer, ctx, alias, fileName)
+			_ = writer.Close()
+			if err != nil {
+				_ = os.Remove(outPath)
+				return filesharerDownloadResultMsg{
+					alias:    alias,
+					fileName: fileName,
+					isOwn:    true,
+					err:      err,
+				}
+			}
+			return filesharerDownloadResultMsg{
+				alias:     alias,
+				fileName:  fileName,
+				savedPath: outPath,
+				isOwn:     true,
+			}
+		}
+
+		downloading, err := hlsFilesharerClient.GetRemoteFile(writer, ctx, alias, fileName)
+		_ = writer.Close()
+		if err != nil {
+			_ = os.Remove(outPath)
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    false,
+				err:      err,
+			}
+		}
+		if downloading {
+			_ = os.Remove(outPath)
+			return filesharerDownloadResultMsg{
+				alias:       alias,
+				fileName:    fileName,
+				downloading: true,
+				isOwn:       false,
+			}
+		}
+
+		return filesharerDownloadResultMsg{
+			alias:     alias,
+			fileName:  fileName,
+			savedPath: outPath,
+			isOwn:     false,
+		}
+	}
+}
+
+// cmdLoadFilesharerProcs получает список процессов скачивания (GetRemoteListProc + GetRemoteFileProc)
+func cmdLoadFilesharerProcs() tea.Cmd {
+	return func() tea.Msg {
+		ctx := context.Background()
+		list, err := hlsFilesharerClient.GetRemoteListProc(ctx)
+		if err != nil {
+			return filesharerProcsLoadedMsg{err: err}
+		}
+
+		procs := make([]remoteProcItem, 0, len(list))
+		for _, entry := range list {
+			alias := entry.GetFriend()
+			fileName := entry.GetFileName()
+
+			proc := entry
+			if detailed, pErr := hlsFilesharerClient.GetRemoteFileProc(ctx, alias, fileName); pErr == nil && detailed != nil {
+				proc = detailed
+			}
+
+			download := proc.GetDownload()
+			fileSize := proc.GetFileSize()
+			finished := fileSize > 0 && download >= fileSize
+
+			procs = append(procs, remoteProcItem{
+				alias:    alias,
+				fileName: fileName,
+				incIndex: proc.GetIncIndex(),
+				download: download,
+				fileSize: fileSize,
+				finished: finished,
+			})
+		}
+
+		return filesharerProcsLoadedMsg{procs: procs}
+	}
+}
+
+func scheduleFilesharerPoll() tea.Cmd {
+	return tea.Tick(filesharerPollInterval, func(time.Time) tea.Msg {
+		return cmdLoadFilesharerProcs()()
+	})
+}
+
+// cmdDelRemoteFileProc отменяет процесс скачивания через DelRemoteFileProc(ctx, alias, fileName)
+func cmdDelRemoteFileProc(alias, fileName string) tea.Cmd {
+	return func() tea.Msg {
+		ctx := context.Background()
+		err := hlsFilesharerClient.DelRemoteFileProc(ctx, alias, fileName)
+
+		return filesharerProcDeletedMsg{
+			alias:    alias,
+			fileName: fileName,
+			err:      err,
+		}
+	}
+}
 func cmdPingFriendsNotifier(friends []string) tea.Cmd {
 	snapshot := make([]string, len(friends))
 	copy(snapshot, friends)
@@ -289,7 +476,6 @@ func cmdPingFriendsNotifier(friends []string) tea.Cmd {
 		return friendsPingResultMsg{online: online}
 	}
 }
-
 func scheduleFriendsPing(friends []string) tea.Cmd {
 	snapshot := make([]string, len(friends))
 	copy(snapshot, friends)
@@ -297,7 +483,6 @@ func scheduleFriendsPing(friends []string) tea.Cmd {
 		return cmdPingFriendsNotifier(snapshot)()
 	})
 }
-
 func pingServicesCmd(services []hlServiceItem) tea.Cmd {
 	snapshot := make([]hlServiceItem, len(services))
 	copy(snapshot, services)
@@ -320,7 +505,6 @@ func pingServicesCmd(services []hlServiceItem) tea.Cmd {
 		return servicesPingResultMsg{statuses: statuses, networkKey: networkKey}
 	}
 }
-
 func scheduleServicesPing(services []hlServiceItem) tea.Cmd {
 	snapshot := make([]hlServiceItem, len(services))
 	copy(snapshot, services)
@@ -337,7 +521,6 @@ var (
 type model struct {
 	// Язык интерфейса
 	lang uiLang
-
 	// Ключ сети и пул соединений
 	networkKey      string
 	servers         []string
@@ -346,39 +529,28 @@ type model struct {
 	serverInput     textinput.Model
 	serverErr       string
 	prevFocus       focusArea
-
 	// Состояние локальных сервисов Hidden Lake
 	hlServices       []hlServiceItem
 	serviceCursorIdx int
-
 	// Состояние подгрузки локальной истории и real-time подписки (HLS=publisher)
 	friendHistoryLoaded map[string]bool
 	listenGen           uint64
 	listenCancel        context.CancelFunc
-
-	// Индекс следующего входящего сообщения в ящике HLS=publisher
-	publisherBoxIdx uint64
-
 	// Подтверждение удаления
 	delTarget   deleteTarget
 	delIndex    int
 	delName     string
 	delReturnTo focusArea
-
 	// Отправка файла и автодополнение путей
 	fileInput         textinput.Model
 	fileErr           string
 	fileSuggestions   []string
 	fileSuggestIdx    int
 	fileSuggestScroll int
-
-	// Фоновые загрузки (1 байт/сек) с прокруткой
-	downloads       []*downloadTask
-	nextDownloadID  int
-	dlCursorIdx     int
-	dlTickScheduled bool
-	dlViewport      viewport.Model
-
+	// Процессы скачивания HLS=filesharer
+	remoteProcs []remoteProcItem
+	dlCursorIdx int
+	dlViewport  viewport.Model
 	// Друзья, ключи шифрования, статус онлайн и сообщения
 	friends          []string
 	friendKeys       map[string]string
@@ -392,21 +564,17 @@ type model struct {
 	friendKeyInput   textinput.Model
 	addFriendStepIdx int
 	addFriendErr     string
-
 	// Просмотр ключа собеседника
 	keyViewport viewport.Model
 	keyCopied   bool
-
 	// Отладка (только в памяти)
 	debugLogs     []string
 	debugViewport viewport.Model
-
 	// Состояние UI
 	focus         focusArea
 	viewport      viewport.Model
 	msgInput      textarea.Model
 	width, height int
-
 	// Стили
 	sidebarStyle        lipgloss.Style
 	chatBoxStyle        lipgloss.Style
@@ -465,22 +633,11 @@ func (m model) statusLabel(st msgStatus) string {
 		return "↖"
 	}
 }
-
 func (m model) presenceText(online bool) string {
 	if online {
 		return m.tr("● онлайн", "● online")
 	}
 	return m.tr("○ офлайн", "○ offline")
-}
-func (m model) pubKeyToAliasMap() map[string]string {
-	res := make(map[string]string, len(m.friendKeys))
-	for alias, k := range m.friendKeys {
-		cleanKey := strings.TrimSpace(k)
-		if cleanKey != "" {
-			res[cleanKey] = alias
-		}
-	}
-	return res
 }
 func (m *model) applyLanguageToInputs() {
 	m.msgInput.Placeholder = m.tr(
@@ -576,8 +733,7 @@ func initialModel() model {
 		hlServices:          hlServices,
 		friendHistoryLoaded: make(map[string]bool),
 		fileInput:           fli,
-		downloads:           make([]*downloadTask, 0),
-		nextDownloadID:      1,
+		remoteProcs:         make([]remoteProcItem, 0),
 		dlViewport:          dlvp,
 		friends:             friends,
 		friendKeys:          friendKeys,
@@ -685,7 +841,6 @@ func initialModel() model {
 	m.updateViewportContent()
 	return m
 }
-
 func (m *model) startRealtimeListen(alias string) tea.Cmd {
 	if m.listenCancel != nil {
 		m.listenCancel()
@@ -751,8 +906,10 @@ type publisherRealtimeMsg struct {
 	pass bool
 }
 
-// cmdLoadFriendHistory вычитывает все локальные сообщения из ящика собеседника через LoadMessageFromBoxByEnum
+// cmdLoadFriendHistory вычитывает последние 256 сообщений из локальной БД HLS=publisher (аналогично loadMessages)
 func cmdLoadFriendHistory(alias string) tea.Cmd {
+	const loadLimit = 256
+
 	hlsPublisherClientLocal := hls_publisher_client.NewClient(
 		gPublisherAddr,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
@@ -762,10 +919,19 @@ func cmdLoadFriendHistory(alias string) tea.Cmd {
 
 	return func() tea.Msg {
 		ctx := context.Background()
-		var items []publisherIncomingItem
+		count, err := hlsPublisherClientLocal.GetBoxSize(ctx, alias)
+		if err != nil {
+			return publisherHistoryLoadedMsg{alias: alias, err: err}
+		}
 
-		for enum := uint64(0); ; enum++ {
-			msg, err := hlsPublisherClientLocal.LoadMessageFromBoxByEnum(ctx, alias, enum)
+		index := uint64(0)
+		if count >= loadLimit {
+			index = count - loadLimit
+		}
+
+		var items []publisherIncomingItem
+		for ; index < count; index++ {
+			msg, err := hlsPublisherClientLocal.LoadMessageFromBoxByEnum(ctx, alias, index)
 			if err != nil {
 				break
 			}
@@ -782,7 +948,7 @@ func cmdLoadFriendHistory(alias string) tea.Cmd {
 			items = append(items, publisherIncomingItem{
 				isOwn:     isOwn,
 				sender:    sender,
-				text:      string(msg.GetBody().GetData()), // TODO:
+				text:      string(msg.GetBody().GetData()),
 				timestamp: ts,
 			})
 		}
@@ -813,7 +979,7 @@ func cmdListenMessage(ctx context.Context, gen uint64, alias string) tea.Cmd {
 			item: publisherIncomingItem{
 				isOwn:     false,
 				sender:    alias,
-				text:      string(msg.GetBody().GetData()), // TODO:
+				text:      string(msg.GetBody().GetData()),
 				timestamp: ts,
 			},
 		}
@@ -861,10 +1027,19 @@ func (m model) servicesHeaderPlain() string {
 	return fmt.Sprintf("[HL %d/%d]", connectedCount, len(m.hlServices))
 }
 
+func (m model) hasActiveDownloads() bool {
+	for _, p := range m.remoteProcs {
+		if !p.finished && p.errString == "" {
+			return true
+		}
+	}
+	return false
+}
+
 func (m model) downloadsHeaderPlain() string {
 	active := 0
-	for _, d := range m.downloads {
-		if d.state == dlDownloading {
+	for _, p := range m.remoteProcs {
+		if !p.finished && p.errString == "" {
 			active++
 		}
 	}
@@ -918,8 +1093,8 @@ func (m model) buildChatHeader() string {
 				nkMini = "○[N] "
 			}
 			active := 0
-			for _, d := range m.downloads {
-				if d.state == dlDownloading {
+			for _, p := range m.remoteProcs {
+				if !p.finished && p.errString == "" {
 					active++
 				}
 			}
@@ -1017,8 +1192,7 @@ func (m *model) handleHeaderClick(x int) tea.Cmd {
 		if endIdx := strings.Index(plainLine[idx:], "]"); endIdx != -1 {
 			token := plainLine[idx : idx+endIdx+1]
 			if s, e, ok := plainColsRange(plainLine, token); ok && x >= s && x < e {
-				m.openDownloadsModal()
-				return nil
+				return m.openDownloadsModal()
 			}
 		}
 	}
@@ -1078,19 +1252,15 @@ func (m *model) addLog(level, format string, args ...any) {
 	default:
 		levelStyled = lipgloss.NewStyle().Foreground(colorSilver).Render("INFO")
 	}
-
 	tsStyled := lipgloss.NewStyle().Foreground(colorCharcoal).Render(ts)
 	line := fmt.Sprintf("%s %s %s", tsStyled, levelStyled, msg)
-
 	m.debugLogs = append(m.debugLogs, line)
 	if len(m.debugLogs) > maxLogLines {
 		m.debugLogs = m.debugLogs[len(m.debugLogs)-maxLogLines:]
 	}
-
 	m.debugViewport.SetContent(strings.Join(m.debugLogs, "\n"))
 	m.debugViewport.GotoBottom()
 }
-
 func (m model) debugModalSize() (int, int) {
 	w := m.width - 10
 	if w < 44 {
@@ -1099,7 +1269,6 @@ func (m model) debugModalSize() (int, int) {
 	if w > 96 {
 		w = 96
 	}
-
 	h := m.height - 6
 	if h < 10 {
 		h = 10
@@ -1109,7 +1278,6 @@ func (m model) debugModalSize() (int, int) {
 	}
 	return w, h
 }
-
 func (m model) serverModalSize() (int, int) {
 	w := 46
 	if m.width > 0 && w > m.width-4 {
@@ -1118,7 +1286,6 @@ func (m model) serverModalSize() (int, int) {
 	if w < 36 {
 		w = 36
 	}
-
 	h := m.height - 4
 	if h < 11 {
 		h = 11
@@ -1128,14 +1295,12 @@ func (m model) serverModalSize() (int, int) {
 	}
 	return w, h
 }
-
 func (m *model) syncServerViewport() {
 	sw, sh := m.serverModalSize()
 	innerW := sw - 6
 	if innerW < 20 {
 		innerW = 20
 	}
-
 	overhead := 9
 	if m.focus == focusAddServer {
 		overhead = 8
@@ -1143,12 +1308,10 @@ func (m *model) syncServerViewport() {
 	if m.serverErr != "" {
 		overhead++
 	}
-
 	maxListH := sh - overhead
 	if maxListH < 2 {
 		maxListH = 2
 	}
-
 	listH := len(m.servers)
 	if listH < 1 {
 		listH = 1
@@ -1156,17 +1319,14 @@ func (m *model) syncServerViewport() {
 	if listH > maxListH {
 		listH = maxListH
 	}
-
 	m.serverViewport.Width = innerW
 	m.serverViewport.Height = listH
-
 	if len(m.servers) == 0 {
 		m.serverViewport.SetContent(lipgloss.NewStyle().Foreground(colorCharcoal).Render(
 			m.tr("  (список соединений пуст)", "  (connections list is empty)"),
 		))
 		return
 	}
-
 	var lines []string
 	for i, srv := range m.servers {
 		prefix := "  "
@@ -1182,7 +1342,6 @@ func (m *model) syncServerViewport() {
 	}
 	m.serverViewport.SetContent(strings.Join(lines, "\n"))
 }
-
 func (m *model) ensureServerVisible() {
 	if len(m.servers) == 0 {
 		m.serverViewport.GotoTop()
@@ -1194,7 +1353,6 @@ func (m *model) ensureServerVisible() {
 		m.serverViewport.SetYOffset(m.serverCursorIdx - m.serverViewport.Height + 1)
 	}
 }
-
 func (m model) dlModalSize() (int, int) {
 	w := m.width - 8
 	if w < 52 {
@@ -1203,7 +1361,6 @@ func (m model) dlModalSize() (int, int) {
 	if w > 88 {
 		w = 88
 	}
-
 	h := m.height - 4
 	if h < 10 {
 		h = 10
@@ -1213,7 +1370,6 @@ func (m model) dlModalSize() (int, int) {
 	}
 	return w, h
 }
-
 func (m *model) syncDownloadsViewport() {
 	dw, dh := m.dlModalSize()
 	innerW := dw - 6
@@ -1226,44 +1382,53 @@ func (m *model) syncDownloadsViewport() {
 	}
 	m.dlViewport.Width = innerW
 	m.dlViewport.Height = innerH
-	if len(m.downloads) == 0 {
+	if len(m.remoteProcs) == 0 {
 		m.dlViewport.SetContent(lipgloss.NewStyle().Foreground(colorCharcoal).Render(
 			m.tr(
-				"  Активных загрузок нет.\n  Кликните по файлу в чате, чтобы начать скачивание.",
-				"  No downloads yet.\n  Click a file message in chat to start downloading.",
+				"  Активных процессов скачивания (HLS=filesharer) нет.\n  Кликните по файлу в чате, чтобы начать загрузку.",
+				"  No active download processes (HLS=filesharer).\n  Click a file message in chat to start downloading.",
 			),
 		))
 		return
 	}
 	var b strings.Builder
-	for i, d := range m.downloads {
+	for i, p := range m.remoteProcs {
 		prefix := "  "
 		if i == m.dlCursorIdx {
 			prefix = "▸ "
 		}
-		total := len(d.sourceData)
-		done := len(d.received)
+		total := int(p.fileSize)
+		done := int(p.download)
+		if done > total && total > 0 {
+			done = total
+		}
 		pct := 0
 		if total > 0 {
 			pct = (done * 100) / total
 		}
-		rem := total - done
-		if rem < 0 {
-			rem = 0
-		}
 		var stateStr string
-		switch d.state {
-		case dlDownloading:
-			stateStr = fmt.Sprintf(m.tr("скачивается (1 Б/с, ост. %d с)", "downloading (1 B/s, ETA %ds)"), rem)
-		case dlPaused:
-			stateStr = m.tr("пауза", "paused")
-		case dlCompleted:
-			stateStr = m.tr("готово", "done")
-		case dlError:
-			stateStr = m.tr("ошибка", "error")
+		switch {
+		case p.errString != "":
+			stateStr = fmt.Sprintf(m.tr("ошибка: %s", "error: %s"), p.errString)
+		case p.finished:
+			stateStr = m.tr("завершено", "finished")
+		default:
+			stateStr = fmt.Sprintf(m.tr("чанк #%d", "chunk #%d"), p.incIndex)
 		}
-		headerLine := truncateText(fmt.Sprintf("%s#%d %s (%s) — %s", prefix, d.id, d.fileName, d.sender, stateStr), innerW)
-		barLine := truncateText(fmt.Sprintf("    %s %3d%% (%d/%d %s)", renderProgressBar(done, total, 24), pct, done, total, m.tr("Б", "B")), innerW)
+		headerLine := truncateText(
+			fmt.Sprintf("%s%s (%s) — %s", prefix, p.fileName, p.alias, stateStr),
+			innerW,
+		)
+		barLine := truncateText(
+			fmt.Sprintf(
+				"    %s %3d%% (%s / %s)",
+				renderProgressBar(done, total, 24),
+				pct,
+				m.formatFileSize(int64(p.download)),
+				m.formatFileSize(int64(p.fileSize)),
+			),
+			innerW,
+		)
 		if i == m.dlCursorIdx {
 			b.WriteString(m.selectedUserStyle.Render(headerLine) + "\n")
 			b.WriteString(lipgloss.NewStyle().Foreground(colorLightGray).Render(barLine))
@@ -1271,14 +1436,14 @@ func (m *model) syncDownloadsViewport() {
 			b.WriteString(m.normalUserStyle.Render(headerLine) + "\n")
 			b.WriteString(lipgloss.NewStyle().Foreground(colorCharcoal).Render(barLine))
 		}
-		if i < len(m.downloads)-1 {
+		if i < len(m.remoteProcs)-1 {
 			b.WriteString("\n\n")
 		}
 	}
 	m.dlViewport.SetContent(b.String())
 }
 func (m *model) ensureDownloadVisible() {
-	if len(m.downloads) == 0 {
+	if len(m.remoteProcs) == 0 {
 		m.dlViewport.GotoTop()
 		return
 	}
@@ -1621,58 +1786,6 @@ func (m *model) ensureFileSuggestionVisible() {
 		m.fileSuggestScroll = m.fileSuggestIdx - maxVis + 1
 	}
 }
-func (m *model) startByteDownload(sender, fileName string, data []byte) tea.Cmd {
-	if len(data) == 0 {
-		data = []byte("DEFAULT_PAYLOAD_20_BYTES")
-	}
-	copiedSrc := make([]byte, len(data))
-	copy(copiedSrc, data)
-	task := &downloadTask{
-		id:         m.nextDownloadID,
-		sender:     sender,
-		fileName:   fileName,
-		sourceData: copiedSrc,
-		received:   make([]byte, 0, len(copiedSrc)),
-		state:      dlDownloading,
-	}
-	m.nextDownloadID++
-	m.downloads = append(m.downloads, task)
-	m.dlCursorIdx = len(m.downloads) - 1
-	m.syncDownloadsViewport()
-	m.ensureDownloadVisible()
-	m.addLog("NET", m.tr("Запущена фоновая загрузка #%d: %s (%d Б, 1 Б/с)", "Started background download #%d: %s (%d B, 1 B/s)"), task.id, task.fileName, len(task.sourceData))
-	if !m.dlTickScheduled {
-		m.dlTickScheduled = true
-		return scheduleDownloadTick()
-	}
-	return nil
-}
-func (m *model) hasActiveDownloads() bool {
-	for _, d := range m.downloads {
-		if d.state == dlDownloading {
-			return true
-		}
-	}
-	return false
-}
-func (m *model) stepDownloadsOneByte() {
-	for _, d := range m.downloads {
-		if d.state != dlDownloading {
-			continue
-		}
-		if len(d.received) < len(d.sourceData) {
-			nextByte := d.sourceData[len(d.received)]
-			d.received = append(d.received, nextByte)
-		}
-		if len(d.received) >= len(d.sourceData) {
-			d.state = dlCompleted
-			m.addLog("INFO", m.tr("Загрузка #%d завершена (%d Б)", "Download #%d completed (%d B)"), d.id, len(d.received))
-		}
-	}
-	if m.focus == focusDownloads {
-		m.syncDownloadsViewport()
-	}
-}
 func formatMessage(sender, text, timestamp, statusText string, senderSt, linkSt, timeSt lipgloss.Style) string {
 	styledText := urlRegex.ReplaceAllStringFunc(text, func(rawURL string) string {
 		cleanURL := strings.TrimRight(rawURL, ".,!?;:")
@@ -1705,11 +1818,16 @@ func (m model) renderChatMessage(msg chatMessage) string {
 	if msg.isFile {
 		label := m.tr("Файл", "File")
 		meta := fmt.Sprintf("[%s %s] ", msg.timestamp, stLabel)
-		hint := ""
-		if len(msg.fileData) > 0 {
-			hint = m.tr(" (клик — скачать)", " (click to download)")
+		viewName := strings.TrimSuffix(msg.fileName, filepath.Ext(msg.fileName))
+		if viewName == "" {
+			viewName = msg.fileName
 		}
-		attachment := m.fileMsgStyle.Render(fmt.Sprintf("[%s: %s | %s%s]", label, msg.fileName, msg.fileSize, hint))
+		hint := m.tr(" (клик — скачать)", " (click to download)")
+		details := viewName
+		if msg.fileSize != "" {
+			details = fmt.Sprintf("%s | %s", viewName, msg.fileSize)
+		}
+		attachment := m.fileMsgStyle.Render(fmt.Sprintf("[%s: %s%s]", label, details, hint))
 		return m.timeStyle.Render(meta) + senderSt.Render(sender+": ") + attachment
 	}
 	return formatMessage(sender, msg.text, msg.timestamp, stLabel, senderSt, m.linkStyle, m.timeStyle)
@@ -1859,13 +1977,13 @@ func (m *model) closeServicesModal() {
 	m.restorePrevFocus()
 	m.addLog("UI", m.tr("Закрыто окно состояния сервисов Hidden Lake", "Closed Hidden Lake services status modal"))
 }
-func (m *model) openDownloadsModal() {
+func (m *model) openDownloadsModal() tea.Cmd {
 	if !m.isModalFocus() {
 		m.prevFocus = m.focus
 	}
 	m.focus = focusDownloads
-	if m.dlCursorIdx >= len(m.downloads) {
-		m.dlCursorIdx = len(m.downloads) - 1
+	if m.dlCursorIdx >= len(m.remoteProcs) {
+		m.dlCursorIdx = len(m.remoteProcs) - 1
 	}
 	if m.dlCursorIdx < 0 {
 		m.dlCursorIdx = 0
@@ -1873,11 +1991,12 @@ func (m *model) openDownloadsModal() {
 	m.msgInput.Blur()
 	m.syncDownloadsViewport()
 	m.ensureDownloadVisible()
-	m.addLog("UI", m.tr("Открыто окно фоновых загрузок", "Opened background downloads modal"))
+	m.addLog("UI", m.tr("Открыто окно процессов скачивания (HLS=filesharer)", "Opened download processes modal (HLS=filesharer)"))
+	return cmdLoadFilesharerProcs()
 }
 func (m *model) closeDownloadsModal() {
 	m.restorePrevFocus()
-	m.addLog("UI", m.tr("Закрыто окно фоновых загрузок", "Closed background downloads modal"))
+	m.addLog("UI", m.tr("Закрыто окно процессов скачивания", "Closed download processes modal"))
 }
 func (m *model) openFriendKeyModal() {
 	if len(m.friends) == 0 {
@@ -1996,16 +2115,16 @@ func (m *model) askDeleteServer(idx int) {
 	m.addLog("UI", m.tr("Запрос подтверждения удаления соединения: %s", "Delete confirmation requested for connection: %s"), m.delName)
 }
 func (m *model) askDeleteDownload(idx int) {
-	if len(m.downloads) == 0 || idx < 0 || idx >= len(m.downloads) {
+	if len(m.remoteProcs) == 0 || idx < 0 || idx >= len(m.remoteProcs) {
 		return
 	}
-	d := m.downloads[idx]
+	p := m.remoteProcs[idx]
 	m.delTarget = deleteDownload
 	m.delIndex = idx
-	m.delName = fmt.Sprintf("#%d %s", d.id, d.fileName)
+	m.delName = fmt.Sprintf("%s (%s)", p.fileName, p.alias)
 	m.delReturnTo = focusDownloads
 	m.focus = focusConfirmDelete
-	m.addLog("UI", m.tr("Запрос подтверждения удаления загрузки: %s", "Delete confirmation requested for download: %s"), m.delName)
+	m.addLog("UI", m.tr("Запрос подтверждения отмены скачивания: %s", "Delete confirmation requested for download process: %s"), m.delName)
 }
 func (m *model) executeConfirmedDelete() tea.Cmd {
 	var cmd tea.Cmd
@@ -2019,7 +2138,10 @@ func (m *model) executeConfirmedDelete() tea.Cmd {
 			cmd = cmdDelConnection(m.servers[m.delIndex])
 		}
 	case deleteDownload:
-		m.deleteDownloadAt(m.delIndex)
+		if m.delIndex >= 0 && m.delIndex < len(m.remoteProcs) {
+			p := m.remoteProcs[m.delIndex]
+			cmd = cmdDelRemoteFileProc(p.alias, p.fileName)
+		}
 	}
 	m.cancelDelete()
 	return cmd
@@ -2040,19 +2162,6 @@ func (m *model) cancelDelete() {
 		m.syncDownloadsViewport()
 		m.ensureDownloadVisible()
 	}
-}
-func (m *model) deleteDownloadAt(idx int) {
-	if idx < 0 || idx >= len(m.downloads) {
-		return
-	}
-	removed := m.downloads[idx]
-	m.downloads = append(m.downloads[:idx], m.downloads[idx+1:]...)
-	m.addLog("WARN", m.tr("Удалена загрузка #%d (%s)", "Removed download #%d (%s)"), removed.id, removed.fileName)
-	if m.dlCursorIdx >= len(m.downloads) && m.dlCursorIdx > 0 {
-		m.dlCursorIdx--
-	}
-	m.syncDownloadsViewport()
-	m.ensureDownloadVisible()
 }
 func (m *model) openServerManager() tea.Cmd {
 	if !m.isModalFocus() {
@@ -2109,6 +2218,7 @@ func (m model) Init() tea.Cmd {
 		cmdGetConnections(),
 		pingServicesCmd(m.hlServices),
 		scheduleFriendsPing(m.friends),
+		cmdLoadFilesharerProcs(),
 	)
 }
 
@@ -2122,13 +2232,76 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		vpCmd   tea.Cmd
 		dvpCmd  tea.Cmd
 		kvpCmd  tea.Cmd
-		dlCmd   tea.Cmd
 		dlVpCmd tea.Cmd
 		srvCmd  tea.Cmd
 	)
 
-	// Ответы от HLK / HLS API, пинг сервисов и друзей, входящие сообщения
+	// Ответы от HLK / HLS API, пинг сервисов и друзей, процессы filesharer
 	switch apiMsg := msg.(type) {
+	case filesharerProcsLoadedMsg:
+		if apiMsg.err != nil {
+			m.addLog("ERR", m.tr("Ошибка GetRemoteListProc: %v", "GetRemoteListProc error: %v"), apiMsg.err)
+		} else {
+			m.remoteProcs = apiMsg.procs
+			if m.dlCursorIdx >= len(m.remoteProcs) {
+				m.dlCursorIdx = len(m.remoteProcs) - 1
+			}
+			if m.dlCursorIdx < 0 {
+				m.dlCursorIdx = 0
+			}
+			if m.focus == focusDownloads {
+				m.syncDownloadsViewport()
+				m.ensureDownloadVisible()
+			}
+		}
+		return m, scheduleFilesharerPoll()
+
+	case filesharerPutResultMsg:
+		if apiMsg.err != nil {
+			m.fileErr = apiMsg.err.Error()
+			m.addLog("ERR", m.tr("Ошибка PutLocalFile (%s): %v", "PutLocalFile error (%s): %v"), apiMsg.fileName, apiMsg.err)
+			return m, nil
+		}
+		payloadStr := filesharerMsgPrefix + apiMsg.fileName
+		nowStr := time.Now().Format("15:04")
+		msgIdx := len(m.histories[apiMsg.alias])
+		m.histories[apiMsg.alias] = append(m.histories[apiMsg.alias], chatMessage{
+			isOwn:     true,
+			timestamp: nowStr,
+			status:    statusSent,
+			isFile:    true,
+			fileName:  apiMsg.fileName,
+			fileSize:  apiMsg.fileSize,
+		})
+		m.addLog("NET", "PutLocalFile -> %s: %s (%s)", apiMsg.alias, apiMsg.fileName, apiMsg.fileSize)
+		m.updateViewportContent()
+		m.closeFileModal()
+		return m, cmdPushMessage(apiMsg.alias, payloadStr, msgIdx)
+
+	case filesharerDownloadResultMsg:
+		if apiMsg.err != nil {
+			m.addLog("ERR", m.tr("Ошибка скачивания %s (%s): %v", "Download error %s (%s): %v"), apiMsg.fileName, apiMsg.alias, apiMsg.err)
+			return m, nil
+		}
+		if apiMsg.isOwn {
+			m.addLog("INFO", m.tr("GetLocalFile: сохранено в %s", "GetLocalFile: saved to %s"), apiMsg.savedPath)
+			return m, nil
+		}
+		if apiMsg.downloading {
+			m.addLog("NET", m.tr("GetRemoteFile: запущено скачивание %s от %s", "GetRemoteFile: started downloading %s from %s"), apiMsg.fileName, apiMsg.alias)
+			return m, m.openDownloadsModal()
+		}
+		m.addLog("INFO", m.tr("GetRemoteFile: скачивание завершено -> %s", "GetRemoteFile: download completed -> %s"), apiMsg.savedPath)
+		return m, cmdLoadFilesharerProcs()
+
+	case filesharerProcDeletedMsg:
+		if apiMsg.err != nil {
+			m.addLog("ERR", m.tr("Ошибка DelRemoteFileProc (%s): %v", "DelRemoteFileProc error (%s): %v"), apiMsg.fileName, apiMsg.err)
+			return m, nil
+		}
+		m.addLog("WARN", m.tr("DelRemoteFileProc: отменён процесс %s (%s)", "DelRemoteFileProc: cancelled process %s (%s)"), apiMsg.fileName, apiMsg.alias)
+		return m, cmdLoadFilesharerProcs()
+
 	case publisherHistoryLoadedMsg:
 		if apiMsg.err != nil {
 			m.addLog("ERR", m.tr("Ошибка LoadMessageFromBoxByEnum (%s): %v", "LoadMessageFromBoxByEnum error (%s): %v"), apiMsg.alias, apiMsg.err)
@@ -2141,13 +2314,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if item.isOwn {
 				st = statusSent
 			}
-			loaded = append(loaded, chatMessage{
-				isOwn:     item.isOwn,
-				sender:    item.sender,
-				text:      item.text,
-				timestamp: item.timestamp,
-				status:    st,
-			})
+			txt, fName, isFile := parsePublisherPayload(item.text)
+			if isFile {
+				loaded = append(loaded, chatMessage{
+					isOwn:     item.isOwn,
+					sender:    item.sender,
+					timestamp: item.timestamp,
+					status:    st,
+					isFile:    true,
+					fileName:  fName,
+				})
+			} else {
+				loaded = append(loaded, chatMessage{
+					isOwn:     item.isOwn,
+					sender:    item.sender,
+					text:      txt,
+					timestamp: item.timestamp,
+					status:    st,
+				})
+			}
 		}
 		m.histories[apiMsg.alias] = loaded
 		m.addLog("NET", m.tr("Локальная БД (%s): загружено %d сообщ., запуск ListenMessage", "Local DB (%s): loaded %d msgs, starting ListenMessage"), apiMsg.alias, len(loaded))
@@ -2179,13 +2364,25 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		sender := apiMsg.item.sender
-		m.histories[sender] = append(m.histories[sender], chatMessage{
-			isOwn:     false,
-			sender:    sender,
-			text:      apiMsg.item.text,
-			timestamp: apiMsg.item.timestamp,
-			status:    statusReceived,
-		})
+		txt, fName, isFile := parsePublisherPayload(apiMsg.item.text)
+		if isFile {
+			m.histories[sender] = append(m.histories[sender], chatMessage{
+				isOwn:     false,
+				sender:    sender,
+				timestamp: apiMsg.item.timestamp,
+				status:    statusReceived,
+				isFile:    true,
+				fileName:  fName,
+			})
+		} else {
+			m.histories[sender] = append(m.histories[sender], chatMessage{
+				isOwn:     false,
+				sender:    sender,
+				text:      txt,
+				timestamp: apiMsg.item.timestamp,
+				status:    statusReceived,
+			})
+		}
 		m.friendOnline[sender] = true
 		m.addLog("NET", m.tr("ListenMessage: новое сообщение от %s", "ListenMessage: new message from %s"), sender)
 		if len(m.friends) > 0 && m.friends[m.selectedIdx] == sender {
@@ -2193,9 +2390,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.startRealtimeListen(sender)
 		}
 		return m, nil
+
 	case servicesPingResultMsg:
-		for i := range m.hlServices {
+		if apiMsg.networkKey != "" {
 			m.networkKey = apiMsg.networkKey
+		}
+		for i := range m.hlServices {
 			if ok, exists := apiMsg.statuses[m.hlServices[i].name]; exists {
 				m.hlServices[i].connected = ok
 			}
@@ -2306,7 +2506,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case hlkConnectionsLoadedMsg:
 		if apiMsg.err != nil {
-			// m.serverErr = apiMsg.err.Error()
 			m.addLog("ERR", m.tr("Ошибка GetConnections: %v", "GetConnections error: %v"), apiMsg.err)
 			return m, nil
 		}
@@ -2334,7 +2533,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.focus = focusServers
 		m.addLog("NET", m.tr("AddConnection: добавлено %s", "AddConnection: added %s"), apiMsg.address)
 		return m, cmdGetConnections()
-
 	case hlkConnectionDeletedMsg:
 		if apiMsg.err != nil {
 			m.serverErr = apiMsg.err.Error()
@@ -2344,21 +2542,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.addLog("WARN", m.tr("DelConnection: удалено %s", "DelConnection: removed %s"), apiMsg.address)
 		return m, cmdGetConnections()
 	}
-
-	if _, isTick := msg.(downloadTickMsg); isTick {
-		m.dlTickScheduled = false
-		m.stepDownloadsOneByte()
-		if m.hasActiveDownloads() {
-			m.dlTickScheduled = true
-			dlCmd = scheduleDownloadTick()
-		}
-		return m, dlCmd
-	}
-
 	if mouseMsg, isMouse := msg.(tea.MouseMsg); isMouse && mouseMsg.Action == tea.MouseActionMotion {
 		return m, nil
 	}
-
 	if keyMsg, isKey := msg.(tea.KeyMsg); isKey && m.focus == focusInput {
 		isNewlineKey := false
 		switch {
@@ -2369,13 +2555,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case strings.EqualFold(keyMsg.String(), "shift+enter") || strings.EqualFold(keyMsg.String(), "alt+enter"):
 			isNewlineKey = true
 		}
-
 		if isNewlineKey {
 			m.msgInput.InsertString("\n")
 			m.syncInputHeight()
 			return m, nil
 		}
-
 		if keyMsg.Type == tea.KeyEnter && !keyMsg.Alt {
 			if len(m.friends) > 0 {
 				input := strings.TrimSpace(m.msgInput.Value())
@@ -2399,7 +2583,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	}
-
 	switch m.focus {
 	case focusInput:
 		if keyMsg, ok := msg.(tea.KeyMsg); !ok || keyMsg.Type != tea.KeyTab {
@@ -2434,25 +2617,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dlViewport, dlVpCmd = m.dlViewport.Update(msg)
 		}
 	}
-
 	if !m.isModalFocus() {
 		if _, isKey := msg.(tea.KeyMsg); !isKey || m.focus == focusSidebar {
 			m.viewport, vpCmd = m.viewport.Update(msg)
 		}
 	}
-
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
 		m.recalcLayout()
 		m.addLog("UI", m.tr("Размер терминала: %dx%d", "Terminal size: %dx%d"), msg.Width, msg.Height)
-
 	case tea.MouseMsg:
 		if m.width < minTermWidth || m.height < minTermHeight {
 			return m, nil
 		}
-
 		// 0. Модальное окно состояния сервисов Hidden Lake
 		if m.focus == focusServices {
 			switch msg.Button {
@@ -2484,18 +2663,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		// 1. Модальное окно фоновых загрузок
+		// 1. Модальное окно процессов скачивания (HLS=filesharer)
 		if m.focus == focusDownloads {
 			switch msg.Button {
 			case tea.MouseButtonWheelUp:
-				if len(m.downloads) > 0 && m.dlCursorIdx > 0 {
+				if len(m.remoteProcs) > 0 && m.dlCursorIdx > 0 {
 					m.dlCursorIdx--
 					m.syncDownloadsViewport()
 					m.ensureDownloadVisible()
 				}
 				return m, nil
 			case tea.MouseButtonWheelDown:
-				if len(m.downloads) > 0 && m.dlCursorIdx < len(m.downloads)-1 {
+				if len(m.remoteProcs) > 0 && m.dlCursorIdx < len(m.remoteProcs)-1 {
 					m.dlCursorIdx++
 					m.syncDownloadsViewport()
 					m.ensureDownloadVisible()
@@ -2512,13 +2691,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.closeDownloadsModal()
 					return m, nil
 				}
-				if len(m.downloads) > 0 {
+				if len(m.remoteProcs) > 0 {
 					vpTopY := startY + 4
 					vpBottomY := vpTopY + m.dlViewport.Height
 					if msg.Y >= vpTopY && msg.Y < vpBottomY {
 						contentLine := m.dlViewport.YOffset + (msg.Y - vpTopY)
 						idx := contentLine / 3
-						if idx >= 0 && idx < len(m.downloads) {
+						if idx >= 0 && idx < len(m.remoteProcs) {
 							m.dlCursorIdx = idx
 							m.syncDownloadsViewport()
 						}
@@ -2779,14 +2958,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 								currentFriend := m.friends[m.selectedIdx]
 								if msgIdx >= 0 && msgIdx < len(m.histories[currentFriend]) {
 									clickedMsg := m.histories[currentFriend][msgIdx]
-									if clickedMsg.isFile && len(clickedMsg.fileData) > 0 {
-										sender := clickedMsg.sender
-										if clickedMsg.isOwn {
-											sender = m.tr("Вы", "You")
-										}
-										cmd := m.startByteDownload(sender, clickedMsg.fileName, clickedMsg.fileData)
-										m.openDownloadsModal()
-										return m, cmd
+									if clickedMsg.isFile && clickedMsg.fileName != "" {
+										return m, cmdDownloadFile(currentFriend, clickedMsg.fileName, clickedMsg.isOwn)
 									}
 								}
 							}
@@ -2832,10 +3005,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyCtrlG:
 			if m.focus == focusDownloads {
 				m.closeDownloadsModal()
-			} else {
-				m.openDownloadsModal()
+				return m, nil
 			}
-			return m, nil
+			return m, m.openDownloadsModal()
 		case tea.KeyCtrlK:
 			if m.focus == focusFriendKey {
 				m.closeFriendKeyModal()
@@ -2969,26 +3141,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.askDeleteServer(m.serverCursorIdx)
 				return m, nil
 			}
-			if m.focus == focusDownloads && len(m.downloads) > 0 {
+			if m.focus == focusDownloads && len(m.remoteProcs) > 0 {
 				m.askDeleteDownload(m.dlCursorIdx)
-				return m, nil
-			}
-		case tea.KeySpace:
-			if m.focus == focusDownloads && len(m.downloads) > 0 {
-				d := m.downloads[m.dlCursorIdx]
-				if d.state == dlDownloading {
-					d.state = dlPaused
-					m.addLog("UI", m.tr("Загрузка #%d на паузе", "Download #%d paused"), d.id)
-					m.syncDownloadsViewport()
-				} else if d.state == dlPaused {
-					d.state = dlDownloading
-					m.addLog("UI", m.tr("Загрузка #%d возобновлена", "Download #%d resumed"), d.id)
-					m.syncDownloadsViewport()
-					if !m.dlTickScheduled {
-						m.dlTickScheduled = true
-						return m, scheduleDownloadTick()
-					}
-				}
 				return m, nil
 			}
 		case tea.KeyEnter:
@@ -3041,26 +3195,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.addLog("ERR", m.tr("Ошибка отправки файла (%q): %v", "File send error (%q): %v"), rawPath, err)
 					return m, nil
 				}
-				rawBytes, readErr := os.ReadFile(absPath)
-				if readErr != nil {
-					rawBytes = []byte("FILE_STREAM_DATA")
-				}
 				currentFriend := m.friends[m.selectedIdx]
 				fileName := filepath.Base(absPath)
 				sizeStr := m.formatFileSize(info.Size())
-				nowStr := time.Now().Format("15:04")
-				m.histories[currentFriend] = append(m.histories[currentFriend], chatMessage{
-					isOwn:     true,
-					timestamp: nowStr,
-					status:    statusSent,
-					isFile:    true,
-					fileName:  fileName,
-					fileSize:  sizeStr,
-					fileData:  rawBytes,
-				})
-				m.addLog("NET", "[net:%s | %s] -> %s (%s): %s (%s)", m.networkKey, m.serversPoolSummary(), currentFriend, shortKeyFingerprint(m.friendKeys[currentFriend]), fileName, sizeStr)
-				m.updateViewportContent()
-				m.closeFileModal()
+				return m, cmdPutLocalFile(currentFriend, absPath, fileName, sizeStr)
 			case focusServers:
 				m.closeServerManager()
 			case focusAddServer:
@@ -3097,28 +3235,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.ensureDownloadVisible()
 				}
 			case "down", "s", "ы":
-				if m.dlCursorIdx < len(m.downloads)-1 {
+				if m.dlCursorIdx < len(m.remoteProcs)-1 {
 					m.dlCursorIdx++
 					m.syncDownloadsViewport()
 					m.ensureDownloadVisible()
 				}
-			case "p", "з":
-				if len(m.downloads) > 0 {
-					d := m.downloads[m.dlCursorIdx]
-					if d.state == dlDownloading {
-						d.state = dlPaused
-						m.syncDownloadsViewport()
-					} else if d.state == dlPaused {
-						d.state = dlDownloading
-						m.syncDownloadsViewport()
-						if !m.dlTickScheduled {
-							m.dlTickScheduled = true
-							return m, scheduleDownloadTick()
-						}
-					}
-				}
+			case "r", "к":
+				return m, cmdLoadFilesharerProcs()
 			case "d", "в", "-":
-				if len(m.downloads) > 0 {
+				if len(m.remoteProcs) > 0 {
 					m.askDeleteDownload(m.dlCursorIdx)
 				}
 			}
@@ -3197,7 +3322,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	return m, tea.Batch(taCmd, fiCmd, fkiCmd, siCmd, fliCmd, vpCmd, dvpCmd, kvpCmd, dlCmd, dlVpCmd, srvCmd)
+	return m, tea.Batch(taCmd, fiCmd, fkiCmd, siCmd, fliCmd, vpCmd, dvpCmd, kvpCmd, dlVpCmd, srvCmd)
 }
 func renderProgressBar(done, total, width int) string {
 	if total <= 0 {
@@ -3275,14 +3400,14 @@ func (m model) downloadsModalBox() string {
 	dw, _ := m.dlModalSize()
 	percent := int(m.dlViewport.ScrollPercent() * 100)
 	title := m.tr(
-		fmt.Sprintf("Фоновые загрузки (1 Б/с) — всего: %d | %d%%", len(m.downloads), percent),
-		fmt.Sprintf("Background Downloads (1 B/s) — total: %d | %d%%", len(m.downloads), percent),
+		fmt.Sprintf("Загрузки файлов (HLS=filesharer) — всего: %d | %d%%", len(m.remoteProcs), percent),
+		fmt.Sprintf("File Downloads (HLS=filesharer) — total: %d | %d%%", len(m.remoteProcs), percent),
 	)
 	titleRendered := lipgloss.NewStyle().Foreground(colorPureWhite).Bold(true).Underline(true).Render(title)
 	footer := lipgloss.NewStyle().Foreground(colorCharcoal).Render(
 		m.tr(
-			"[↑↓/Колесико] список  [Space/P] пауза  [Del/D] удалить  [Esc] закрыть",
-			"[↑↓/Wheel] scroll  [Space/P] pause  [Del/D] remove  [Esc] close",
+			"[↑↓/Колесико] список  [R] обновить  [Del/D] отменить  [Esc] закрыть",
+			"[↑↓/Wheel] scroll  [R] refresh  [Del/D] cancel  [Esc] close",
 		),
 	)
 	content := fmt.Sprintf("%s\n\n%s\n\n%s", titleRendered, m.dlViewport.View(), footer)
@@ -3409,7 +3534,7 @@ func (m model) renderConfirmModal() string {
 		)
 	case deleteDownload:
 		question = fmt.Sprintf(
-			m.tr("Отменить и удалить загрузку\n%s?", "Cancel and remove download\n%s?"),
+			m.tr("Отменить процесс скачивания\n%s?", "Cancel download process\n%s?"),
 			m.delName,
 		)
 	}
