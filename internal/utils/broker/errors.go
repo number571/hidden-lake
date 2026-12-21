@@ -14,6 +14,7 @@ func (err *SError) Error() string {
 
 var (
 	ErrLimitSubscribers = &SError{"limit subscribers"}
-	ErrValutNotFound    = &SError{"value not found"}
+	ErrValueNotFound    = &SError{"value not found"}
 	ErrNotRegistered    = &SError{"not registered"}
+	ErrChannelClosed    = &SError{"channel closed"}
 )

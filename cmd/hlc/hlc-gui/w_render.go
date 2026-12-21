@@ -272,7 +272,8 @@ func addMessageToChat(w fyne.Window, sender string, msg dto.IMessage) {
 		msgData = "<binary data>"
 	}
 
-	if strings.HasPrefix(msgData, "hls-filesharer:") {
+	const filePrefix = "hls-filesharer:"
+	if strings.HasPrefix(msgData, filePrefix) && isValidFileName(strings.TrimPrefix(msgData, filePrefix)) {
 		data = getMessageAsFile(w, sender, msg)
 	} else {
 		data = getMessageAsText(w, sender, msg)
@@ -322,8 +323,11 @@ func getMessageAsText(_ fyne.Window, _ string, msg dto.IMessage) *widget.Label {
 func getMessageAsFile(w fyne.Window, sender string, msg dto.IMessage) *fyne.Container {
 	msgData := string(msg.GetBody().GetData())
 
-	filename := strings.Replace(msgData, "hls-filesharer:", "", 1)
-	viewFilename := strings.Replace(filename, filepath.Ext(filename), "", 1)
+	filename := filepath.Base(strings.TrimPrefix(msgData, "hls-filesharer:"))
+	viewFilename := strings.TrimSuffix(filename, filepath.Ext(filename))
+	if viewFilename == "" {
+		viewFilename = filename
+	}
 
 	downloadButton := widget.NewButtonWithIcon("LOAD", theme.DownloadIcon(), func() {
 		fileDialog := dialog.NewFileSave(
@@ -410,4 +414,14 @@ func hasNotGraphicCharacters(pS string) bool {
 		}
 	}
 	return false
+}
+
+func isValidFileName(name string) bool {
+	if name == "" || name == "." || name == ".." {
+		return false
+	}
+	if strings.ContainsAny(name, `/\`) {
+		return false
+	}
+	return !hasNotGraphicCharacters(name)
 }

@@ -91,6 +91,10 @@ func RequestWithWriter(
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if statusCode := resp.StatusCode; statusCode < 200 || statusCode >= 300 {
+		return nil, errors.Join(ErrBadStatusCode, fmt.Errorf("status code: %d", statusCode)) //nolint: err113
+	}
+
 	buf := make([]byte, 2048)
 	if _, err := io.CopyBuffer(pW, resp.Body, buf); err != nil {
 		return nil, errors.Join(ErrReadResponse, err)

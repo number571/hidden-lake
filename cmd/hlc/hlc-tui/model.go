@@ -15,6 +15,7 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/number571/go-peer/pkg/crypto/random"
 )
 
 type model struct {
@@ -2567,9 +2568,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, nil
 				}
 				currentFriend := m.friends[m.selectedIdx]
-				fileName := filepath.Base(absPath)
+				baseName := filepath.Base(absPath)
+				uniqueName := fmt.Sprintf("%s.%s", baseName, random.NewRandom().GetString(16))
 				sizeStr := m.formatFileSize(info.Size())
-				return m, cmdPutLocalFile(currentFriend, absPath, fileName, sizeStr)
+				return m, cmdPutLocalFile(currentFriend, absPath, uniqueName, sizeStr)
 			case focusServers:
 				m.closeServerManager()
 			case focusAddServer:

@@ -24,7 +24,7 @@ import (
 	"github.com/number571/hidden-lake/pkg/api/services/filesharer/request"
 )
 
-func HandleRemoteFileAPI(
+func HandleRemoteFileAPI( //nolint:maintidx
 	pCtx context.Context,
 	pConfig config.IConfig,
 	pLogger logger.ILogger,
@@ -88,19 +88,26 @@ func HandleRemoteFileAPI(
 		fileInfoPath := filepath.Join(stgPath, fmt.Sprintf("~%s.p%t", fileName, isPublic))
 
 		if pR.Method == http.MethodDelete {
-			var hasError bool
-			if err := os.Remove(fileInfoPath); err != nil {
+			errInfo := os.Remove(fileInfoPath)
+			if errInfo != nil && !errors.Is(errInfo, os.ErrNotExist) {
 				pLogger.PushWarn(logBuilder.WithMessage("delete_file_info"))
-				hasError = true
+				_ = api.Response(pW, http.StatusInternalServerError, "failed: delete file info")
+				return
 			}
-			if err := os.Remove(filePath); err != nil {
+
+			errFile := os.Remove(filePath)
+			if errFile != nil && !errors.Is(errFile, os.ErrNotExist) {
 				pLogger.PushWarn(logBuilder.WithMessage("delete_file"))
-				hasError = true
-			}
-			if hasError {
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: delete file")
 				return
 			}
+
+			if errors.Is(errInfo, os.ErrNotExist) && errors.Is(errFile, os.ErrNotExist) {
+				pLogger.PushWarn(logBuilder.WithMessage("file_not_found"))
+				_ = api.Response(pW, http.StatusNotFound, "failed: file not found")
+				return
+			}
+
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 			_ = api.Response(pW, http.StatusOK, "success: delete file")
 			return
@@ -133,6 +140,7 @@ func HandleRemoteFileAPI(
 			return
 		}
 
+		needWriteFileInfo := false
 		loadFileInfoBytes, err := os.ReadFile(fileInfoPath) //nolint:gosec
 		if err != nil {                                     //nolint:nestif
 			if !errors.Is(err, os.ErrNotExist) {
@@ -140,21 +148,23 @@ func HandleRemoteFileAPI(
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: read file info file")
 				return
 			}
+			// file_info not exist
+			needWriteFileInfo = true
+		} else {
+			loadFileInfo, err := dto.LoadFileInfo(loadFileInfoBytes)
+			if err != nil || !bytes.Equal(loadFileInfo.ToBytes(), fileInfo.ToBytes()) {
+				// clear cache if load file_info is invalid / changed
+				pLogger.PushWarn(logBuilder.WithMessage("reset_changed_file_info"))
+				needWriteFileInfo = true
+			}
+		}
+
+		if needWriteFileInfo {
+			_ = os.Remove(filePath)
+			_ = os.Remove(fileInfoPath)
 			if err := os.WriteFile(fileInfoPath, fileInfo.ToBytes(), 0600); err != nil {
 				pLogger.PushErro(logBuilder.WithMessage("write_file_info_file"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: write file info file")
-				return
-			}
-		} else {
-			loadFileInfo, err := dto.LoadFileInfo(loadFileInfoBytes)
-			if err != nil {
-				pLogger.PushErro(logBuilder.WithMessage("load_file_info_file"))
-				_ = api.Response(pW, http.StatusInternalServerError, "failed: load file info file")
-				return
-			}
-			if !bytes.Equal(loadFileInfo.ToBytes(), fileInfo.ToBytes()) {
-				pLogger.PushWarn(logBuilder.WithMessage("invalid_file_info"))
-				_ = api.Response(pW, http.StatusInternalServerError, "failed: invalid file info")
 				return
 			}
 		}

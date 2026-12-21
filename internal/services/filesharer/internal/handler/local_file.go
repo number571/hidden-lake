@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -67,6 +68,11 @@ func HandleLocalFileAPI(
 
 		case http.MethodDelete:
 			if err := os.Remove(fullPath); err != nil {
+				if errors.Is(err, os.ErrNotExist) {
+					pLogger.PushWarn(logBuilder.WithMessage("file_not_found"))
+					_ = api.Response(pW, http.StatusNotFound, "failed: file not found")
+					return
+				}
 				pLogger.PushErro(logBuilder.WithMessage("delete_file"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: delete file")
 				return
@@ -82,19 +88,53 @@ func HandleLocalFileAPI(
 				return
 			}
 
-			dst, err := os.Create(fullPath) //nolint: gosec
-			if err != nil {
-				pLogger.PushErro(logBuilder.WithMessage("create_file"))
-				_ = api.Response(pW, http.StatusInternalServerError, "failed: create file")
+			if _, err := os.Stat(fullPath); err == nil {
+				pLogger.PushWarn(logBuilder.WithMessage("file_already_exist"))
+				_ = api.Response(pW, http.StatusConflict, "failed: file already exist")
 				return
 			}
-			defer func() { _ = dst.Close() }()
 
-			if _, err := io.Copy(dst, pR.Body); err != nil {
+			tmpFile, err := os.CreateTemp(stgPath, "~upload-*.tmp")
+			if err != nil {
+				pLogger.PushErro(logBuilder.WithMessage("create_temp_file"))
+				_ = api.Response(pW, http.StatusInternalServerError, "failed: create temp file")
+				return
+			}
+			tmpPath := tmpFile.Name()
+
+			success := false
+			defer func() {
+				_ = tmpFile.Close()
+				if !success {
+					_ = os.Remove(tmpPath)
+				}
+			}()
+
+			if _, err := io.Copy(tmpFile, pR.Body); err != nil {
 				pLogger.PushErro(logBuilder.WithMessage("copy_file"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: copy file")
 				return
 			}
+
+			if err := tmpFile.Close(); err != nil {
+				pLogger.PushErro(logBuilder.WithMessage("close_temp_file"))
+				_ = api.Response(pW, http.StatusInternalServerError, "failed: close temp file")
+				return
+			}
+
+			if _, err := os.Stat(fullPath); err == nil {
+				pLogger.PushWarn(logBuilder.WithMessage("file_already_exist"))
+				_ = api.Response(pW, http.StatusConflict, "failed: file already exist")
+				return
+			}
+
+			if err := os.Rename(tmpPath, fullPath); err != nil {
+				pLogger.PushErro(logBuilder.WithMessage("rename_file"))
+				_ = api.Response(pW, http.StatusInternalServerError, "failed: rename file")
+				return
+			}
+
+			success = true
 
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 			_ = api.Response(pW, http.StatusOK, "success: upload file")

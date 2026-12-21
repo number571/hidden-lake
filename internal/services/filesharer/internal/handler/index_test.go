@@ -215,7 +215,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 	switch p.fFetchType {
 	case 3:
 		if strings.HasPrefix(pReq.GetPath(), "/load") {
-			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}).WithBody([]byte("hello, world!\n"))
+			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31c"}).WithBody([]byte("hello, world!\n"))
 			return resp.Build(), nil
 		}
 		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))

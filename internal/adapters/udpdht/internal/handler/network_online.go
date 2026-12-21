@@ -67,7 +67,7 @@ func HandleNetworkOnlineAPI(
 			}
 
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-			_ = api.Response(pW, http.StatusNoContent, "not supported")
+			_ = api.Response(pW, http.StatusOK, "success: delete online connection")
 		}
 	}
 }

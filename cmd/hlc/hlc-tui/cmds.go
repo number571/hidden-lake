@@ -246,8 +246,12 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 			}
 		}
 
-		outPath := filepath.Join(downloadsDir, filepath.Base(fileName))
-		writer, err := os.Create(outPath)
+		// Чистое имя для сохранения на диск (например, "report.pdf" вместо "report.pdf.a1b2c3d4e5f6g7h8")
+		cleanName := stripRandomSuffix(fileName)
+		outPath := filepath.Join(downloadsDir, cleanName)
+
+		// Пишем во временный файл, чтобы не оставлять пустой или недокачанный файл при ошибке / downloading == true
+		tmpFile, err := os.CreateTemp(downloadsDir, ".dl-*.tmp")
 		if err != nil {
 			return filesharerDownloadResultMsg{
 				alias:    alias,
@@ -256,12 +260,16 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 				err:      err,
 			}
 		}
+		tmpPath := tmpFile.Name()
+		cleanupTmp := func() {
+			_ = tmpFile.Close()
+			_ = os.Remove(tmpPath)
+		}
 
 		if isOwn {
-			err := hlsFilesharerClient.GetLocalFile(writer, ctx, alias, fileName)
-			_ = writer.Close()
+			err := hlsFilesharerClient.GetLocalFile(tmpFile, ctx, alias, fileName)
 			if err != nil {
-				_ = os.Remove(outPath)
+				cleanupTmp()
 				return filesharerDownloadResultMsg{
 					alias:    alias,
 					fileName: fileName,
@@ -269,32 +277,46 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 					err:      err,
 				}
 			}
-			return filesharerDownloadResultMsg{
-				alias:     alias,
-				fileName:  fileName,
-				savedPath: outPath,
-				isOwn:     true,
+		} else {
+			downloading, err := hlsFilesharerClient.GetRemoteFile(tmpFile, ctx, alias, fileName)
+			if err != nil {
+				cleanupTmp()
+				return filesharerDownloadResultMsg{
+					alias:    alias,
+					fileName: fileName,
+					isOwn:    false,
+					err:      err,
+				}
+			}
+			if downloading {
+				cleanupTmp()
+				return filesharerDownloadResultMsg{
+					alias:       alias,
+					fileName:    fileName,
+					downloading: true,
+					isOwn:       false,
+				}
 			}
 		}
 
-		downloading, err := hlsFilesharerClient.GetRemoteFile(writer, ctx, alias, fileName)
-		_ = writer.Close()
-		if err != nil {
-			_ = os.Remove(outPath)
+		if err := tmpFile.Close(); err != nil {
+			_ = os.Remove(tmpPath)
 			return filesharerDownloadResultMsg{
 				alias:    alias,
 				fileName: fileName,
-				isOwn:    false,
+				isOwn:    isOwn,
 				err:      err,
 			}
 		}
-		if downloading {
-			_ = os.Remove(outPath)
+
+		// Атомарно переименовываем готовый файл в чистое имя
+		if err := os.Rename(tmpPath, outPath); err != nil {
+			_ = os.Remove(tmpPath)
 			return filesharerDownloadResultMsg{
-				alias:       alias,
-				fileName:    fileName,
-				downloading: true,
-				isOwn:       false,
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      err,
 			}
 		}
 
@@ -302,7 +324,7 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 			alias:     alias,
 			fileName:  fileName,
 			savedPath: outPath,
-			isOwn:     false,
+			isOwn:     isOwn,
 		}
 	}
 }

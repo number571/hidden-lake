@@ -85,5 +85,4 @@ func TestMessageBroker(t *testing.T) {
 	if err := msgBroker1.Register("consumer_id"); err != nil {
 		t.Fatal(err)
 	}
-
 }

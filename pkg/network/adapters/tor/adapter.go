@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cretz/bine/tor"
@@ -59,7 +60,13 @@ type sTorAdapter struct {
 
 type sOnlines struct {
 	fMutex sync.RWMutex
-	fSlice []string
+	fMap   map[string]sOnlineState
+	fSeq   atomic.Uint64
+}
+
+type sOnlineState struct {
+	online bool
+	seq    uint64
 }
 
 func NewTorAdapter(
@@ -77,7 +84,7 @@ func NewTorAdapter(
 		fCache:       pCache,
 		fPrivateKey:  pPrivateKey,
 		fConnsGetter: pConnsGetter,
-		fOnlines:     &sOnlines{fSlice: pConnsGetter()},
+		fOnlines:     newOnlines(pConnsGetter()),
 		fLogger: logger.NewLogger(
 			logger.NewSettings(&logger.SSettings{}),
 			func(_ logger.ILogArg) string { return "" },
@@ -232,6 +239,7 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 
 	N := len(connects)
 	errs := make([]error, N)
+	seq := p.fOnlines.fSeq.Add(1)
 
 	wg := &sync.WaitGroup{}
 	wg.Add(N)
@@ -243,16 +251,24 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 	}
 	wg.Wait()
 
-	onlines := make([]string, 0, N)
-	for i := range errs {
-		if errs[i] != nil {
-			continue
-		}
-		onlines = append(onlines, connects[i])
-	}
-
 	p.fOnlines.fMutex.Lock()
-	p.fOnlines.fSlice = onlines
+	activeSet := make(map[string]struct{}, N)
+	for _, c := range connects {
+		activeSet[c] = struct{}{}
+	}
+	for k := range p.fOnlines.fMap {
+		if _, ok := activeSet[k]; !ok {
+			delete(p.fOnlines.fMap, k)
+		}
+	}
+	for i, conn := range connects {
+		if prev, exists := p.fOnlines.fMap[conn]; !exists || seq >= prev.seq {
+			p.fOnlines.fMap[conn] = sOnlineState{
+				online: errs[i] == nil,
+				seq:    seq,
+			}
+		}
+	}
 	p.fOnlines.fMutex.Unlock()
 
 	if joinedErr := errors.Join(errs...); joinedErr != nil {
@@ -424,7 +440,13 @@ func (p *sTorAdapter) GetOnlines() []string {
 	p.fOnlines.fMutex.RLock()
 	defer p.fOnlines.fMutex.RUnlock()
 
-	return p.fOnlines.fSlice
+	res := make([]string, 0, len(p.fOnlines.fMap))
+	for addr, st := range p.fOnlines.fMap {
+		if st.online {
+			res = append(res, addr)
+		}
+	}
+	return res
 }
 
 func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.ResponseWriter, r *http.Request) {
@@ -536,4 +558,12 @@ func (p *sTorAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 	default:
 		return false
 	}
+}
+
+func newOnlines(initConns []string) *sOnlines {
+	m := make(map[string]sOnlineState, len(initConns))
+	for _, c := range initConns {
+		m[c] = sOnlineState{online: true, seq: 0}
+	}
+	return &sOnlines{fMap: m}
 }

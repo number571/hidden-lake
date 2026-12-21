@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/number571/go-peer/pkg/encoding"
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/adapters"
 	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
@@ -70,7 +71,7 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 	cfg := pCfg.(*SConfig)
 	network, ok := build.GetNetwork(pUseNetwork)
 	if !ok {
-		return nil, ErrNetworkNotFound
+		return nil, errors.Join(ErrRebuildConfig, ErrNetworkNotFound)
 	}
 
 	// clear all adapters by current config
@@ -83,7 +84,7 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 	for _, c := range network.FConnections {
 		u, err := url.Parse(c)
 		if err != nil {
-			return nil, ErrParseConnection
+			return nil, errors.Join(ErrRebuildConfig, ErrParseConnection)
 		}
 
 		scheme := u.Scheme
@@ -94,11 +95,21 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 		adapterName, ok := mapInitConfig[scheme]
 		if !ok {
-			return nil, ErrAdapterNotFound
+			return nil, errors.Join(ErrRebuildConfig, ErrAdapterNotFound)
 		}
 
 		cfg.FApplications = append(cfg.FApplications, adapterName)
 	}
 
-	return pCfg, nil
+	d, _ := encoding.SerializeYAML(cfg)
+	if err := os.WriteFile(cfg.fFilepath, d, 0600); err != nil {
+		return nil, errors.Join(ErrRebuildConfig, ErrWriteConfig, err)
+	}
+
+	rCfg, err := LoadConfig(cfg.fFilepath)
+	if err != nil {
+		return nil, errors.Join(ErrRebuildConfig, ErrLoadConfig, err)
+	}
+
+	return rCfg, nil
 }

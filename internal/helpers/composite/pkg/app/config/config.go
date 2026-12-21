@@ -13,7 +13,8 @@ var (
 )
 
 type SConfig struct {
-	fLogging logger.ILogging
+	fFilepath string
+	fLogging  logger.ILogging
 
 	FLogging      []string `yaml:"logging,omitempty"`
 	FApplications []string `yaml:"applications"`
@@ -24,6 +25,7 @@ func BuildConfig(pFilepath string, pCfg *SConfig) (IConfig, error) {
 		return nil, errors.Join(ErrConfigAlreadyExist, err)
 	}
 
+	pCfg.fFilepath = pFilepath
 	if err := pCfg.initConfig(); err != nil {
 		return nil, errors.Join(ErrInitConfig, err)
 	}
@@ -51,6 +53,7 @@ func LoadConfig(pFilepath string) (IConfig, error) {
 		return nil, errors.Join(ErrDeserializeConfig, err)
 	}
 
+	cfg.fFilepath = pFilepath
 	if err := cfg.initConfig(); err != nil {
 		return nil, errors.Join(ErrInitConfig, err)
 	}

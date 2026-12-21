@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -28,10 +29,32 @@ func hasNotGraphicCharacters(pS string) bool {
 	return false
 }
 
+func isValidFileName(name string) bool {
+	if name == "" || name == "." || name == ".." {
+		return false
+	}
+	if strings.ContainsAny(name, `/\`) {
+		return false
+	}
+	return !hasNotGraphicCharacters(name)
+}
+
+func stripRandomSuffix(fileName string) string {
+	base := filepath.Base(fileName)
+	ext := filepath.Ext(base)
+	// Отрезаем суффикс вида ".<16 символов>", если после этого остаётся непустое имя
+	if len(ext) == 17 {
+		if trimmed := strings.TrimSuffix(base, ext); trimmed != "" {
+			return trimmed
+		}
+	}
+	return base
+}
+
 func parsePublisherPayload(raw string) (text string, fileName string, isFile bool) {
 	if strings.HasPrefix(raw, filesharerMsgPrefix) {
 		name := strings.TrimPrefix(raw, filesharerMsgPrefix)
-		if name != "" {
+		if isValidFileName(name) {
 			return "", name, true
 		}
 	}

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
@@ -135,7 +136,7 @@ func (p *SConfig) GetConnections() []string {
 	p.fMutex.RLock()
 	defer p.fMutex.RUnlock()
 
-	return p.FConnections
+	return slices.Clone(p.FConnections)
 }
 
 func (p *SConfig) GetBootstrapAddrs() []string {

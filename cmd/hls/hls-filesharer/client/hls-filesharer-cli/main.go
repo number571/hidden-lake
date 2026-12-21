@@ -159,13 +159,12 @@ func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
 		}
 		printFileInfo(fileInfo)
 	case "download":
-		var (
-			tmpFile *os.File
-			err     error
-		)
-
 		fileName := gFlags.Get("-a").GetStringValue(pArgs)
-		tmpFile, err = os.CreateTemp("", fmt.Sprintf("%s-*.tmp", fileName)) //nolint: perfsprint
+		if fileName == "" || fileName == "." || fileName == ".." || strings.ContainsAny(fileName, `/\`) {
+			return errors.New("invalid file name") //nolint:err113
+		}
+
+		tmpFile, err := os.CreateTemp("", fmt.Sprintf("%s-*.tmp", filepath.Base(fileName))) //nolint: perfsprint
 		if err != nil {
 			return err
 		}
@@ -201,7 +200,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
 			}
 		}
 
-		fullPath := filepath.Join(inputPath, fileName)
+		fullPath := filepath.Join(inputPath, filepath.Base(fileName))
 		if err := copyFile(fullPath, tmpFile); err != nil {
 			return err
 		}

@@ -54,7 +54,7 @@ func BuildStreamReader(
 		return nil, errors.Join(ErrGetMessageLimit, err)
 	}
 
-	if err := createTempFile(pTempFile); err != nil {
+	if err := createTempFile(pTempFile, pFileInfo.GetSize()); err != nil {
 		return nil, errors.Join(ErrReadTempFile, err)
 	}
 
@@ -132,24 +132,31 @@ func (p *sStream) Read(b []byte) (int, error) {
 	return n, io.EOF
 }
 
-func createTempFile(pTempFile string) error {
+func createTempFile(pTempFile string, pExpectedMaxSize uint64) error {
 	stat, err := os.Stat(pTempFile)
 	if errors.Is(err, os.ErrNotExist) {
-		_, err := os.Create(pTempFile) //nolint: gosec
-		return err
+		f, err := os.Create(pTempFile) //nolint: gosec
+		if err != nil {
+			return err
+		}
+		return f.Close()
 	}
 	if err != nil {
 		return err
 	}
 	expired := time.Since(stat.ModTime()) > (30 * 24 * time.Hour)
-	if !expired { // 1 month
+	oversized := uint64(stat.Size()) > pExpectedMaxSize //nolint: gosec
+	if !expired && !oversized {
 		return nil
 	}
 	if err := os.Remove(pTempFile); err != nil {
 		return err
 	}
-	_, err = os.Create(pTempFile) //nolint: gosec
-	return err
+	f, err := os.Create(pTempFile) //nolint: gosec
+	if err != nil {
+		return err
+	}
+	return f.Close()
 }
 
 func (p *sStream) loadFileChunkFromNetwork() ([]byte, error) {
