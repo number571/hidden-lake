@@ -25,6 +25,7 @@ func TestErrorsAPI(t *testing.T) {
 
 	client := client.NewClient(
 		testutils.TcUnknownHost,
+		"",
 		&http.Client{Timeout: time.Second},
 		adapters.NewSettings(&adapters.SSettings{}),
 	)

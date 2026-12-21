@@ -25,6 +25,7 @@ type sSettings struct {
 
 type SServeSettings struct {
 	FAddress          string
+	FAuthToken        string
 	FSubscribeID      string
 	FDataBrokerParams [2]uint64
 	FReadTimeout      time.Duration
@@ -64,6 +65,10 @@ func (p *sSettings) initDefault() *sSettings {
 
 func (p *sSettings) GetAddress() string {
 	return p.FServeSettings.FAddress
+}
+
+func (p *sSettings) GetAuthToken() string {
+	return p.FServeSettings.FAuthToken
 }
 
 func (p *sSettings) GetDataBrokerParams() [2]uint64 {

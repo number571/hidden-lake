@@ -18,5 +18,5 @@ func TestError(t *testing.T) {
 func TestOption(t *testing.T) {
 	t.Parallel()
 
-	_ = NewClient("", &http.Client{}, WithWaitResponse(false))
+	_ = NewClient("", "", &http.Client{}, WithWaitResponse(false))
 }

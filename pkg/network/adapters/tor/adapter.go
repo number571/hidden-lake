@@ -397,6 +397,7 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 func (p *sTorAdapter) produceMessage(pCtx context.Context, pHost string, pMsg layer1.IMessage) error {
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
+		"", // external API (no need auth token)
 		&http.Client{
 			Transport: &http.Transport{DialContext: p.fTorDialer.DialContext},
 			Timeout:   p.fSettings.GetHandleTimeout(),
@@ -409,6 +410,7 @@ func (p *sTorAdapter) produceMessage(pCtx context.Context, pHost string, pMsg la
 func (p *sTorAdapter) consumeMessage(pCtx context.Context, pHost string) (layer1.IMessage, error) {
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
+		"", // external API (no need auth token)
 		&http.Client{
 			Transport: &http.Transport{DialContext: p.fTorDialer.DialContext},
 			Timeout:   build.GetSettings().GetHttpCallbackTimeout(),

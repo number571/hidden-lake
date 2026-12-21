@@ -38,6 +38,7 @@ type sHTTPAdapter struct {
 	fLogger     logger.ILogger
 	fDataBroker broker.IDataBroker
 	fHandlers   map[string]http.HandlerFunc
+	fMiddleware func(http.Handler) http.Handler
 }
 
 type sOnlines struct {
@@ -63,6 +64,11 @@ func NewHTTPAdapter(
 			func(_ logger.ILogArg) string { return "" },
 		),
 	}
+}
+
+func (p *sHTTPAdapter) WithMiddleware(pMiddleware func(http.Handler) http.Handler) IHTTPAdapter {
+	p.fMiddleware = pMiddleware
+	return p
 }
 
 func (p *sHTTPAdapter) WithHandlers(pHandlers map[string]http.HandlerFunc) IHTTPAdapter {
@@ -100,9 +106,14 @@ func (p *sHTTPAdapter) Run(pCtx context.Context) error {
 	readTimeout := (p.fSettings.GetReadTimeout() << 1)
 	handleTimeout := (p.fSettings.GetHandleTimeout() << 1)
 
+	handler := http.TimeoutHandler(mux, handleTimeout, "handle timeout")
+	if p.fMiddleware != nil {
+		handler = p.fMiddleware(handler)
+	}
+
 	httpServer := &http.Server{
 		Addr:         address,
-		Handler:      http.TimeoutHandler(mux, handleTimeout, "handle timeout"),
+		Handler:      handler,
 		ReadTimeout:  readTimeout,
 		WriteTimeout: handleTimeout,
 	}
@@ -274,6 +285,7 @@ func (p *sHTTPAdapter) runSubscriber(pCtx context.Context) error {
 func (p *sHTTPAdapter) produceMessage(pCtx context.Context, pHost string, pMsg layer1.IMessage) error {
 	hlaClient := client.NewClient(
 		pHost,
+		p.fSettings.GetAuthToken(),
 		&http.Client{Timeout: p.fSettings.GetHandleTimeout()},
 		p.fSettings.GetAdapterSettings(),
 	)
@@ -283,6 +295,7 @@ func (p *sHTTPAdapter) produceMessage(pCtx context.Context, pHost string, pMsg l
 func (p *sHTTPAdapter) consumeMessage(pCtx context.Context, pHost string) (layer1.IMessage, error) {
 	hlaClient := client.NewClient(
 		pHost,
+		p.fSettings.GetAuthToken(),
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		p.fSettings.GetAdapterSettings(),
 	)

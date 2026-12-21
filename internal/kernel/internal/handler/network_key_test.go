@@ -22,6 +22,7 @@ func TestHandleNetworkKeyAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		testutils.TgAddrs[14],
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 

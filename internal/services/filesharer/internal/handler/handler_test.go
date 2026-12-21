@@ -52,6 +52,7 @@ func TestHandler(t *testing.T) {
 
 	client := hls_client.NewClient(
 		testutils.TgAddrs[27],
+		"",
 		&http.Client{Timeout: time.Second},
 	)
 

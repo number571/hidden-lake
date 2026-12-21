@@ -87,6 +87,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 
 	client := client.NewClient(
 		testutils.TgAddrs[18],
+		"",
 		&http.Client{Timeout: 5 * time.Second},
 		adapterSettings,
 	)

@@ -3,12 +3,15 @@ package app
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/handler"
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/handler/incoming"
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/handler/process"
 	hls_filesharer_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/middleware"
+	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
@@ -31,9 +34,14 @@ func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 	) // GET
 
 	buildSettings := build.GetSettings()
+	timeoutHandler := http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout")
+
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
+
 	p.fExtServiceHTTP = &http.Server{
 		Addr:         p.fConfig.GetAddress().GetExternal(),
-		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout"),
+		Handler:      authHandler,
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: buildSettings.GetHttpHandleTimeout(),
 	}
@@ -88,8 +96,12 @@ func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 		handler.HandleLocalFileInfoAPI(pCtx, p.fHTTPLogger, pHlkClient, p.fPathTo),
 	) // GET
 
+	// without timeout handler
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authHandler := middleware.AuthMiddlewareHandler(authToken, mux)
+
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:    p.fConfig.GetAddress().GetInternal(),
-		Handler: mux,
+		Handler: authHandler,
 	}
 }

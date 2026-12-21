@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,14 +18,14 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
-	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
-	hls_publisher_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
+
+	"github.com/number571/hidden-lake/pkg/env"
 )
 
 type focusArea int
@@ -911,13 +910,6 @@ type publisherRealtimeMsg struct {
 // cmdLoadFriendHistory вычитывает последние 256 сообщений из локальной БД HLS=publisher (аналогично loadMessages)
 func cmdLoadFriendHistory(alias string) tea.Cmd {
 	const loadLimit = 256
-
-	hlsPublisherClientLocal := hls_publisher_client.NewClient(
-		gPublisherAddr,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
-		hls_publisher_client.WithPublic(false),
-		hls_publisher_client.WithRemoteType(dto.CRemoteDisabled),
-	)
 
 	return func() tea.Msg {
 		ctx := context.Background()
@@ -3736,6 +3728,10 @@ func (m model) View() string {
 	)
 }
 func main() {
+	if err := env.LoadEnv(".env"); err != nil {
+		fmt.Fprintln(os.Stderr, "load env")
+		os.Exit(3)
+	}
 	p := tea.NewProgram(
 		initialModel(),
 		tea.WithAltScreen(),

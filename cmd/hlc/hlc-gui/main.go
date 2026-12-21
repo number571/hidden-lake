@@ -1,8 +1,13 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+
+	"github.com/number571/hidden-lake/pkg/env"
 )
 
 var (
@@ -14,6 +19,11 @@ var (
 )
 
 func main() {
+	if err := env.LoadEnv(".env"); err != nil {
+		fmt.Fprintln(os.Stderr, "load env")
+		os.Exit(3)
+	}
+
 	a := app.NewWithID("hidden.lake.client")
 
 	w := a.NewWindow("Hidden Lake Client")

@@ -92,6 +92,7 @@ func TestHandleConfigSettingsAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		addr,
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 

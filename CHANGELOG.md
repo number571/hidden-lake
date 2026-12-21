@@ -8,6 +8,7 @@
 
 ### IMPROVEMENTS
 
+- `go.mod`: update Go version 1.25.0 -> 1.26.0
 - `cmd/hla`: add new adapter HLA=udpdht
 - `cmd/hla`: add new adapter HLA=tor
 - `cmd/hlc`: move external app HL-Client to cmd/hlc/hlc-gui

@@ -12,6 +12,7 @@ import (
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
 
+	"github.com/number571/hidden-lake/pkg/api"
 	hls_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
@@ -67,6 +68,8 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error {
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+
 	friend := gFlags.Get("-f").GetStringValue(pArgs)
 	do := gFlags.Get("-d").GetStringValue(pArgs)
 
@@ -85,6 +88,7 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 	isPublic := gFlags.Get("-p").GetBoolValue(pArgs)
 	hlsClient := hls_client.NewClient(
 		gFlags.Get("-s").GetStringValue(pArgs),
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		hls_client.WithPublic(isPublic),
 		hls_client.WithRemoteType(remoteType),

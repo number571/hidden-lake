@@ -11,6 +11,7 @@ import (
 
 	hls_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
 
@@ -29,17 +30,19 @@ const (
 
 type sClient struct {
 	fHost      string
+	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
 		fHost:      pHost,
+		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
 	}
@@ -51,7 +54,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -69,7 +72,7 @@ func (p *sClient) GetPushLimit(pCtx context.Context) (uint64, error) {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, "_", "_", 0, false),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -88,7 +91,7 @@ func (p *sClient) GetBoxSize(pCtx context.Context, pFriend string) (uint64, erro
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleMsgboxSizeTemplate, p.fHost, url.QueryEscape(pFriend), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -113,7 +116,7 @@ func (p *sClient) PushMessageToBox(pCtx context.Context, pFriend string, pUID st
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, pFriend, pUID, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)
 	if err != nil {
@@ -141,7 +144,7 @@ func (p *sClient) LoadMessageFromBoxByEnum(pCtx context.Context, pFriend string,
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleMsgboxLoadByEnumTemplate, p.fHost, url.QueryEscape(pFriend), pIndex, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -160,7 +163,7 @@ func (p *sClient) LoadMessageFromBoxByUID(pCtx context.Context, pFriend string, 
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleMsgboxLoadByUIDTemplate, p.fHost, url.QueryEscape(pFriend), url.QueryEscape(pUID), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -188,7 +191,7 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 			p.fClient,
 			http.MethodGet,
 			fmt.Sprintf(cHandleMsgboxListenTemplate, p.fHost, url.QueryEscape(pSid)),
-			nil,
+			http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 			nil,
 		)
 		if err != nil {

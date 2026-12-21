@@ -127,6 +127,7 @@ func TestApp(t *testing.T) {
 
 	client := client.NewClient(
 		testutils.TgAddrs[3],
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 

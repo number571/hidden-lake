@@ -14,6 +14,7 @@ import (
 	"github.com/number571/hidden-lake/internal/utils/chars"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
+	"github.com/number571/hidden-lake/pkg/api"
 	hls_client "github.com/number571/hidden-lake/pkg/api/services/notifier/client"
 )
 
@@ -59,8 +60,11 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error {
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+
 	hlsClient := hls_client.NewClient(
 		gFlags.Get("-s").GetStringValue(pArgs),
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		hls_client.WithWaitResponse(gFlags.Get("-w").GetBoolValue(pArgs)),
 	)

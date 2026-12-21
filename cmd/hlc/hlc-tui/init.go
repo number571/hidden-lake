@@ -3,8 +3,10 @@ package main
 import (
 	"flag"
 	"net/http"
+	"os"
 
 	"github.com/number571/hidden-lake/build"
+	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 
 	hls_filesharer_client "github.com/number571/hidden-lake/pkg/api/services/filesharer/client"
@@ -21,10 +23,11 @@ var (
 )
 
 var (
-	hlkClient           hlk_client.IClient
-	hlsPublisherClient  hls_publisher_client.IClient
-	hlsNotifierClient   hls_notifier_client.IClient
-	hlsFilesharerClient hls_filesharer_client.IClient
+	hlkClient               hlk_client.IClient
+	hlsPublisherClient      hls_publisher_client.IClient
+	hlsPublisherClientLocal hls_publisher_client.IClient
+	hlsNotifierClient       hls_notifier_client.IClient
+	hlsFilesharerClient     hls_filesharer_client.IClient
 )
 
 func init() {
@@ -46,23 +49,36 @@ func init() {
 }
 
 func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string) {
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+
 	gKernelAddr = kernelAddr
 	hlkClient = hlk_client.NewClient(
 		kernelAddr,
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 	)
 
 	gPublisherAddr = publisherAddr
 	hlsPublisherClient = hls_publisher_client.NewClient(
 		publisherAddr,
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteEnabledWithoutWaitResponse),
 	)
 
+	hlsPublisherClientLocal = hls_publisher_client.NewClient(
+		gPublisherAddr,
+		authToken,
+		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		hls_publisher_client.WithPublic(false),
+		hls_publisher_client.WithRemoteType(dto.CRemoteDisabled),
+	)
+
 	gNotifierAddr = notifierAddr
 	hlsNotifierClient = hls_notifier_client.NewClient(
 		notifierAddr,
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		hls_notifier_client.WithWaitResponse(true),
 	)
@@ -70,6 +86,7 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 	gFilesharerAddr = filesharerAddr
 	hlsFilesharerClient = hls_filesharer_client.NewClient(
 		filesharerAddr,
+		authToken,
 		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		hls_filesharer_client.WithPublic(false),
 	)

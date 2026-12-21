@@ -11,6 +11,7 @@ import (
 	"github.com/number571/go-peer/pkg/encoding"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/api/kernel/config"
 	"github.com/number571/hidden-lake/pkg/network/request"
@@ -32,12 +33,14 @@ const (
 
 type sClient struct {
 	fHost   string
+	fToken  string
 	fClient *http.Client
 }
 
-func NewClient(pHost string, pClient *http.Client) IClient {
+func NewClient(pHost string, pToken string, pClient *http.Client) IClient {
 	return &sClient{
 		fHost:   pHost,
+		fToken:  pToken,
 		fClient: pClient,
 	}
 }
@@ -48,7 +51,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -66,7 +69,7 @@ func (p *sClient) GetSettings(pCtx context.Context) (config.IConfigSettings, err
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleConfigSettingsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -87,7 +90,7 @@ func (p *sClient) FetchRequest(pCtx context.Context, pFriend string, pRequest re
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fHost, url.QueryEscape(pFriend)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pRequest.ToString(),
 	)
 	if err != nil {
@@ -107,7 +110,7 @@ func (p *sClient) SendRequest(pCtx context.Context, pFriend string, pRequest req
 		p.fClient,
 		http.MethodPut,
 		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fHost, url.QueryEscape(pFriend)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pRequest.ToString(),
 	)
 	if err != nil {
@@ -122,7 +125,7 @@ func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeTyp
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -152,7 +155,7 @@ func (p *sClient) AddFriend(pCtx context.Context, pFriend string, pKey layer2.IP
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		[2]string{pFriend, pKey.ToString()},
 	)
 	if err != nil {
@@ -167,7 +170,7 @@ func (p *sClient) DelFriend(pCtx context.Context, pFriend string) error {
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pFriend,
 	)
 	if err != nil {
@@ -182,7 +185,7 @@ func (p *sClient) GetOnlines(pCtx context.Context) ([]string, error) {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -203,7 +206,7 @@ func (p *sClient) DelOnline(pCtx context.Context, pConnect string) error {
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)
 	if err != nil {
@@ -218,7 +221,7 @@ func (p *sClient) GetConnections(pCtx context.Context) ([]string, error) {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -239,7 +242,7 @@ func (p *sClient) AddConnection(pCtx context.Context, pConnect string) error {
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)
 	if err != nil {
@@ -254,7 +257,7 @@ func (p *sClient) DelConnection(pCtx context.Context, pConnect string) error {
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)
 	if err != nil {

@@ -13,6 +13,7 @@ type IHTTPAdapter interface {
 
 	WithLogger(string, logger.ILogger) IHTTPAdapter
 
+	WithMiddleware(func(http.Handler) http.Handler) IHTTPAdapter
 	WithHandlers(map[string]http.HandlerFunc) IHTTPAdapter
 	GetOnlines() []string
 }
@@ -25,6 +26,7 @@ type ISettings interface {
 
 type ISrvSettings interface {
 	GetAddress() string
+	GetAuthToken() string
 	GetDataBrokerParams() [2]uint64
 	GetSubscribeID() string
 	GetReadTimeout() time.Duration

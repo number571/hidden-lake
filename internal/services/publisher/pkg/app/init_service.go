@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/publisher/internal/handler"
@@ -10,6 +11,8 @@ import (
 	"github.com/number571/hidden-lake/internal/services/publisher/internal/handler/process"
 	hls_publisher_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/broker"
+	"github.com/number571/hidden-lake/internal/utils/middleware"
+	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
@@ -35,9 +38,14 @@ func (p *sApp) initExternalServiceHTTP(
 	) // GET
 
 	buildSettings := build.GetSettings()
+	timeoutHandler := http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout")
+
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
+
 	p.fExtServiceHTTP = &http.Server{
 		Addr:         p.fConfig.GetAddress().GetExternal(),
-		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout"),
+		Handler:      authHandler,
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: buildSettings.GetHttpHandleTimeout(),
 	}
@@ -49,6 +57,7 @@ func (p *sApp) initInternalServiceHTTP(
 	pMsgBroker broker.IDataBroker,
 	pProcessManager process.IPublishProcessManager,
 ) {
+	buildSettings := build.GetSettings()
 	mux := http.NewServeMux()
 
 	mux.HandleFunc(
@@ -76,10 +85,15 @@ func (p *sApp) initInternalServiceHTTP(
 		handler.HandleMsgboxListenAPI(pCtx, p.fHTTPLogger, pMsgBroker),
 	) // GET
 
-	buildSettings := build.GetSettings()
+	callbackTimeout := buildSettings.GetHttpCallbackTimeout()
+	timeoutHandler := http.TimeoutHandler(mux, callbackTimeout, "handle timeout")
+
+	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
+
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:         p.fConfig.GetAddress().GetInternal(),
-		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpCallbackTimeout(), "handle timeout"),
+		Handler:      authHandler,
 		ReadTimeout:  buildSettings.GetHttpCallbackTimeout(),
 		WriteTimeout: buildSettings.GetHttpCallbackTimeout(),
 	}

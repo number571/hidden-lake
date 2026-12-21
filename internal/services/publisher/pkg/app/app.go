@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"sync"
 
 	"github.com/number571/go-peer/pkg/encoding"
@@ -23,6 +24,7 @@ import (
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	internal_types "github.com/number571/hidden-lake/internal/utils/types"
+	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
@@ -103,8 +105,10 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 		msgBroker := broker.NewDataBroker(256, 256)
 		processManager := process.NewPublishProcessManager()
 
+		authToken := os.Getenv(api.CEnvKeyAuthToken)
 		hlkClient := hlk_client.NewClient(
 			p.fConfig.GetConnection(),
+			authToken,
 			&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		)
 

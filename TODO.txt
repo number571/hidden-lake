@@ -1,3 +1,5 @@
 1. internal/external networks rename -> std-network-tcp-cfg0 (as example)
 2. UpdateFriends, UpdateConnections -> Add/Del versions
-3. 
+3. Запретить использовать host в internal адресах (оставить только порт)
+4. Добавить токен авторизации запросов на все сервисы
+5. 

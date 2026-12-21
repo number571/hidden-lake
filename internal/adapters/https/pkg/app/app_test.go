@@ -171,6 +171,7 @@ func TestApp(t *testing.T) {
 
 	intClient := client.NewClient(
 		testutils.TgAddrs[23],
+		"",
 		&http.Client{Timeout: time.Minute},
 		adapters.NewSettings(&adapters.SSettings{
 			FMessageSizeBytes: 8192,

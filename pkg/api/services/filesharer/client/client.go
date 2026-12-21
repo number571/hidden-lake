@@ -12,6 +12,7 @@ import (
 	"github.com/number571/go-peer/pkg/encoding"
 	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/api/services/filesharer/client/dto"
 )
 
@@ -33,17 +34,19 @@ const (
 
 type sClient struct {
 	fHost      string
+	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
 		fHost:      pHost,
+		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
 	}
@@ -55,7 +58,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -73,7 +76,7 @@ func (p *sClient) GetRemoteList(pCtx context.Context, pAliasName string, pPage u
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleRemoteListTemplate, p.fHost, url.QueryEscape(pAliasName), pPage, p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -97,7 +100,7 @@ func (p *sClient) GetRemoteFile(pW io.Writer, pCtx context.Context, pAliasName s
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleRemoteFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -113,7 +116,7 @@ func (p *sClient) DelRemoteFile(pCtx context.Context, pAliasName string, pFileNa
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleRemoteFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -128,7 +131,7 @@ func (p *sClient) GetRemoteFileInfo(pCtx context.Context, pAliasName string, pFi
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleRemoteFileInfoTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -147,7 +150,7 @@ func (p *sClient) GetLocalList(pCtx context.Context, pAliasName string, pPage ui
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleLocalListTemplate, p.fHost, url.QueryEscape(pAliasName), pPage),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -171,7 +174,7 @@ func (p *sClient) GetLocalFile(pW io.Writer, pCtx context.Context, pAliasName st
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -186,7 +189,7 @@ func (p *sClient) PutLocalFile(pCtx context.Context, pAliasName string, pFileNam
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pR,
 	)
 	if err != nil {
@@ -201,7 +204,7 @@ func (p *sClient) DelLocalFile(pCtx context.Context, pAliasName string, pFileNam
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -216,7 +219,7 @@ func (p *sClient) GetLocalFileInfo(pCtx context.Context, pAliasName string, pFil
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleLocalFileInfoTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -235,7 +238,7 @@ func (p *sClient) GetRemoteFileProc(pCtx context.Context, pAliasName string, pFi
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -254,7 +257,7 @@ func (p *sClient) DelRemoteFileProc(pCtx context.Context, pAliasName string, pFi
 		p.fClient,
 		http.MethodDelete,
 		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -269,7 +272,7 @@ func (p *sClient) GetRemoteListProc(pCtx context.Context) ([]dto.IDownloadProces
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleRemoteListProcTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {

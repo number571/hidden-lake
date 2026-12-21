@@ -133,6 +133,7 @@ func TestHandleOnlineAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		testutils.TgAddrs[12],
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 

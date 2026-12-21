@@ -266,6 +266,7 @@ func TestHandleFriendsAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		testutils.TgAddrs[7],
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 

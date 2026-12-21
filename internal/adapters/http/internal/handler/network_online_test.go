@@ -123,6 +123,9 @@ func (p *tsHTTPAdapter) Consume(context.Context) (layer1.IMessage, error) { retu
 func (p *tsHTTPAdapter) WithLogger(string, logger.ILogger) hla_http.IHTTPAdapter {
 	return p
 }
+func (p *tsHTTPAdapter) WithMiddleware(func(http.Handler) http.Handler) hla_http.IHTTPAdapter {
+	return p
+}
 func (p *tsHTTPAdapter) WithHandlers(map[string]http.HandlerFunc) hla_http.IHTTPAdapter { return p }
 func (p *tsHTTPAdapter) GetOnlines() []string {
 	return []string{"127.0.0.1", "127.0.0.2"}

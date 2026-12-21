@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"image/color"
-	"net/http"
 	"path/filepath"
 	"strings"
 	"time"
@@ -17,10 +16,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/number571/go-peer/pkg/encoding"
-	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/proc"
 	dto_f "github.com/number571/hidden-lake/pkg/api/services/filesharer/client/dto"
-	hls_publisher_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
 
@@ -210,11 +207,6 @@ func loadMessages(w fyne.Window, friend string) {
 
 	ctx := context.Background()
 
-	hlsPublisherClientLocal := hls_publisher_client.NewClient(
-		gPublisherAddr,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
-		hls_publisher_client.WithRemoteType(dto.CRemoteDisabled),
-	)
 	count, err := hlsPublisherClientLocal.GetBoxSize(ctx, friend)
 	if err != nil {
 		dialog.ShowError(err, w)

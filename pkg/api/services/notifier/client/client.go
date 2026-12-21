@@ -10,6 +10,7 @@ import (
 
 	hls_settings "github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 )
 
 var (
@@ -24,17 +25,19 @@ const (
 
 type sClient struct {
 	fHost      string
+	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
 		fHost:      pHost,
+		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
 	}
@@ -46,7 +49,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -64,7 +67,7 @@ func (p *sClient) GetNotifyLimit(pCtx context.Context) (uint64, error) {
 		p.fClient,
 		http.MethodGet,
 		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, "_", false),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
 	if err != nil {
@@ -83,7 +86,7 @@ func (p *sClient) SendNotification(pCtx context.Context, pFriend string, pBody [
 		p.fClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, pFriend, p.fClientOps.fWaitResponse),
-		nil,
+		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)
 	if err != nil {
@@ -99,7 +102,7 @@ func (p *sClient) RecvNotification(pCtx context.Context, pSid string) (string, [
 			p.fClient,
 			http.MethodGet,
 			fmt.Sprintf(cHandleChanListenTemplate, p.fHost, url.QueryEscape(pSid)),
-			nil,
+			http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 			nil,
 		)
 		if err != nil {

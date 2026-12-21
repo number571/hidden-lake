@@ -23,6 +23,7 @@ func TestErrorsAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		testutils.TcUnknownHost,
+		"",
 		&http.Client{Timeout: time.Second},
 	)
 
@@ -129,6 +130,7 @@ func TestHandleIndexAPI(t *testing.T) {
 
 	client := hlk_client.NewClient(
 		addr,
+		"",
 		&http.Client{Timeout: time.Minute},
 	)
 
