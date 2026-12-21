@@ -203,7 +203,7 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 
 		friendName := headers.Get(hls_settings.CHeaderFriendName)
 		if friendName == "" {
-			return "", 0, nil, errors.Join(ErrDecodeResponse, err)
+			return "", 0, nil, ErrDecodeResponse
 		}
 
 		msgUID := headers.Get(hls_settings.CHeaderMessageUID)
