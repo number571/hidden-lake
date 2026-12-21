@@ -1,5 +1,5 @@
 coverage.out
-bin
+bin/
 test/_todo/*
 go.work
 go.work.sum

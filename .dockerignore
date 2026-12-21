@@ -1,3 +1,6 @@
 .git
 coverage.out
 docs/math_proof/.lake
+fyne-cross
+bin/
+test/_todo/*
