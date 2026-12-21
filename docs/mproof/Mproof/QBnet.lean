@@ -102,6 +102,21 @@ public structure ProbNodeState (L : ℕ) where
   /-- Очередь вероятностных распределений шифртекстов. -/
   queue : List (PMF (Ciphertext L))
 
+/-- Шифрование открытого текста `m` ключом `k` и постановка в очередь отправки. -/
+public noncomputable def enqueueMessage {L : ℕ} (state : ProbNodeState L)
+    (k : Key) (m : Plaintext) : ProbNodeState L :=
+  { queue := state.queue ++ [probEncrypt k m] }
+
+/-- Лемма: постановка зашифрованного сообщения в очередь сохраняет инвариант `ValidQueue`. -/
+public lemma validQueueEnqueue {L : ℕ} (state : ProbNodeState L)
+    (k : Key) (m : Plaintext) (h : ValidQueue state.queue) :
+    ValidQueue (enqueueMessage state k m).queue := by
+  intro c hc
+  simp only [enqueueMessage, List.mem_append, List.mem_singleton] at hc
+  rcases hc with hc | rfl
+  · exact h c hc
+  · exact encryptIndistinguishable k m
+
 /-- Один вероятностный такт работы узла. -/
 public noncomputable def stepProb {L : ℕ} (state : ProbNodeState L) :
     PMF (Ciphertext L) × ProbNodeState L :=

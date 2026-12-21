@@ -1,4 +1,4 @@
-# math_proof
+# mproof
 
 ## GitHub configuration
 
