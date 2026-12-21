@@ -28,6 +28,7 @@ var (
 	ErrReadKVDatabase   = &SError{"read kv database"}
 	ErrMessageSizeLimit = &SError{"message size limit"}
 	ErrSetBuild         = &SError{"set build"}
+	ErrLoadEnv          = &SError{"load env"}
 	ErrMkdirPath        = &SError{"mkdir path"}
 	ErrAddFriendToList  = &SError{"add friend to list"}
 	ErrCreateNode       = &SError{"create node"}

@@ -2,18 +2,17 @@ package env
 
 import (
 	"bufio"
-	"errors"
 	"os"
 	"strings"
 )
 
-func LoadEnv(filename string) error {
+func LoadEnv(filename string) (bool, error) {
 	file, err := os.Open(filename) //nolint:gosec
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
+		if os.IsNotExist(err) {
+			return false, nil
 		}
-		return err
+		return false, err
 	}
 	defer func() { _ = file.Close() }()
 
@@ -37,10 +36,13 @@ func LoadEnv(filename string) error {
 
 		if _, exists := os.LookupEnv(key); !exists {
 			if err := os.Setenv(key, value); err != nil {
-				return err
+				return false, err
 			}
 		}
 	}
+	if err := scanner.Err(); err != nil {
+		return false, err
+	}
 
-	return scanner.Err()
+	return true, nil
 }

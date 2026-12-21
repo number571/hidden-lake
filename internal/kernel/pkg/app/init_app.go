@@ -11,6 +11,7 @@ import (
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2/symmetric"
 	"github.com/number571/go-peer/pkg/types"
 	build "github.com/number571/hidden-lake/build/environment"
+	"github.com/number571/hidden-lake/internal/utils/env"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/keys"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
@@ -31,6 +32,11 @@ func InitApp(pArgs []string, pFlags flag.IFlags) (types.IRunner, error) {
 	okLoaded, err := build.SetBuildByPath(inputPath)
 	if err != nil {
 		return nil, errors.Join(ErrSetBuild, err)
+	}
+
+	envPath := filepath.Join(inputPath, ".env")
+	if _, err := env.LoadEnv(envPath); err != nil {
+		return nil, errors.Join(ErrLoadEnv, err)
 	}
 
 	cfgPath := filepath.Join(inputPath, hlk_settings.CPathYML)

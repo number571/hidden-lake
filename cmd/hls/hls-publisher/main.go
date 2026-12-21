@@ -12,11 +12,10 @@ import (
 	"syscall"
 
 	"github.com/number571/hidden-lake/build"
-	"github.com/number571/hidden-lake/internal/services/notifier/pkg/app"
-	"github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
+	"github.com/number571/hidden-lake/internal/services/publisher/pkg/app"
+	"github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
-	"github.com/number571/hidden-lake/pkg/env"
 )
 
 var (
@@ -32,11 +31,6 @@ var (
 )
 
 func main() {
-	if err := env.LoadEnv(".env"); err != nil {
-		fmt.Fprintln(os.Stderr, "load env")
-		os.Exit(3)
-	}
-
 	args := os.Args[1:]
 	if ok := gFlags.Validate(args); !ok {
 		fmt.Fprintln(os.Stderr, "args invalid")

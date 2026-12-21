@@ -50,6 +50,10 @@ HLK-request  = {"m":string,"h":string,"p":string,"v":map[string]string,"b":base6
 HLK-response = {"c":int,"v":map[string]string,"b":base64}
 ```
 
+### Auth Token
+
+Each service try load auth token from environment (include `.env` file) by `HL_AUTH_TOKEN` key. If the token is not found, a default value—an empty string—is assigned. If the token has been successfully loaded, requests to the services should be made by including this token in header `Hl-Auth-Token`.
+
 ## Supported platforms
 
 - Windows (x86_64, arm64)

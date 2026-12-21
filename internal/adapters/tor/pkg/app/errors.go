@@ -21,5 +21,6 @@ var (
 	ErrInitConfig     = &SError{"init config"}
 	ErrLoadPrivateKey = &SError{"load private key"}
 	ErrSetBuild       = &SError{"set build"}
+	ErrLoadEnv        = &SError{"load env"}
 	ErrMkdirPath      = &SError{"mkdir path"}
 )

@@ -20,5 +20,6 @@ var (
 	ErrExist      = &SError{"exist"}
 	ErrInitConfig = &SError{"init config"}
 	ErrSetBuild   = &SError{"set build"}
+	ErrLoadEnv    = &SError{"load env"}
 	ErrMkdirPath  = &SError{"mkdir path"}
 )

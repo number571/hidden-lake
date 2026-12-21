@@ -19,5 +19,6 @@ var (
 	ErrClose      = &SError{"close"}
 	ErrInitConfig = &SError{"init config"}
 	ErrSetBuild   = &SError{"set build"}
+	ErrLoadEnv    = &SError{"load env"}
 	ErrMkdirPath  = &SError{"mkdir path"}
 )

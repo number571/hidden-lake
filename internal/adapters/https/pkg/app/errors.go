@@ -23,5 +23,6 @@ var (
 	ErrGetCertPool    = &SError{"get cert pool"}
 	ErrAddCertToPool  = &SError{"add cert to pool"}
 	ErrSetBuild       = &SError{"set build"}
+	ErrLoadEnv        = &SError{"load env"}
 	ErrMkdirPath      = &SError{"mkdir path"}
 )

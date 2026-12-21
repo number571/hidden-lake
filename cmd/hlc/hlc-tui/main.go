@@ -24,8 +24,6 @@ import (
 	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
-
-	"github.com/number571/hidden-lake/pkg/env"
 )
 
 type focusArea int
@@ -3728,10 +3726,6 @@ func (m model) View() string {
 	)
 }
 func main() {
-	if err := env.LoadEnv(".env"); err != nil {
-		fmt.Fprintln(os.Stderr, "load env")
-		os.Exit(3)
-	}
 	p := tea.NewProgram(
 		initialModel(),
 		tea.WithAltScreen(),

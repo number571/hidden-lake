@@ -10,6 +10,7 @@ import (
 	build "github.com/number571/hidden-lake/build/environment"
 	"github.com/number571/hidden-lake/internal/adapters/tcp/pkg/app/config"
 	hla_tcp_settings "github.com/number571/hidden-lake/internal/adapters/tcp/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/env"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 )
@@ -23,6 +24,11 @@ func InitApp(pArgs []string, pFlags flag.IFlags) (types.IRunner, error) {
 	okLoaded, err := build.SetBuildByPath(inputPath)
 	if err != nil {
 		return nil, errors.Join(ErrSetBuild, err)
+	}
+
+	envPath := filepath.Join(inputPath, ".env")
+	if _, err := env.LoadEnv(envPath); err != nil {
+		return nil, errors.Join(ErrLoadEnv, err)
 	}
 
 	cfgPath := filepath.Join(inputPath, hla_tcp_settings.CPathYML)

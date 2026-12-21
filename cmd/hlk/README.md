@@ -60,6 +60,10 @@ HLK-response = {"c":int,"v":map[string]string,"b":base64}
 HL-message 	 = E''(network_key, E'(participant_key, message))
 ```
 
+### Auth Token
+
+Each service try load auth token from environment (include `.env` file) by `HL_AUTH_TOKEN` key. If the token is not found, a default value—an empty string—is assigned. If the token has been successfully loaded, requests to the services should be made by including this token in header `Hl-Auth-Token`.
+
 ##  More details in the works 
 
 1. [Theory of the structure of hidden systems](https://github.com/number571/go-peer/blob/master/docs/theory_of_the_structure_of_hidden_systems.pdf "TotSoHS")
