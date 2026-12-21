@@ -92,7 +92,7 @@ func TestHandler(t *testing.T) {
 
 	hlkClient.fClient = newTsHLKClient(3, true)
 	w2 := &strings.Builder{}
-	if _, err := client.GetRemoteFile(w2, context.Background(), "abc", "example.txt"); err != nil {
+	if _, err := client.GetRemoteFile(w2, context.Background(), "abc", "example111.txt"); err != nil {
 		t.Fatal(err)
 	}
 

@@ -218,7 +218,7 @@ func (p *tsHLKClient) FetchRequest(_ context.Context, _ string, pReq request.IRe
 			resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderFileHashOnLoad: "7d0c64e050a2c31c"}).WithBody([]byte("hello, world!\n"))
 			return resp.Build(), nil
 		}
-		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
+		resp := response.NewResponseBuilder().WithCode(200).WithBody([]byte(`{"n":"example111.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}`))
 		return resp.Build(), nil
 	case 2:
 		resp := response.NewResponseBuilder().WithCode(200).WithHead(map[string]string{hls_settings.CHeaderPagesCountOnList: "1"}).WithBody([]byte(`["example.txt"]`))
