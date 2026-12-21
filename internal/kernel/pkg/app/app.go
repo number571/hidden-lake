@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"sync"
 
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
@@ -14,6 +15,7 @@ import (
 	"github.com/number571/go-peer/pkg/types"
 	"github.com/number571/hidden-lake/internal/kernel/pkg/app/config"
 	"github.com/number571/hidden-lake/internal/utils/closer"
+	"github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/network"
 
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
@@ -99,11 +101,13 @@ func (p *sApp) Run(pCtx context.Context) error {
 
 func (p *sApp) enable(pCtx context.Context) state.IStateF {
 	return func() error {
-		if err := p.initAnonNode(); err != nil {
+		authToken := os.Getenv(api.CEnvKeyAuthToken)
+
+		if err := p.initAnonNode(authToken); err != nil {
 			return errors.Join(ErrCreateAnonNode, err)
 		}
 
-		p.initServiceHTTP(pCtx)
+		p.initServiceHTTP(pCtx, authToken)
 
 		d, _ := encoding.SerializeJSON(pkg_config.GetConfigSettings(
 			p.fCfgW.GetConfig(),

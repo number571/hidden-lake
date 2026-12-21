@@ -355,7 +355,7 @@ func testNewPushNode(cfgPath, dbPath string) (anonymity.INode, context.CancelFun
 		func(_ logger.ILogArg) string { return "" },
 	)
 
-	node, ctx, cancel := testRunNewNode(dbPath, testutils.TgAddrs[11], handler.RequestHandler(HandleServiceFunc(cfg, logger)))
+	node, ctx, cancel := testRunNewNode(dbPath, testutils.TgAddrs[11], handler.RequestHandler(HandleServiceFunc(cfg, "", logger)))
 	node.GetKeysContainer().Add(tgPrivKey1.GetPubKey())
 
 	networkNode := node.GetAdapter().(tcp.ITCPAdapter).GetConnKeeper().GetNetworkNode()

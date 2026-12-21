@@ -19,7 +19,7 @@ import (
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 )
 
-func (p *sApp) initAnonNode() error {
+func (p *sApp) initAnonNode(pAuthToken string) error {
 	var (
 		cfg           = p.fCfgW.GetConfig()
 		cfgSettings   = cfg.GetSettings()
@@ -72,7 +72,7 @@ func (p *sApp) initAnonNode() error {
 			cache.NewLRUCache(buildSettings.FStorageManager.FCacheHashesCap),
 			func() []string { return p.fCfgW.GetConfig().GetEndpoints() },
 		),
-		handler.HandleServiceFunc(cfg, p.fAnonLogger),
+		handler.HandleServiceFunc(cfg, pAuthToken, p.fAnonLogger),
 	)
 	if err != nil {
 		return errors.Join(ErrCreateNode, kvDatabase.Close(), err)

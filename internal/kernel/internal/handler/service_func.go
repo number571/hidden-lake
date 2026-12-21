@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
@@ -23,7 +22,11 @@ import (
 	"github.com/number571/hidden-lake/pkg/network/response"
 )
 
-func HandleServiceFunc(pCfg config.IConfig, pLogger logger.ILogger) handler.IHandlerF {
+func HandleServiceFunc(
+	pCfg config.IConfig,
+	pAuthToken string,
+	pLogger logger.ILogger,
+) handler.IHandlerF {
 	return func(
 		pCtx context.Context,
 		pSender layer2.IParticipantKey,
@@ -62,7 +65,7 @@ func HandleServiceFunc(pCfg config.IConfig, pLogger logger.ILogger) handler.IHan
 			pushReq.Header.Set(key, val)
 		}
 
-		pushReq.Header.Set(pkg_api.CHeaderAuthToken, os.Getenv(pkg_api.CEnvKeyAuthToken))
+		pushReq.Header.Set(pkg_api.CHeaderAuthToken, pAuthToken)
 		setAliasNameToHeaders(pCfg, pushReq, pSender)
 
 		// send request and receive response from service; do not follow redirects

@@ -65,7 +65,7 @@ func TestHandleServiceFunc(t *testing.T) {
 	ctx := context.Background()
 	cfg := &tsConfig{fServiceAddr: addr}
 	pubKey := tgPrivKey2.GetPubKey()
-	handler := HandleServiceFunc(cfg, logger)
+	handler := HandleServiceFunc(cfg, "", logger)
 
 	reqx := request.NewRequestBuilder().
 		WithMethod(http.MethodGet).
@@ -194,7 +194,7 @@ func testStartNodeHLS() (anonymity.INode, context.CancelFunc, error) {
 		func(_ logger.ILogArg) string { return "" },
 	)
 
-	node, ctx, cancel := testRunNewNode(fmt.Sprintf(tcPathDBTemplate, 9), testutils.TgAddrs[4], handler.RequestHandler(HandleServiceFunc(cfg, logger)))
+	node, ctx, cancel := testRunNewNode(fmt.Sprintf(tcPathDBTemplate, 9), testutils.TgAddrs[4], handler.RequestHandler(HandleServiceFunc(cfg, "", logger)))
 	if node == nil {
 		return nil, nil, errors.New("node is not running")
 	}
@@ -268,7 +268,7 @@ func TestHandleServiceFuncRejectsHostInjection(t *testing.T) {
 	attackerHost := strings.TrimPrefix(attacker.URL, "http://")
 
 	log := logger.NewLogger(logger.NewSettings(&logger.SSettings{}), func(_ logger.ILogArg) string { return "" })
-	handler := HandleServiceFunc(&tsConfig{fServiceAddr: "127.0.0.1:1"}, log)
+	handler := HandleServiceFunc(&tsConfig{fServiceAddr: "127.0.0.1:1"}, "", log)
 
 	for _, path := range []string{"@" + attackerHost + "/x", "@" + attackerHost, "@evil.example/x"} {
 		req := request.NewRequestBuilder().
@@ -296,7 +296,7 @@ func TestHandleServiceFuncOverridesForgedSenderName(t *testing.T) {
 	defer srv.Close()
 
 	log := logger.NewLogger(logger.NewSettings(&logger.SSettings{}), func(_ logger.ILogArg) string { return "" })
-	handler := HandleServiceFunc(&tsConfig{fServiceAddr: strings.TrimPrefix(srv.URL, "http://")}, log)
+	handler := HandleServiceFunc(&tsConfig{fServiceAddr: strings.TrimPrefix(srv.URL, "http://")}, "", log)
 
 	// tgPrivKey2 is the friend "abc" in tsConfig; the forged header must be dropped.
 	req := request.NewRequestBuilder().
