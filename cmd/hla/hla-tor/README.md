@@ -49,8 +49,8 @@ $ go run ./cmd/hla/hla-tor
 > ...
 ```
 
-Open port `9502` (HTTPS, internal).
-Creates [`./hla-tor.yml`](./hla-tor.yml) and `./hla-tor.db` (if database_enabled=true) files.
+Open port `9502` (HTTP, internal).
+Creates [`./hla-tor.yml`](./hla-tor.yml), `./hla-tor.db` (if database_enabled=true), `./hla-tor.key`, `./hla-tor.key.id `files and `./hla-tor.dir` dir.
 
 ## Running options
 

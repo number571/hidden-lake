@@ -255,7 +255,7 @@ func testStartClientHLS() (anonymity.INode, context.CancelFunc, error) {
 }
 
 // A sender-controlled path must not redirect the request to another host, and a
-// sender-supplied Hlk-Sender-Name must not pass through.
+// sender-supplied Hlk-Friend-Name must not pass through.
 func TestHandleServiceFuncRejectsHostInjection(t *testing.T) {
 	t.Parallel()
 

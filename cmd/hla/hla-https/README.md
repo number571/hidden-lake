@@ -34,7 +34,7 @@ $ go run ./cmd/hla/hla-https
 ```
 
 Open port `9501` (HTTPS, external), `9502` (HTTPS, internal).
-Creates [`./hla-https.yml`](./hla-https.yml) and `./hla-https.db` (if database_enabled=true) files.
+Creates [`./hla-https.yml`](./hla-https.yml) `./hla-https.db`, `./hla-https.cert`, `./hla-https.key` (if database_enabled=true) files and `./hla-https.certs` directory.
 
 ## Running options
 

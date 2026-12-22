@@ -89,9 +89,6 @@ func TestInitApp(t *testing.T) {
 func testDeleteFiles(path string) {
 	_ = os.RemoveAll(path + settings.CPathYML)
 	_ = os.RemoveAll(path + settings.CPathDB)
-	_ = os.RemoveAll(path + settings.CPathPy)
-	_ = os.RemoveAll(path + settings.CPathTxt)
-	_ = os.RemoveAll(path + settings.CPathVenv)
 }
 
 func TestApp(t *testing.T) {

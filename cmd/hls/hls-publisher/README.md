@@ -72,8 +72,7 @@ $ ARG='"hello, world!"' make request-test-push-remote
 - `200` - return index
 - `202` - message already exist in database
 - `400` - invalid input params (uid, body)
-- `404` - message by uid not found
-- `405` - invalid method (not GET)
+- `405` - invalid method (not POST)
 - `409` - failed read HTTP request body
 - `500` - load/push from database
 - `502` - get aliasName HLK
@@ -92,7 +91,14 @@ $ ARG='"hello, world!"' make request-test-push-remote
 ```
 
 ### 2. /load
-{"m":"GET","h":"hls-publisher","p":"/load?uid=0000000000000000000000\u0026pub=false"}
+
+- `200` - return data of message
+- `400` - invalid input params (uid, nid, pub)
+- `404` - message by (uid, nid) not found
+- `405` - invalid method (not GET)
+- `500` - load from database
+- `502` - get aliasName HLK
+
 ```json
 // header request size = (8 + 80) = 88B
 // body request size can be = (144 - 88) = 56B
@@ -117,10 +123,15 @@ $ ARG='"hello, world!"' make request-test-push-remote
 
 ### 3. /size
 
+- `200` - return count of messages
+- `400` - invalid input params (pub)
+- `405` - invalid method (not GET)
+- `502` - get aliasName HLK
+
 ```json
 // header request size = (8 + 53) = 61B
 // body request size can be = (144 - 61) = 83B
-[uint32]{"m":"GET","h":"hls-publisher","p":"/size&pub=false"}[uint32][body]
+[uint32]{"m":"GET","h":"hls-publisher","p":"/size?pub=false"}[uint32][body]
 
 // header response size = (8 + 9) = 17B
 // body response size can be = (144 - 17 - 20) = 107B
@@ -133,7 +144,7 @@ $ ARG='"hello, world!"' make request-test-push-remote
 ```
 1. GET          /api/index          | params = [] 
                                     |> description = get name of service
-2. GET/POST     /api/msgbox/push    | params = ["friend":string,"remote":?uint8,"pub":?bool]
+2. GET/POST     /api/msgbox/push    | params = ["friend":string,"uid":?string,"remote":?uint8,"pub":?bool]
                                     |> description = get limit message size / send message to box
 3. GET          /api/msgbox/load    | params = ["friend":string,"nid":?uint64,"uid":?string,"remote":?uint8,"pub":?bool]
                                     |> description = get message from box by index / uid
@@ -175,8 +186,7 @@ hidden-lake-service=publisher
 - `409` - failed read HTTP request body
 - `418` - got bad response from node
 - `500` - load/push/recv message into database
-- `502` - failed send request (HLK side)
-- `503` - request was sent but no response was received
+- `502` - failed send request / request was sent but no response was received (HLK side)
 
 #### 2.1. GET Request
 
@@ -188,7 +198,7 @@ curl -i -X GET "http://localhost:9551/api/msgbox/push"
 
 ```
 HTTP/1.1 200 OK
-Content-Type: application/json
+Content-Type: text/plain
 Date: Mon, 07 Dec 2026 22:37:46 GMT
 Content-Length: 4
 
@@ -223,7 +233,7 @@ Content-Length: 19
 - `415` - unsupported remote type (2)
 - `418` - got bad response from node
 - `500` - load/push message from/to database
-- `503` - request was sent but no response was received
+- `502` - request was sent but no response was received
 
 #### 3.1. GET Request
 
@@ -250,12 +260,12 @@ Content-Length: 90
 - `405` - invalid method (not GET)
 - `415` - unsupported remote type (2)
 - `418` - invalid response from node
-- `503` - request was sent but no response was received
+- `502` - request was sent but no response was received
 
 #### 4.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:8080/api/msgbox/size?friend=Bob"
+curl -i -X GET "http://localhost:9551/api/msgbox/size?friend=Bob"
 ```
 
 #### 4.1. GET Response

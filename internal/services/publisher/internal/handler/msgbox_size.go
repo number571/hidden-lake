@@ -78,7 +78,7 @@ func HandleMsgboxSizeAPI(
 		rsp, err := pHlkClient.FetchRequest(pCtx, aliasName, req)
 		if err != nil {
 			pLogger.PushWarn(logBuilder.WithMessage("no_response"))
-			_ = api.Response(pW, http.StatusServiceUnavailable, "failed: no response")
+			_ = api.Response(pW, http.StatusBadGateway, "failed: no response")
 			return
 		}
 		if rsp.GetCode() != http.StatusOK {

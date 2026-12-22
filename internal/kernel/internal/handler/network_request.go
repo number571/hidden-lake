@@ -23,14 +23,13 @@ func HandleNetworkRequestAPI(
 	return func(pW http.ResponseWriter, pR *http.Request) {
 		logBuilder := http_logger.NewLogBuilder(pkg_settings.GetAppShortNameFMT(), pR)
 
-		var vRequest = &request.SRequest{}
-
 		if pR.Method != http.MethodPost && pR.Method != http.MethodPut {
 			pLogger.PushWarn(logBuilder.WithMessage(http_logger.CLogMethod))
 			_ = api.Response(pW, http.StatusMethodNotAllowed, "failed: incorrect method")
 			return
 		}
 
+		var vRequest = &request.SRequest{}
 		if err := json.NewDecoder(pR.Body).Decode(vRequest); err != nil {
 			pLogger.PushWarn(logBuilder.WithMessage(http_logger.CLogDecodeBody))
 			_ = api.Response(pW, http.StatusConflict, "failed: decode request")

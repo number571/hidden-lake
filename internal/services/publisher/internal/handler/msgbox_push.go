@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/number571/go-peer/pkg/logger"
@@ -40,14 +41,14 @@ func HandleMsgboxPushAPI(
 		}
 
 		if pR.Method == http.MethodGet {
-			sizes, err := limiter.GetLimitOnPushRequestSize(pCtx, pHlkClient)
+			size, err := limiter.GetLimitOnPushRequestSize(pCtx, pHlkClient)
 			if err != nil {
 				pLogger.PushErro(logBuilder.WithMessage("get_limit"))
 				_ = api.Response(pW, http.StatusBadGateway, "failed: get limit")
 				return
 			}
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-			_ = api.Response(pW, http.StatusOK, sizes)
+			_ = api.Response(pW, http.StatusOK, strconv.FormatUint(size, 10))
 			return
 		}
 
@@ -154,7 +155,7 @@ func HandleMsgboxPushAPI(
 		if remoteType == dto.CRemoteEnabledWithoutWaitResponse {
 			if err := pHlkClient.SendRequest(pCtx, aliasName, req); err != nil {
 				pLogger.PushWarn(logBuilder.WithMessage("send request"))
-				_ = api.Response(pW, http.StatusServiceUnavailable, "failed: send request")
+				_ = api.Response(pW, http.StatusBadGateway, "failed: send request")
 				return
 			}
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
@@ -166,7 +167,7 @@ func HandleMsgboxPushAPI(
 		rsp, err := pHlkClient.FetchRequest(pCtx, aliasName, req)
 		if err != nil {
 			pLogger.PushWarn(logBuilder.WithMessage("no_response"))
-			_ = api.Response(pW, http.StatusServiceUnavailable, "failed: no response")
+			_ = api.Response(pW, http.StatusBadGateway, "failed: no response")
 			return
 		}
 

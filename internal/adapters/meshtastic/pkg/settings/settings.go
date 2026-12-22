@@ -29,11 +29,6 @@ const (
 const (
 	CPathYML = CAppShortName + ".yml"
 	CPathDB  = CAppShortName + ".db"
-
-	// indirect paths (internal/utils/runner/script)
-	CPathPy   = CAppShortName + ".py"
-	CPathVenv = CAppShortName + ".venv"
-	CPathTxt  = CAppShortName + ".txt"
 )
 
 func GetExternalAddress() string {

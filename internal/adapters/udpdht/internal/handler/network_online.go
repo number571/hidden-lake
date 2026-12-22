@@ -49,14 +49,14 @@ func HandleNetworkOnlineAPI(
 			}
 
 			u, err := url.Parse(strings.TrimSpace(string(connectBytes)))
-			if err != nil {
+			if err != nil || u.Host == "" {
 				pLogger.PushWarn(logBuilder.WithMessage("read_connect"))
 				_ = api.Response(pW, http.StatusTeapot, "failed: connect is nil")
 				return
 			}
 			if u.Scheme != pkg_settings.CAppAdapterName {
 				pLogger.PushWarn(logBuilder.WithMessage("scheme_rejected"))
-				_ = api.Response(pW, http.StatusAccepted, "rejected: scheme != http")
+				_ = api.Response(pW, http.StatusAccepted, "rejected: scheme != udpdht")
 				return
 			}
 

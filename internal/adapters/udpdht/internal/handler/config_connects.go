@@ -48,7 +48,7 @@ func HandleConfigConnectsAPI(
 		}
 
 		u, err := url.Parse(strings.TrimSpace(string(connectBytes)))
-		if err != nil {
+		if err != nil || u.Host == "" {
 			pLogger.PushWarn(logBuilder.WithMessage("read_connect"))
 			_ = api.Response(pW, http.StatusTeapot, "failed: connect is nil")
 			return

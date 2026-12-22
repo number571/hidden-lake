@@ -38,7 +38,7 @@ var (
 			WithDescription("set type [local|personal|public]").
 			WithDefinedValue("personal"),
 		flag.NewFlagBuilder("-d", "--do").
-			WithDescription("set runner [list|info|download|upload|delete]").
+			WithDescription("set runner [list|info|download|upload|delete|proc|cancel]").
 			WithDefinedValue(""),
 		flag.NewFlagBuilder("-a", "--arg").
 			WithDescription("set argument for runner <page|file>").

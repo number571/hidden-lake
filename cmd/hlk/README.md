@@ -122,7 +122,7 @@ $ hlk --path /root --network xxx
 
 ## Example
 
-There are five nodes in the network `send_hls`, `recv_hls` and `middle_hla_tcp_1`, `middle_hla_tcp_2`, `middle_hla_tcp_3`. The `send_his` and `recv_hls` nodes connects to `middle_hla_tcp_1`, `middle_hla_tcp_3`. As a result, a link of the form `send_his <-> middle_hla_tcp_1 <-> middle_hla_tcp_2 <-> middle_hla_tcp_3 <-> recv_hls` is created. Due to the specifics of HLK, the centralized `middle_hla_tcp` nodes does not violate the security and anonymity of the `send_hls` and `recv_hls` subjects in any way. 
+There are five nodes in the network `send_hls`, `recv_hls` and `middle_hla_tcp_1`, `middle_hla_tcp_2`, `middle_hla_tcp_3`. The `send_hls` and `recv_hls` nodes connects to `middle_hla_tcp_1`, `middle_hla_tcp_3`. As a result, a link of the form `send_hls <-> middle_hla_tcp_1 <-> middle_hla_tcp_2 <-> middle_hla_tcp_3 <-> recv_hls` is created. Due to the specifics of HLK, the centralized `middle_hla_tcp` nodes does not violate the security and anonymity of the `send_hls` and `recv_hls` subjects in any way. 
 
 The `recv_hls` node contains its `echo_service`, which performs the role of redirecting the request body back to the client as a response. Access to this service is carried out by its alias `hidden-echo-service`, put forward by the recv_hls node.
 
@@ -145,7 +145,7 @@ func echoPage(w http.ResponseWriter, r *http.Request) {
 ...
 ```
 
-Identification between `recv_hls` and `send_hls` nodes is performed using public keys. This is the main method of identification and routing in the HLK network. IP addresses are only needed to connect to such a network and no more. Requests and responses structure are HEX encoded.
+Identification between `recv_hls` and `send_hls` nodes is performed using public keys. This is the main method of identification and routing in the HLK network. IP addresses are only needed to connect to such a network and no more. 
 
 Structure of request. The body `hello, world!` is encoded base64.
 ```bash
@@ -171,9 +171,7 @@ Logs from one another connected node. When sending requests and receiving respon
 Send request
 ```bash
 $ cd examples/echo_service
-$ make request # go run ./_request/main.go
-# OR
-$ ./_request/request.sh
+$ make request 
 ```
 
 Get response
@@ -304,10 +302,9 @@ success: delete connection
 - `404` - friend not found (del)
 - `405` - invalid method (not GET, POST, DELETE)
 - `406` - friend already exist (add)
-- `409` - failed decode JSON friend structure
+- `409` - failed decode JSON friend structure / read request body
 - `418` - receive void aliasName string
 - `500` - failed update map of friends
-- `502` - get response from HLA (get, add, del)
 
 #### 3.1. GET Request
 
@@ -379,12 +376,14 @@ curl -i -X GET http://localhost:9572/api/config/settings
 HTTP/1.1 200 OK
 Content-Type: application/json
 Date: Sun, 12 Nov 2023 19:01:38 GMT
-Content-Length: 120
+Content-Length: 84
 ```
 
 ```json
-{"message_size_bytes":8192,"queue_period_ms":5000,"work_size_bits":22}
+{"crypto_scheme_type":"hybrid","anonymity_alg_type":"qbp","payload_size_bytes":3615}
 ```
+
+> Full config response from code: [config.go](../../pkg/api/kernel/config/config.go)
 
 ### 5. /api/network/online
 
@@ -485,5 +484,5 @@ Date: Sun, 06 Aug 2023 23:21:20 GMT
 Content-Length: 18
 Content-Type: text/plain; charset=utf-8
 
-success: broadcast
+success: send
 ```

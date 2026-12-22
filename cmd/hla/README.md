@@ -118,11 +118,12 @@ hidden-lake-adapter=`<proto>`
 ### 2. /api/config/connects
 
 - `200` - return list of connections / add connection / del connection
-- `202` - got connection with scheme != http  
+- `202` - got connection with scheme != {proto}  
+- `204` - not supported operation
 - `405` - invalid method (not GET, POST, DELETE)
 - `409` - failed read HTTP request body
 - `418` - receive void connect string
-- `502` - get response from HLA (get, add, del)
+- `500` - update connections in config 
 
 #### 2.1. GET Request
 
@@ -194,20 +195,24 @@ curl -i -X GET http://localhost:9502/api/config/settings
 HTTP/1.1 200 OK
 Content-Type: application/json
 Date: Sun, 12 Nov 2023 19:01:38 GMT
-Content-Length: 120
+Content-Length: 2
 ```
 
 ```json
-{"message_size_bytes":8192,"queue_period_ms":5000,"work_size_bits":22}
+{}
 ```
+
+> Full config response from code (HLA=http): [config.go](../../pkg/api/adapters/http/config/config.go)
 
 ### 4. /api/network/online
 
 - `200` - return list of online connections / del online connection  
-- `202` - got connection with scheme != http  
+- `202` - got connection with scheme != {proto}  
+- `204` - not supported operation
 - `405` - invalid method (not GET, DELETE)
 - `409` - failed read connect string
-- `502` - get response from HLA (get, del)
+- `418` - parse connect input
+- `500` - delete online connection
 
 #### 4.1. GET Request
 
@@ -256,7 +261,7 @@ success: delete online connection
 #### 5.1. GET Request
 
 ```bash
-curl -i -X GET http://localhost:9502/adapter/consume
+curl -i -X GET http://localhost:9502/adapter/consume?sid=some_application_id
 ```
 
 #### 5.1. GET Response
@@ -278,7 +283,6 @@ e58202a25defe175e0734800c86fc6bf038475405d718713aed11fa4c7d23ee57faeca2b094e5ca7
 - `405` - invalid method (not POST)
 - `418` - invalid message size
 - `500` - channel messages overflow
-- `502` - get response from HLA (get, del)
 
 #### 6.1. POST Request
 

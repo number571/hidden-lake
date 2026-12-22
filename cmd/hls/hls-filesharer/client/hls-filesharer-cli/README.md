@@ -14,7 +14,7 @@ $ hls-filesharer-cli --service {{HLS-address}} --path {{path-to-files}} --type {
 # path    = path to store download files (default .)
 # type    = type of storage [local|personal|public] (default personal)
 # friend  = alias name of the friend
-# do      = function to run [list|info|download|upload|delete]
+# do      = function to run [list|info|download|upload|delete|proc|cancel]
 # arg     = arguments of the function
 ```
 
@@ -122,7 +122,7 @@ $ hls-filesharer-cli -f {{friend-name}} -t local -d upload -a {{path-to-file}}
 
 ```bash
 ### Delete file (public) ###
-$ hls-filesharer-cli t local -d delete -a {{filename}}
+$ hls-filesharer-cli -t local -d delete -a {{filename}}
 ```
 
 ```bash

@@ -122,7 +122,7 @@ hidden-lake-service=notifier
 
 ### 2. /api/chan/notify
 
-- `200` - return limit size (GET) or timestamp (POST)
+- `200` - return limit size (GET) or "ok" (POST)
 - `400` - invalid input params (friend, body)
 - `405` - invalid method (not GET, POST)
 - `409` - failed read HTTP request body

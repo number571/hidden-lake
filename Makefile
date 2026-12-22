@@ -126,3 +126,4 @@ git-push:
 clone-project-into-file:
 	find "$$(go list -m -f '{{.Dir}}' github.com/number571/go-peer)/pkg" -name "*.go" -exec head -n 100000 {} + > test/result/go-peer.txt
 	find . -name "*.go" ! -name "*.pb.go" -exec head -n 100000 {} + > test/result/hidden-lake.txt
+	find "./cmd/" -type f -name "*.md" -exec head -n 100000 {} + > test/result/hidden-lake-docs.txt

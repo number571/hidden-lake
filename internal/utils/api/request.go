@@ -12,6 +12,8 @@ import (
 	"github.com/number571/go-peer/pkg/encoding"
 )
 
+const cMaxResponseBodySize = 64 << 20 // 64 MiB
+
 func RequestWithReader(
 	pCtx context.Context,
 	pClient *http.Client,
@@ -154,7 +156,7 @@ func Request(
 }
 
 func loadResponse(pStatusCode int, pReader io.ReadCloser) ([]byte, error) {
-	resp, err := io.ReadAll(pReader)
+	resp, err := io.ReadAll(io.LimitReader(pReader, cMaxResponseBodySize))
 	if err != nil {
 		return nil, errors.Join(ErrReadResponse, err)
 	}

@@ -61,7 +61,7 @@ $ make
 Than run command
 ```bash
 $ cd examples/filesharer
-$ ./_request/raw/request.sh
+$ make request-test-download-file
 ```
 
 Got response
@@ -225,12 +225,11 @@ curl -i -X GET "http://localhost:9541/api/remote/list/proc"
 
 ```
 HTTP/1.1 200 OK
-F-H: 7d0c64e050a2c31c
 Date: Mon, 19 Jan 2026 08:05:06 GMT
-Content-Length: 60
+Content-Length: 41
 Content-Type: application/json; charset=utf-8
 
-[{"n":"example.txt","f":"Bob","p":"false"}]
+[{"n":"example.txt","f":"Bob","p":false}]
 ```
 
 ### 4. /api/remote/file
@@ -238,6 +237,7 @@ Content-Type: application/json; charset=utf-8
 - `200` - return file content / delete file
 - `202` - download process already exist 
 - `400` - invalid input params (friend, name, pub)
+- `404` - file not found (on DELETE)
 - `405` - invalid method (not GET, DELETE)
 - `418` - invalid response from node
 - `500` - mkdir storage, remove file, build/read stream, open file
@@ -288,7 +288,7 @@ success: delete file
 #### 5.1. GET Request
 
 ```bash
-curl -i -X GET "http://localhost:9541/api/remote/file/proc?friend=&name=example.txt&pub=false"
+curl -i -X GET "http://localhost:9541/api/remote/file/proc?friend=Bob&name=example.txt&pub=false"
 ```
 
 #### 5.1. GET Response
@@ -296,10 +296,10 @@ curl -i -X GET "http://localhost:9541/api/remote/file/proc?friend=&name=example.
 ```
 HTTP/1.1 200 OK
 Date: Sun, 01 Feb 2026 16:11:23 GMT
-Content-Length: 101
+Content-Length: 69
 Content-Type: application/json; charset=utf-8
 
-{{"n":"example.txt","f":"Bob","p":"false"},{"i":0,"d":0,"s":0}}
+{"k":{"n":"example.txt","f":"Bob","p":false},"v":{"i":0,"d":0,"s":0}}
 ```
 
 #### 5.2. DELETE Request
@@ -314,7 +314,7 @@ curl -i -X DELETE "http://localhost:9541/api/remote/file/proc?friend=Alice&name=
 HTTP/1.1 200 OK
 Content-Type: text/plain
 Date: Sun, 01 Feb 2026 16:15:34 GMT
-Content-Length: 0
+Content-Length: 24
 
 success: cancel download
 ```
@@ -375,6 +375,7 @@ Content-Length: 27
 - `400` - invalid input params (friend, name)
 - `404` - file not found
 - `405` - invalid method (not GET, POST, DELETE)
+- `409` - file already exist on write
 - `500` - mkdir, create/open/remove file
 
 #### 8.1. GET Request
@@ -423,7 +424,7 @@ curl -i -X DELETE "http://localhost:9541/api/local/file?friend=Alice&name=exampl
 HTTP/1.1 200 OK
 Content-Type: text/plain
 Date: Sun, 01 Feb 2026 16:15:34 GMT
-Content-Length: 0
+Content-Length: 20
 
 success: delete file
 ```
@@ -448,7 +449,7 @@ curl -i -X GET "http://localhost:9541/api/local/file/info?friend=&name=example.t
 HTTP/1.1 200 OK
 Content-Type: application/json
 Date: Sun, 01 Feb 2026 16:17:12 GMT
-Content-Length: 138
+Content-Length: 73
 
 {"n":"example.txt","s":14,"h":"7d0c64e050a2c31cd2d5266b2923ca51b95e97e2"}
 ```
