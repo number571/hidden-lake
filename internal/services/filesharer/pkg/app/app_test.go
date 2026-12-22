@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -151,5 +152,41 @@ func TestInitApp(t *testing.T) {
 	}
 	if _, err := InitApp([]string{"--path", tcTestdataPath + "failed"}, tgFlags); err == nil {
 		t.Fatal("success init app with invalid config")
+	}
+}
+
+func TestAppAndInitErrors(t *testing.T) {
+	t.Parallel()
+
+	// 1. Ошибка ErrMkdirPath в InitApp
+	blockingFile := filepath.Join(t.TempDir(), "blocking_file")
+	if err := os.WriteFile(blockingFile, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InitApp([]string{"--path", filepath.Join(blockingFile, "sub")}, tgFlags); !errors.Is(err, ErrMkdirPath) {
+		t.Fatalf("expected ErrMkdirPath, got: %v", err)
+	}
+
+	// 2. Ошибка ErrSetBuild в InitApp (битый hl-settings.yml)
+	dirBadBuild := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirBadBuild, "hl-settings.yml"), []byte(":::invalid_yaml"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InitApp([]string{"--path", dirBadBuild}, tgFlags); !errors.Is(err, ErrSetBuild) {
+		t.Fatalf("expected ErrSetBuild, got: %v", err)
+	}
+
+	// 3. Ошибка ErrInitSTG в Run (hls-filesharer.stg заблокирован файлом)
+	dirBadStg := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirBadStg, pkg_settings.CPathSTG), []byte("not-a-dir"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.InitConfig(filepath.Join(dirBadStg, pkg_settings.CPathYML), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp(cfg, dirBadStg)
+	if err := app.Run(context.Background()); !errors.Is(err, ErrInitSTG) {
+		t.Fatalf("expected ErrInitSTG, got: %v", err)
 	}
 }

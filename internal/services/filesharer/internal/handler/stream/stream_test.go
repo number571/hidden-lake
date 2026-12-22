@@ -1,12 +1,16 @@
 package stream
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/number571/go-peer/pkg/crypto/hashing"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
@@ -334,4 +338,96 @@ func (p *sFileInfo) ToBytes() []byte {
 
 func (p *sFileInfo) ToString() string {
 	return string(p.ToBytes())
+}
+
+func TestStreamReaderExtra(t *testing.T) {
+	t.Parallel()
+
+	fileBytes, err := os.ReadFile("./testdata/file.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fInfo := newFileInfoFromBytes("file.txt", fileBytes)
+	tmpDir := t.TempDir()
+
+	// 1. Временный файл больше ожидаемого размера (invalidSize) -> пересоздаётся
+	oversizedTmp := filepath.Join(tmpDir, "oversized.tmp")
+	if err := os.WriteFile(oversizedTmp, make([]byte, len(fileBytes)+50), 0600); err != nil {
+		t.Fatal(err)
+	}
+	stream1, err := BuildStreamReader(
+		context.Background(),
+		0,
+		oversizedTmp,
+		"alias_name",
+		newTsHLSClient(0, fileBytes, 0),
+		fInfo,
+		false,
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := io.ReadAll(stream1)
+	if err != nil {
+		t.Fatalf("expected successful read after recreating oversized temp file, got %v", err)
+	}
+	if !bytes.Equal(got, fileBytes) {
+		t.Fatal("data mismatch after recreating oversized temp file")
+	}
+
+	// 2. Просроченный временный файл (ModTime старше 30 дней) -> пересоздаётся
+	expiredTmp := filepath.Join(tmpDir, "expired.tmp")
+	if err := os.WriteFile(expiredTmp, []byte("corrupted-old-prefix"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := time.Now().Add(-35 * 24 * time.Hour)
+	if err := os.Chtimes(expiredTmp, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	stream2, err := BuildStreamReader(
+		context.Background(),
+		0,
+		expiredTmp,
+		"alias_name",
+		newTsHLSClient(0, fileBytes, 0),
+		fInfo,
+		false,
+		nil,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got2, err := io.ReadAll(stream2)
+	if err != nil {
+		t.Fatalf("expected successful read after recreating expired temp file, got %v", err)
+	}
+	if !bytes.Equal(got2, fileBytes) {
+		t.Fatal("data mismatch after recreating expired temp file")
+	}
+
+	// 3. Ошибка записи в temp-файл (ErrAppendToTempFile), когда temp-файл переведён в read-only (0400)
+	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
+		roTmp := filepath.Join(tmpDir, "readonly.tmp")
+		stream3, err := BuildStreamReader(
+			context.Background(),
+			0,
+			roTmp,
+			"alias_name",
+			newTsHLSClient(0, fileBytes, 0),
+			fInfo,
+			false,
+			nil,
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(roTmp, 0400); err != nil {
+			t.Fatal(err)
+		}
+		buf := make([]byte, 8)
+		if _, err := stream3.Read(buf); !errors.Is(err, ErrAppendToTempFile) {
+			t.Fatalf("expected ErrAppendToTempFile, got %v", err)
+		}
+	}
 }

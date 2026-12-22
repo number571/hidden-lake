@@ -799,3 +799,115 @@ func newTestTorMessage(adapterSettings adapters.ISettings, payloadSize uint64) l
 		random.NewRandom().GetBytes(payloadSize),
 	)
 }
+
+type mockDummyListener struct { //nolint:unused
+	closed bool
+}
+
+func (m *mockDummyListener) Accept() (net.Conn, error) { return nil, net.ErrClosed }   //nolint:unused
+func (m *mockDummyListener) Close() error              { m.closed = true; return nil } //nolint:unused
+func (m *mockDummyListener) Addr() net.Addr            { return &net.TCPAddr{} }       //nolint:unused
+
+func TestTorAdapterExtraCoverage(t *testing.T) {
+	t.Parallel()
+
+	const msgSize = 256
+	adapterSettings := adapters.NewSettings(&adapters.SSettings{
+		FMessageSizeBytes: msgSize,
+		FWorkSizeBits:     0,
+		FNetworkKey:       "tor-extra-net",
+	})
+
+	noopLogger := logger.NewLogger(
+		logger.NewSettings(&logger.SSettings{}),
+		func(_ logger.ILogArg) string { return "" },
+	)
+
+	// 1. runOnionService когда fOnionService == nil -> ErrNotInitialized
+	adapter := NewTorAdapter(
+		NewSettings(&SSettings{
+			FAdapterSettings: adapterSettings,
+			FServeSettings: &SServeSettings{
+				FSubscribeID:   "extra-sub",
+				FReadTimeout:   150 * time.Millisecond,
+				FHandleTimeout: time.Second,
+			},
+		}),
+		cache.NewLRUCache(16),
+		func() []string { return []string{"peerinvalid"} },
+		nil,
+	).WithLogger("TOR", noopLogger)
+
+	impl := adapter.(*sTorAdapter)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	wg := &sync.WaitGroup{}
+	wg.Add(1)
+	chErr := make(chan error, 1)
+	go impl.runOnionService(ctx, wg, chErr)
+	wg.Wait()
+
+	select {
+	case err := <-chErr:
+		if !errors.Is(err, ErrNotInitialized) {
+			t.Fatalf("expected ErrNotInitialized from runOnionService, got: %v", err)
+		}
+	default:
+		t.Fatal("expected error in chErr from runOnionService")
+	}
+
+	// 2. runSubscriber до инициализации fTorDialer -> проходит ветку ErrNotInitialized
+	subCtx, subCancel := context.WithCancel(ctx)
+	subWG := &sync.WaitGroup{}
+	subWG.Add(1)
+	go impl.runSubscriber(subCtx, subWG, make(chan error, 1))
+	time.Sleep(1200 * time.Millisecond)
+	subCancel()
+	subWG.Wait()
+
+	// 3. disable() при fOnionService == nil и fTor == nil
+	if err := impl.disable(func() {}, &sync.WaitGroup{})(); err != nil {
+		t.Fatalf("unexpected error from disable: %v", err)
+	}
+
+	// 4. enable() с относительным FExePath (покрытие filepath.Abs(absExePath))
+	adapterRelExe := NewTorAdapter(
+		NewSettings(&SSettings{
+			FServeSettings: &SServeSettings{
+				FDataDir: t.TempDir(),
+				FExePath: "./relative-nonexistent-tor-bin",
+			},
+		}),
+		cache.NewLRUCache(8),
+		func() []string { return nil },
+		nil,
+	)
+	if err := adapterRelExe.Run(ctx); err == nil {
+		t.Fatal("expected error with relative nonexistent ExePath")
+	}
+
+	// 5. consumeMessage: сначала пустой ответ (204 NoContent), затем невалидные данные -> ошибка декодирования
+	onionPeer := "peerbadresponseaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	var callCount int32
+	badSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		callCount++
+		if callCount == 1 {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("not-a-valid-layer1-message"))
+	}))
+	defer badSrv.Close()
+
+	socksAddr, closeSocks := startLocalSocks5Router(t, map[string]string{
+		onionPeer + onionDomain + ":80": strings.TrimPrefix(badSrv.URL, "http://"),
+	})
+	defer closeSocks()
+
+	dialer := &tor.Dialer{Dialer: &socks5ClientDialer{proxyAddr: socksAddr}}
+	if _, err := impl.consumeMessage(ctx, dialer, onionPeer); err == nil {
+		t.Fatal("expected error on invalid message body, got nil")
+	}
+}

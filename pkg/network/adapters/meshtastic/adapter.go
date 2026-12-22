@@ -144,9 +144,19 @@ func (p *sMeshtasticAdapter) Consume(pCtx context.Context) (layer1.IMessage, err
 func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 	msgSize := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 
+	ctx, cancel := context.WithCancel(pCtx)
+	defer cancel()
+
+	done := make(chan struct{})
 	go func() {
-		<-pCtx.Done()
+		defer close(done)
+		<-ctx.Done()
 		_ = p.fSerialRadio.close() // break reader
+	}()
+
+	defer func() {
+		cancel()
+		<-done
 	}()
 
 	for {
