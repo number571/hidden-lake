@@ -124,5 +124,5 @@ git-push:
 ### CLONE CODE
 
 clone-project-into-file:
-	find "$$(go list -m -f '{{.Dir}}' github.com/number571/go-peer)/pkg" -name "*.go" ! -name "*_test.go" -exec head -n 100000 {} + > test/_todo/gopeer_pkg.txt
-	find . -name "*.go" ! -name "*_test.go" ! -name "*.pb.go" -exec head -n 100000 {} + > test/_todo/hidden_lake_code.txt
+	find "$$(go list -m -f '{{.Dir}}' github.com/number571/go-peer)/pkg" -name "*.go" -exec head -n 100000 {} + > test/result/go-peer.txt
+	find . -name "*.go" ! -name "*.pb.go" -exec head -n 100000 {} + > test/result/hidden-lake.txt

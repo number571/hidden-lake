@@ -13,14 +13,15 @@ func (err *SError) Error() string {
 }
 
 var (
-	ErrRunning        = &SError{"app running"}
-	ErrService        = &SError{"service"}
-	ErrClose          = &SError{"close"}
-	ErrInitDB         = &SError{"init database"}
-	ErrExist          = &SError{"exist"}
-	ErrInitConfig     = &SError{"init config"}
-	ErrLoadPrivateKey = &SError{"load private key"}
-	ErrSetBuild       = &SError{"set build"}
-	ErrLoadEnv        = &SError{"load env"}
-	ErrMkdirPath      = &SError{"mkdir path"}
+	ErrRunning           = &SError{"app running"}
+	ErrService           = &SError{"service"}
+	ErrClose             = &SError{"close"}
+	ErrInitDB            = &SError{"init database"}
+	ErrExist             = &SError{"exist"}
+	ErrInitConfig        = &SError{"init config"}
+	ErrLoadPrivateKey    = &SError{"load private key"}
+	ErrSetBuild          = &SError{"set build"}
+	ErrLoadEnv           = &SError{"load env"}
+	ErrMkdirPath         = &SError{"mkdir path"}
+	ErrInvalidPrivateKey = &SError{"invalid private key"}
 )

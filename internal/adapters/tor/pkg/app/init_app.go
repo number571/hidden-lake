@@ -67,7 +67,7 @@ func loadOrGenerateKey(privKeyPath, pubKeyPath string) (ed25519.PrivateKey, erro
 		}
 		stdPriv, ok := parsed.(stded25519.PrivateKey)
 		if !ok {
-			return nil, err
+			return nil, ErrInvalidPrivateKey
 		}
 		keyPair := ed25519.FromCryptoPrivateKey(stdPriv)
 		onionID := torutil.OnionServiceIDFromPrivateKey(keyPair)

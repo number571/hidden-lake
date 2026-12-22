@@ -70,7 +70,9 @@ func TestApp(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	doneRun1 := make(chan struct{})
 	go func() {
+		defer close(doneRun1)
 		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			t.Error(err)
 		}
@@ -79,21 +81,24 @@ func TestApp(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	// try twice running
+	doneDouble := make(chan struct{})
 	go func() {
+		defer close(doneDouble)
 		if err := app.Run(ctx); err == nil {
 			t.Error("success double run")
 		}
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	<-doneDouble
 	cancel()
-	time.Sleep(100 * time.Millisecond)
+	<-doneRun1
 
 	ctx1, cancel1 := context.WithCancel(context.Background())
 	defer cancel1()
 
-	// try twice running
+	doneRun2 := make(chan struct{})
 	go func() {
+		defer close(doneRun2)
 		if err := app.Run(ctx1); err != nil && !errors.Is(err, context.Canceled) {
 			t.Error(err)
 		}
@@ -101,6 +106,7 @@ func TestApp(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	cancel1()
+	<-doneRun2
 	_ = os.Remove(tcPathConfig)
 
 	cfg2, err := config.BuildConfig(tcPathConfig, &config.SConfig{
@@ -117,13 +123,17 @@ func TestApp(t *testing.T) {
 	ctx2, cancel2 := context.WithCancel(context.Background())
 	defer cancel2()
 
+	doneRun3 := make(chan struct{})
 	go func() {
+		defer close(doneRun3)
 		if err := app2.Run(ctx2); err != nil && !errors.Is(err, context.Canceled) {
 			t.Error(err)
 		}
 	}()
 
 	time.Sleep(100 * time.Millisecond)
+	cancel2()
+	<-doneRun3
 }
 
 func TestInitApp(t *testing.T) {

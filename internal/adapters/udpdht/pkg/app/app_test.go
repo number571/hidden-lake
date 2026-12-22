@@ -1,219 +1,353 @@
 package app
 
-// import (
-// 	"context"
-// 	"errors"
-// 	"net/http"
-// 	"os"
-// 	"testing"
-// 	"time"
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
 
-// 	"github.com/number571/go-peer/pkg/crypto/random"
-// 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
-// 	"github.com/number571/go-peer/pkg/network"
-// 	"github.com/number571/go-peer/pkg/network/conn"
-// 	"github.com/number571/go-peer/pkg/storage/cache"
-// 	testutils_gopeer "github.com/number571/go-peer/test/utils"
-// 	"github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/app/config"
-// 	"github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/settings"
-// 	"github.com/number571/hidden-lake/internal/utils/flag"
-// 	"github.com/number571/hidden-lake/pkg/api/adapters/http/client"
-// 	"github.com/number571/hidden-lake/pkg/network/adapters"
-// 	testutils "github.com/number571/hidden-lake/test/utils"
-// )
+	"github.com/number571/go-peer/pkg/crypto/random"
+	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
+	"github.com/number571/go-peer/pkg/logger"
+	testutils_gopeer "github.com/number571/go-peer/test/utils"
+	"github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/app/config"
+	"github.com/number571/hidden-lake/internal/adapters/udpdht/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/flag"
+	"github.com/number571/hidden-lake/pkg/api/adapters/http/client"
+	"github.com/number571/hidden-lake/pkg/network/adapters"
+	hla_udpdht "github.com/number571/hidden-lake/pkg/network/adapters/udpdht"
+	testutils "github.com/number571/hidden-lake/test/utils"
+)
 
-// var (
-// 	tgFlags = flag.NewFlagsBuilder(
-// 		flag.NewFlagBuilder("-v", "--version").
-// 			WithDescription("print version of application"),
-// 		flag.NewFlagBuilder("-h", "--help").
-// 			WithDescription("print information about application"),
-// 		flag.NewFlagBuilder("-p", "--path").
-// 			WithDescription("set path to config, database files").
-// 			WithDefinedValue("."),
-// 		flag.NewFlagBuilder("-n", "--network").
-// 			WithDescription("set network key of connections from build").
-// 			WithDefinedValue(""),
-// 	).Build()
-// )
+var (
+	tgFlags = flag.NewFlagsBuilder(
+		flag.NewFlagBuilder("-v", "--version").
+			WithDescription("print version of application"),
+		flag.NewFlagBuilder("-h", "--help").
+			WithDescription("print information about application"),
+		flag.NewFlagBuilder("-p", "--path").
+			WithDescription("set path to config, database files").
+			WithDefinedValue("."),
+		flag.NewFlagBuilder("-n", "--network").
+			WithDescription("set network key of connections from build").
+			WithDefinedValue(""),
+	).Build()
+)
 
-// func TestError(t *testing.T) {
-// 	t.Parallel()
+func TestError(t *testing.T) {
+	t.Parallel()
 
-// 	str := "value"
-// 	err := &SError{str}
-// 	if err.Error() != errPrefix+str {
-// 		t.Fatal("incorrect err.Error()")
-// 	}
-// }
+	str := "value"
+	err := &SError{str}
+	if err.Error() != errPrefix+str {
+		t.Fatal("incorrect err.Error()")
+	}
+}
 
-// const tcPathConfig = "./testdata/"
-// const tcDataConfig = `settings:
-//   message_size_bytes: 8192
-// `
+func TestInitApp(t *testing.T) {
+	t.Parallel()
 
-// func TestInitApp(t *testing.T) {
-// 	t.Parallel()
+	// 1. Успешная инициализация в новой директории
+	dirSuccess := t.TempDir()
+	if _, err := InitApp([]string{"--path", dirSuccess}, tgFlags); err != nil {
+		t.Fatalf("InitApp failed: %v", err)
+	}
 
-// 	testDeleteFiles(tcPathConfig)
-// 	defer testDeleteFiles(tcPathConfig)
+	// 2. Ошибка при создании директории
+	blockingFile := filepath.Join(t.TempDir(), "blocking_file")
+	if err := os.WriteFile(blockingFile, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InitApp([]string{"--path", filepath.Join(blockingFile, "sub")}, tgFlags); !errors.Is(err, ErrMkdirPath) {
+		t.Fatalf("expected ErrMkdirPath, got: %v", err)
+	}
 
-// 	if err := os.WriteFile(tcPathConfig+"hla-udpdht.yml", []byte(tcDataConfig), 0600); err != nil {
-// 		t.Fatal(err)
-// 	}
+	// 3. Ошибка SetBuildByPath (невалидный hl-settings.yml)
+	dirBadBuild := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirBadBuild, "hl-settings.yml"), []byte(":::invalid_yaml"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InitApp([]string{"--path", dirBadBuild}, tgFlags); !errors.Is(err, ErrSetBuild) {
+		t.Fatalf("expected ErrSetBuild, got: %v", err)
+	}
 
-// 	app, err := InitApp([]string{"--path", tcPathConfig}, tgFlags)
-// 	if err != nil {
-// 		t.Fatal(err)
-// 	}
+	// 4. Ошибка InitConfig (невалидный hla-udpdht.yml)
+	dirBadCfg := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dirBadCfg, settings.CPathYML), []byte(":::invalid_yaml"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InitApp([]string{"--path", dirBadCfg}, tgFlags); !errors.Is(err, ErrInitConfig) {
+		t.Fatalf("expected ErrInitConfig, got: %v", err)
+	}
+}
 
-// 	if _, err := InitApp([]string{"--path", tcPathConfig + "/failed"}, tgFlags); err == nil {
-// 		t.Fatal("success init app with invalid config")
-// 	}
+func TestApp(t *testing.T) {
+	t.Parallel()
 
-// 	ctx, cancel := context.WithCancel(context.Background())
-// 	defer cancel()
+	const msgSize = 435
+	workDir := t.TempDir()
+	cfgPath := filepath.Join(workDir, settings.CPathYML)
 
-// 	go func() {
-// 		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-// 			t.Error(err)
-// 		}
-// 	}()
+	cfg, err := config.BuildConfig(cfgPath, &config.SConfig{
+		FSettings: &config.SConfigSettings{
+			FMessageSizeBytes:      msgSize,
+			FWorkSizeBits:          10,
+			FNetworkKey:            "_",
+			FDatabaseEnabled:       true,
+			FBootstrapAddrsEnabled: true,
+		},
+		FAddress: &config.SAddress{
+			FExternal: "127.0.0.1:0",
+			FInternal: testutils.TgAddrs[33],
+		},
+		FBootstrapAddrs: nil,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 
-// 	time.Sleep(100 * time.Millisecond)
-// 	cancel()
-// }
+	runner := NewApp(cfg, workDir)
+	appImpl := runner.(*sApp)
 
-// func testDeleteFiles(path string) {
-// 	_ = os.RemoveAll(path + settings.CPathYML)
-// 	_ = os.RemoveAll(path + settings.CPathDB)
-// }
+	// Подменяем внешний UDPDHT-адаптер на локальный in-memory мок
+	mockExt := newMockUDPDHTAdapter()
+	appImpl.fExtAdapter = mockExt
 
-// func TestApp(t *testing.T) {
-// 	t.Parallel()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-// 	testDeleteFiles("./")
-// 	defer testDeleteFiles("./")
+	runErr := make(chan error, 1)
+	go func() {
+		runErr <- appImpl.Run(ctx)
+	}()
 
-// 	// Run application
-// 	cfg, err := config.BuildConfig(settings.CPathYML, &config.SConfig{
-// 		FSettings: &config.SConfigSettings{
-// 			FMessageSizeBytes: 8192,
-// 			FWorkSizeBits:     10,
-// 			FNetworkKey:       "_",
-// 			FDatabaseEnabled:  true,
-// 		},
-// 		FAddress: &config.SAddress{
-// 			FInternal: testutils.TgAddrs[33],
-// 		},
-// 	})
-// 	if err != nil {
-// 		t.Fatal(err)
-// 	}
+	time.Sleep(100 * time.Millisecond)
+	if err := appImpl.Run(ctx); !errors.Is(err, ErrRunning) {
+		t.Fatalf("expected ErrRunning on double Run, got: %v", err)
+	}
 
-// 	app := NewApp(cfg, ".")
+	intClient := client.NewClient(
+		testutils.TgAddrs[33],
+		"",
+		&http.Client{Timeout: 10 * time.Second},
+		adapters.NewSettings(&adapters.SSettings{
+			FMessageSizeBytes: msgSize,
+			FWorkSizeBits:     10,
+			FNetworkKey:       "_",
+		}),
+	)
 
-// 	ctx, cancel := context.WithCancel(context.Background())
-// 	defer cancel()
+	err = testutils_gopeer.TryN(
+		50,
+		20*time.Millisecond,
+		func() error {
+			return intClient.GetIndex(context.Background(), settings.CAppAdapterName)
+		},
+	)
+	if err != nil {
+		t.Fatalf("internal API not ready: %v", err)
+	}
 
-// 	go func() {
-// 		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-// 			t.Error(err)
-// 		}
-// 	}()
+	// Проверяем внутренние API-эндпоинты
+	if _, err := intClient.GetSettings(ctx); err != nil {
+		t.Fatalf("GetSettings failed: %v", err)
+	}
+	if err := intClient.AddConnection(ctx, "udpdht://room_alpha"); err != nil {
+		t.Fatalf("AddConnection failed: %v", err)
+	}
+	conns, err := intClient.GetConnections(ctx)
+	if err != nil || len(conns) != 1 || conns[0] != "udpdht://room_alpha" {
+		t.Fatalf("unexpected GetConnections: %v, err=%v", conns, err)
+	}
+	onlines, err := intClient.GetOnlines(ctx)
+	if err != nil || len(onlines) != 1 || onlines[0] != "udpdht://127.0.0.1:9999" {
+		t.Fatalf("unexpected GetOnlines: %v, err=%v", onlines, err)
+	}
+	if err := intClient.DelOnline(ctx, "udpdht://127.0.0.1:9999"); err != nil {
+		t.Fatalf("DelOnline failed: %v", err)
+	}
 
-// 	time.Sleep(100 * time.Millisecond)
+	layer1Settings := layer1.NewSettings(&layer1.SSettings{
+		FWorkSizeBits: 10,
+		FNetworkKey:   "_",
+	})
 
-// 	client := client.NewClient(
-// 		testutils.TgAddrs[33],
-// 		&http.Client{Timeout: time.Minute},
-// 		adapters.NewSettings(&adapters.SSettings{
-// 			FMessageSizeBytes: 8192,
-// 			FWorkSizeBits:     10,
-// 			FNetworkKey:       "_",
-// 		}),
-// 	)
+	// 1. Проверяем runIntRelayer: Internal HTTP -> setIntoDB -> ExtAdapter.Produce
+	msg1Bytes := []byte("hello, internal -> udpdht!")
+	msg1Bytes = append(msg1Bytes, random.NewRandom().GetBytes(uint64(msgSize-len(msg1Bytes)))...) //nolint:gosec
+	netMsg1 := layer1.NewMessage(
+		layer1.NewConstructSettings(&layer1.SConstructSettings{
+			FSettings: layer1Settings,
+		}),
+		msg1Bytes,
+	)
 
-// 	err1 := testutils_gopeer.TryN(
-// 		50,
-// 		10*time.Millisecond,
-// 		func() error {
-// 			err := client.GetIndex(context.Background(), settings.CAppAdapterName)
-// 			return err
-// 		},
-// 	)
-// 	if err1 != nil {
-// 		t.Fatal(err1)
-// 	}
+	if err := intClient.ProduceMessage(ctx, netMsg1); err != nil {
+		t.Fatalf("ProduceMessage failed: %v", err)
+	}
 
-// 	layer1Settings := layer1.NewSettings(&layer1.SSettings{
-// 		FWorkSizeBits: 10,
-// 		FNetworkKey:   "_",
-// 	})
+	select {
+	case got := <-mockExt.producedCh:
+		if !bytes.Equal(got.GetHash(), netMsg1.GetHash()) {
+			t.Fatal("produced message hash mismatch")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for message in ExtAdapter.Produce")
+	}
 
-// 	msgBytes := []byte("hello, world!")
-// 	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
-// 	netMsg := layer1.NewMessage(
-// 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-// 			FSettings: layer1Settings,
-// 		}),
-// 		msgBytes,
-// 	)
+	// Повторная отправка отфильтровывается через setIntoDB (ErrExist)
+	if err := intClient.ProduceMessage(ctx, netMsg1); err != nil {
+		t.Fatalf("duplicate ProduceMessage failed: %v", err)
+	}
+	select {
+	case <-mockExt.producedCh:
+		t.Fatal("duplicate message should not be produced twice")
+	case <-time.After(100 * time.Millisecond):
+	}
 
-// 	if err := client.ProduceMessage(ctx, netMsg); err != nil {
-// 		t.Fatal(err)
-// 	}
+	// 2. Проверяем runExtRelayer: ExtAdapter.Consume -> setIntoDB -> IntAdapter.Produce & ExtAdapter.Produce
+	msg2Bytes := []byte("hello, udpdht -> internal!")
+	msg2Bytes = append(msg2Bytes, random.NewRandom().GetBytes(uint64(msgSize-len(msg2Bytes)))...) //nolint:gosec
+	netMsg2 := layer1.NewMessage(
+		layer1.NewConstructSettings(&layer1.SConstructSettings{
+			FSettings: layer1Settings,
+		}),
+		msg2Bytes,
+	)
 
-// 	netNode := network.NewNode(
-// 		network.NewSettings(&network.SSettings{
-// 			FConnSettings: conn.NewSettings(&conn.SSettings{
-// 				FLimitMessageSizeBytes: 8192,
-// 				FWaitReadTimeout:       time.Second,
-// 				FDialTimeout:           time.Second,
-// 				FReadTimeout:           time.Second,
-// 				FWriteTimeout:          time.Second,
-// 				FMessageSettings:       layer1Settings,
-// 			}),
-// 			FAddress:      "",
-// 			FMaxConnects:  1,
-// 			FReadTimeout:  time.Second,
-// 			FWriteTimeout: time.Second,
-// 		}),
-// 		func(ctx context.Context, i1 network.INode, i2 conn.IConn, i3 layer1.IMessage) error {
-// 			return nil
-// 		},
-// 		cache.NewLRUCache(128),
-// 	)
+	consumeResCh := make(chan layer1.IMessage, 1)
+	consumeErrCh := make(chan error, 1)
+	go func() {
+		msg, err := intClient.ConsumeMessage(ctx, "test-sub")
+		if err != nil {
+			consumeErrCh <- err
+			return
+		}
+		consumeResCh <- msg
+	}()
 
-// 	if err := netNode.AddConnection(ctx, testutils.TgAddrs[20]); err != nil {
-// 		t.Fatal(err)
-// 	}
+	time.Sleep(100 * time.Millisecond)
+	mockExt.consumeCh <- netMsg2
 
-// 	if err := netNode.BroadcastMessage(ctx, netMsg); err != nil {
-// 		t.Fatal(err)
-// 	}
+	select {
+	case got := <-mockExt.producedCh:
+		if !bytes.Equal(got.GetHash(), netMsg2.GetHash()) {
+			t.Fatal("relayed message hash mismatch")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for relayed message in ExtAdapter.Produce")
+	}
 
-// 	time.Sleep(100 * time.Millisecond)
+	select {
+	case err := <-consumeErrCh:
+		t.Fatalf("ConsumeMessage failed: %v", err)
+	case consumedInt := <-consumeResCh:
+		if !bytes.Equal(consumedInt.GetHash(), netMsg2.GetHash()) {
+			t.Fatal("internal consumed message hash mismatch")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for ConsumeMessage")
+	}
 
-// 	// try twice running
-// 	go func() {
-// 		if err := app.Run(ctx); err == nil {
-// 			t.Error("success double run")
-// 		}
-// 	}()
+	cancel()
+	if err := <-runErr; !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled on shutdown, got: %v", err)
+	}
+}
 
-// 	time.Sleep(100 * time.Millisecond)
-// 	cancel()
-// 	time.Sleep(100 * time.Millisecond)
+func TestAppDatabaseDisabledAndServiceError(t *testing.T) {
+	t.Parallel()
 
-// 	ctx1, cancel1 := context.WithCancel(context.Background())
-// 	defer cancel1()
+	workDir := t.TempDir()
+	cfgPath := filepath.Join(workDir, settings.CPathYML)
 
-// 	// try twice running
-// 	go func() {
-// 		if err := app.Run(ctx1); err != nil && !errors.Is(err, context.Canceled) {
-// 			t.Error(err)
-// 		}
-// 	}()
-// 	time.Sleep(100 * time.Millisecond)
-// }
+	cfg, err := config.BuildConfig(cfgPath, &config.SConfig{
+		FSettings: &config.SConfigSettings{
+			FMessageSizeBytes: 435,
+			FWorkSizeBits:     10,
+			FNetworkKey:       "_",
+			FDatabaseEnabled:  false,
+		},
+		FAddress: &config.SAddress{
+			FInternal: "",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	runner := NewApp(cfg, workDir)
+	appImpl := runner.(*sApp)
+
+	mockExt := newMockUDPDHTAdapter()
+	mockExt.runErr = errors.New("mock udpdht run failure") //nolint:err113
+	appImpl.fExtAdapter = mockExt
+
+	if err := appImpl.Run(context.Background()); !errors.Is(err, ErrService) {
+		t.Fatalf("expected ErrService when ExtAdapter.Run fails, got: %v", err)
+	}
+}
+
+var (
+	_ hla_udpdht.IUDPDHTAdapter = &mockUDPDHTAdapter{}
+)
+
+type mockUDPDHTAdapter struct {
+	mu         sync.Mutex
+	producedCh chan layer1.IMessage
+	consumeCh  chan layer1.IMessage
+	runErr     error
+}
+
+func newMockUDPDHTAdapter() *mockUDPDHTAdapter {
+	return &mockUDPDHTAdapter{
+		producedCh: make(chan layer1.IMessage, 16),
+		consumeCh:  make(chan layer1.IMessage, 16),
+	}
+}
+
+func (m *mockUDPDHTAdapter) WithLogger(string, logger.ILogger) hla_udpdht.IUDPDHTAdapter {
+	return m
+}
+
+func (m *mockUDPDHTAdapter) GetOnlines() []string {
+	return []string{"127.0.0.1:9999"}
+}
+
+func (m *mockUDPDHTAdapter) DelOnline(string) bool {
+	return true
+}
+
+func (m *mockUDPDHTAdapter) Run(ctx context.Context) error {
+	if m.runErr != nil {
+		return m.runErr
+	}
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func (m *mockUDPDHTAdapter) Produce(ctx context.Context, msg layer1.IMessage) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case m.producedCh <- msg:
+		return nil
+	}
+}
+
+func (m *mockUDPDHTAdapter) Consume(ctx context.Context) (layer1.IMessage, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case msg := <-m.consumeCh:
+		return msg, nil
+	}
+}

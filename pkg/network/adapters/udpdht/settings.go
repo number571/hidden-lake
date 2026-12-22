@@ -42,7 +42,9 @@ type SServeSettings struct {
 func NewSettings(pSett *SSettings) ISettings {
 	if pSett == nil {
 		pSett = &SSettings{
-			FAdapterSettings: adapters.NewSettings(nil),
+			FAdapterSettings: adapters.NewSettings(&adapters.SSettings{
+				FMessageSizeBytes: CLimitMessageSizeBytes,
+			}),
 		}
 	}
 	return (&sSettings{

@@ -1,117 +1,136 @@
 package handler
 
-// import (
-// 	"errors"
-// 	"net/http"
-// 	"net/http/httptest"
-// 	"strings"
-// 	"testing"
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
 
-// 	"github.com/number571/go-peer/pkg/logger"
-// )
+	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
+	"github.com/number571/go-peer/pkg/logger"
+	hla_udpdht "github.com/number571/hidden-lake/pkg/network/adapters/udpdht"
+)
 
-// func TestHandleNetworkOnlineAPI(t *testing.T) {
-// 	t.Parallel()
+func TestHandleNetworkOnlineAPI(t *testing.T) {
+	t.Parallel()
 
-// 	log := logger.NewLogger(
-// 		logger.NewSettings(&logger.SSettings{}),
-// 		func(_ logger.ILogArg) string { return "" },
-// 	)
+	log := logger.NewLogger(
+		logger.NewSettings(&logger.SSettings{}),
+		func(_ logger.ILogArg) string { return "" },
+	)
 
-// 	handler := HandleNetworkOnlineAPI(log, &tsNetworkNode{})
-// 	if err := networkOnlineRequestMethod(handler); err != nil {
-// 		t.Fatal(err)
-// 	}
-// 	if err := networkOnlineRequestGET(handler); err != nil {
-// 		t.Fatal(err)
-// 	}
-// 	if err := networkOnlineRequestURLParse(handler); err != nil {
-// 		t.Fatal(err)
-// 	}
-// 	if err := networkOnlineRequestURLScheme(handler); err != nil {
-// 		t.Fatal(err)
-// 	}
-// 	if err := networkOnlineRequestDelConnection(handler, http.StatusOK); err != nil {
-// 		t.Fatal(err)
-// 	}
+	handler := HandleNetworkOnlineAPI(log, &tsUDPDHTAdapter{fDelOK: true})
+	if err := networkOnlineRequestMethod(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := networkOnlineRequestGET(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := networkOnlineRequestURLParse(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := networkOnlineRequestURLScheme(handler); err != nil {
+		t.Fatal(err)
+	}
+	if err := networkOnlineRequestDelConnection(handler, http.StatusOK); err != nil {
+		t.Fatal(err)
+	}
 
-// 	handlerx := HandleNetworkOnlineAPI(log, &tsNetworkNode{fWithFail: true})
-// 	if err := networkOnlineRequestDelConnection(handlerx, http.StatusInternalServerError); err != nil {
-// 		t.Fatal(err)
-// 	}
-// }
+	handlerFail := HandleNetworkOnlineAPI(log, &tsUDPDHTAdapter{fDelOK: false})
+	if err := networkOnlineRequestDelConnection(handlerFail, http.StatusInternalServerError); err != nil {
+		t.Fatal(err)
+	}
+}
 
-// func networkOnlineRequestMethod(handler http.HandlerFunc) error {
-// 	w := httptest.NewRecorder()
-// 	req := httptest.NewRequest(http.MethodPut, "/", nil)
+func networkOnlineRequestMethod(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPut, "/", nil)
 
-// 	handler(w, req)
-// 	res := w.Result()
-// 	defer func() { _ = res.Body.Close() }()
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
 
-// 	if res.StatusCode != http.StatusMethodNotAllowed {
-// 		return errors.New("bad status code") //nolint: err113
-// 	}
+	if res.StatusCode != http.StatusMethodNotAllowed {
+		return errors.New("bad status code") //nolint: err113
+	}
+	return nil
+}
 
-// 	return nil
-// }
+func networkOnlineRequestGET(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
 
-// func networkOnlineRequestGET(handler http.HandlerFunc) error {
-// 	w := httptest.NewRecorder()
-// 	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
 
-// 	handler(w, req)
-// 	res := w.Result()
-// 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return errors.New("bad status code") //nolint: err113
+	}
+	return nil
+}
 
-// 	if res.StatusCode != http.StatusOK {
-// 		return errors.New("bad status code") //nolint: err113
-// 	}
+func networkOnlineRequestURLParse(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader(":::invalid_url"))
 
-// 	return nil
-// }
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
 
-// func networkOnlineRequestURLParse(handler http.HandlerFunc) error {
-// 	w := httptest.NewRecorder()
-// 	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("94.103.91.81:9581"))
+	if res.StatusCode != http.StatusTeapot {
+		return errors.New("bad status code") //nolint: err113
+	}
+	return nil
+}
 
-// 	handler(w, req)
-// 	res := w.Result()
-// 	defer func() { _ = res.Body.Close() }()
+func networkOnlineRequestURLScheme(handler http.HandlerFunc) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("http://127.0.0.1:9000"))
 
-// 	if res.StatusCode != http.StatusTeapot {
-// 		return errors.New("bad status code") //nolint: err113
-// 	}
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
 
-// 	return nil
-// }
+	if res.StatusCode != http.StatusAccepted {
+		return errors.New("bad status code") //nolint: err113
+	}
+	return nil
+}
 
-// func networkOnlineRequestURLScheme(handler http.HandlerFunc) error {
-// 	w := httptest.NewRecorder()
-// 	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("http://abc"))
+func networkOnlineRequestDelConnection(handler http.HandlerFunc, code int) error {
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("udpdht://127.0.0.1:9001"))
 
-// 	handler(w, req)
-// 	res := w.Result()
-// 	defer func() { _ = res.Body.Close() }()
+	handler(w, req)
+	res := w.Result()
+	defer func() { _ = res.Body.Close() }()
 
-// 	if res.StatusCode != http.StatusAccepted {
-// 		return errors.New("bad status code") //nolint: err113
-// 	}
+	if res.StatusCode != code {
+		return errors.New("bad status code") //nolint: err113
+	}
+	return nil
+}
 
-// 	return nil
-// }
+var (
+	_ hla_udpdht.IUDPDHTAdapter = &tsUDPDHTAdapter{}
+)
 
-// func networkOnlineRequestDelConnection(handler http.HandlerFunc, code int) error {
-// 	w := httptest.NewRecorder()
-// 	req := httptest.NewRequest(http.MethodDelete, "/", strings.NewReader("udpdht://abc"))
+type tsUDPDHTAdapter struct {
+	fDelOK bool
+}
 
-// 	handler(w, req)
-// 	res := w.Result()
-// 	defer func() { _ = res.Body.Close() }()
-
-// 	if res.StatusCode != code {
-// 		return errors.New("bad status code") //nolint: err113
-// 	}
-
-// 	return nil
-// }
+func (p *tsUDPDHTAdapter) Run(context.Context) error                        { return nil }
+func (p *tsUDPDHTAdapter) Produce(context.Context, layer1.IMessage) error   { return nil }
+func (p *tsUDPDHTAdapter) Consume(context.Context) (layer1.IMessage, error) { return nil, nil }
+func (p *tsUDPDHTAdapter) WithLogger(string, logger.ILogger) hla_udpdht.IUDPDHTAdapter {
+	return p
+}
+func (p *tsUDPDHTAdapter) GetOnlines() []string {
+	return []string{"127.0.0.1:9001", "127.0.0.1:9002"}
+}
+func (p *tsUDPDHTAdapter) DelOnline(string) bool {
+	return p.fDelOK
+}

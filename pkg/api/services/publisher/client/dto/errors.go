@@ -1,7 +1,7 @@
 package dto
 
 const (
-	errPrefix = "pkg/api/services/notifier/client/dto = "
+	errPrefix = "pkg/api/services/publisher/client/dto = "
 )
 
 type SError struct {

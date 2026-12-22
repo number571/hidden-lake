@@ -25,7 +25,12 @@ func TestFailedSetBuildByPath(t *testing.T) {
 }
 
 func TestSuccessSetBuildByPath(t *testing.T) {
-	t.Parallel()
+	origSettings := build.GetSettings()
+	origNetworks := build.GetNetworks()
+	t.Cleanup(func() {
+		_ = build.SetSettings(origSettings)
+		_ = build.SetNetworks(origNetworks)
+	})
 
 	if _, err := SetBuildByPath("testdata/success"); err != nil {
 		t.Fatal(err)

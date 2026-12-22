@@ -55,8 +55,13 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 	)
 
 	lruCache := cache.NewLRUCache(buildSettings.FStorageManager.FCacheHashesCap)
+
+	messageSizeBytes := cfgSettings.GetMessageSizeBytes()
+	if messageSizeBytes == 0 {
+		messageSizeBytes = hla_udpdht.CLimitMessageSizeBytes
+	}
 	adaptersSettings := adapters.NewSettings(&adapters.SSettings{
-		FMessageSizeBytes: cfgSettings.GetMessageSizeBytes(),
+		FMessageSizeBytes: messageSizeBytes,
 		FWorkSizeBits:     cfgSettings.GetWorkSizeBits(),
 		FNetworkKey:       cfgSettings.GetNetworkKey(),
 	})

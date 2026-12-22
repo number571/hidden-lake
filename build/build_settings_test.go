@@ -6,7 +6,10 @@ import (
 )
 
 func TestHiddenLakeSettings(t *testing.T) {
-	t.Parallel()
+	orig := GetSettings()
+	t.Cleanup(func() {
+		_ = SetSettings(orig)
+	})
 
 	settings := SSettings{}
 	if err := settings.validate(); err == nil {

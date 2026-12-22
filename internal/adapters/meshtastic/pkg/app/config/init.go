@@ -33,6 +33,9 @@ func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, e
 
 func initConfig() *SConfig {
 	return &SConfig{
+		FSettings: &SConfigSettings{
+			FMessageSizeBytes: meshtastic.CLimitMessageSizeBytes,
+		},
 		FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 		FAddress: &SAddress{
 			FExternal: hla_meshtastic_settings.GetExternalAddress(),

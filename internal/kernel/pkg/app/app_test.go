@@ -119,7 +119,9 @@ func TestApp(t *testing.T) {
 	scheme, _ := hybrid.NewScheme(asymmetric.NewPrivKey(), cfg.GetSettings().GetMessageSizeBytes())
 	app := NewApp(cfg, scheme, ".")
 
+	doneRun1 := make(chan struct{})
 	go func() {
+		defer close(doneRun1)
 		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			t.Error(err)
 		}
@@ -144,24 +146,29 @@ func TestApp(t *testing.T) {
 	}
 
 	// try twice running
+	doneDouble := make(chan struct{})
 	go func() {
+		defer close(doneDouble)
 		if err := app.Run(ctx); err == nil {
 			t.Error("success double run")
 		}
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	<-doneDouble
 	cancel()
-	time.Sleep(100 * time.Millisecond)
+	<-doneRun1
 
 	ctx1, cancel1 := context.WithCancel(context.Background())
 	defer cancel1()
 
-	// try twice running
+	doneRun2 := make(chan struct{})
 	go func() {
+		defer close(doneRun2)
 		if err := app.Run(ctx1); err != nil && !errors.Is(err, context.Canceled) {
 			t.Error(err)
 		}
 	}()
 	time.Sleep(100 * time.Millisecond)
+	cancel1()
+	<-doneRun2
 }

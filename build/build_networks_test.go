@@ -6,7 +6,10 @@ import (
 )
 
 func TestHiddenLakeNetworks(t *testing.T) {
-	t.Parallel()
+	orig := GetNetworks()
+	t.Cleanup(func() {
+		_ = SetNetworks(orig)
+	})
 
 	network := SNetwork{FCryptoSchemeType: "_"}
 	if err := network.validate(); err == nil {

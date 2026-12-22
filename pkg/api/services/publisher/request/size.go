@@ -12,7 +12,6 @@ func NewMsgboxSizeRequest(pPublic bool) hlk_request.IRequest {
 	return hlk_request.NewRequestBuilder().
 		WithMethod(http.MethodGet).
 		WithHost(hls_settings.CAppShortName).
-		WithPath(hls_settings.CSizePath).
 		WithPath(fmt.Sprintf(
 			"%s?pub=%t",
 			hls_settings.CSizePath,

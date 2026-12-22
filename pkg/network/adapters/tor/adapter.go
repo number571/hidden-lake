@@ -53,6 +53,7 @@ type sTorAdapter struct {
 	fTorDialer    *tor.Dialer
 	fOnionService *tor.OnionService
 
+	fLogMtx     sync.RWMutex
 	fShortName  string
 	fLogger     logger.ILogger
 	fDataBroker broker.IDataBroker
@@ -94,9 +95,29 @@ func NewTorAdapter(
 }
 
 func (p *sTorAdapter) WithLogger(pName string, pLogger logger.ILogger) ITorAdapter {
+	p.fLogMtx.Lock()
+	defer p.fLogMtx.Unlock()
+
 	p.fShortName = pName
 	p.fLogger = pLogger
 	return p
+}
+
+func (p *sTorAdapter) getLogger() (string, logger.ILogger) {
+	p.fLogMtx.RLock()
+	defer p.fLogMtx.RUnlock()
+
+	return p.fShortName, p.fLogger
+}
+
+func (p *sTorAdapter) getDialer() (*tor.Dialer, error) {
+	p.fMutex.RLock()
+	defer p.fMutex.RUnlock()
+
+	if p.fTorDialer == nil {
+		return nil, ErrNotInitialized
+	}
+	return p.fTorDialer, nil
 }
 
 func (p *sTorAdapter) Run(pCtx context.Context) error {
@@ -131,8 +152,6 @@ func (p *sTorAdapter) Run(pCtx context.Context) error {
 
 func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 	return func() error {
-		var err error
-
 		dataDir := p.fSettings.GetDataDir()
 		if err := os.MkdirAll(dataDir, 0700); err != nil {
 			return err
@@ -151,7 +170,7 @@ func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 			}
 		}
 
-		p.fTor, err = tor.Start(
+		torInstance, err := tor.Start(
 			pCtx,
 			&tor.StartConf{
 				RetainTempDataDir: true,
@@ -163,7 +182,7 @@ func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 			return err
 		}
 
-		p.fOnionService, err = p.fTor.Listen(
+		onionSvc, err := torInstance.Listen(
 			pCtx,
 			&tor.ListenConf{
 				Version3:    true,
@@ -172,16 +191,22 @@ func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 			},
 		)
 		if err != nil {
+			_ = torInstance.Close()
+			return err
+		}
+
+		torDialer, err := torInstance.Dialer(pCtx, nil)
+		if err != nil {
+			_ = onionSvc.Close()
+			_ = torInstance.Close()
 			return err
 		}
 
 		p.fMutex.Lock()
-		defer p.fMutex.Unlock()
-
-		p.fTorDialer, err = p.fTor.Dialer(pCtx, nil)
-		if err != nil {
-			return err
-		}
+		p.fTor = torInstance
+		p.fOnionService = onionSvc
+		p.fTorDialer = torDialer
+		p.fMutex.Unlock()
 
 		return nil
 	}
@@ -191,8 +216,20 @@ func (p *sTorAdapter) disable(pCancel context.CancelFunc, pWg *sync.WaitGroup) s
 	return func() error {
 		pCancel()
 
-		_ = p.fOnionService.Close()
-		_ = p.fTor.Close()
+		p.fMutex.Lock()
+		onionSvc := p.fOnionService
+		torInstance := p.fTor
+		p.fOnionService = nil
+		p.fTor = nil
+		p.fTorDialer = nil
+		p.fMutex.Unlock()
+
+		if onionSvc != nil {
+			_ = onionSvc.Close()
+		}
+		if torInstance != nil {
+			_ = torInstance.Close()
+		}
 
 		pWg.Wait() // wait canceled context
 
@@ -201,10 +238,12 @@ func (p *sTorAdapter) disable(pCancel context.CancelFunc, pWg *sync.WaitGroup) s
 }
 
 func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
+	shortName, log := p.getLogger()
+
 	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
 	msgGotLen := len(pNetMsg.ToBytes())
 
-	logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+	logBuilder := anon_logger.NewLogBuilder(shortName)
 	logBuilder.
 		WithType(internal_anon_logger.CLogBaseSendNetworkMessage).
 		WithHash(pNetMsg.GetHash()).
@@ -213,12 +252,12 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 		WithConn(hla_tor_settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
+		log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
 
-	if err := p.readyToProduce(logBuilder); err != nil {
-		// internal logging
+	dialer, err := p.readyToProduce(logBuilder, log)
+	if err != nil {
 		return err
 	}
 
@@ -230,10 +269,10 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 	if len(connects) == 0 {
 		if p.fDataBroker.CountSubscribers() > 0 {
 			// produces messages with `adapterConsumeHandler` function
-			p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoHasOnlySubscribers))
+			log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoHasOnlySubscribers))
 			return nil
 		}
-		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
+		log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoConnections))
 		return ErrNoConnections
 	}
 
@@ -246,7 +285,7 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 	for i, conn := range connects {
 		go func(i int, conn string) {
 			defer wg.Done()
-			errs[i] = p.produceMessage(pCtx, conn, pNetMsg)
+			errs[i] = p.produceMessage(pCtx, dialer, conn, pNetMsg)
 		}(i, conn)
 	}
 	wg.Wait()
@@ -272,28 +311,28 @@ func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) err
 	p.fOnlines.fMutex.Unlock()
 
 	if joinedErr := errors.Join(errs...); joinedErr != nil {
-		p.fLogger.PushWarn(logBuilder)
+		log.PushWarn(logBuilder)
 		return joinedErr
 	}
 
-	p.fLogger.PushInfo(logBuilder)
+	log.PushInfo(logBuilder)
 
 	return nil
 }
 
-func (p *sTorAdapter) readyToProduce(pLogBuilder anon_logger.ILogBuilder) error {
+func (p *sTorAdapter) readyToProduce(pLogBuilder anon_logger.ILogBuilder, pLog logger.ILogger) (*tor.Dialer, error) {
 	if ok := p.fMutex.TryRLock(); !ok {
-		p.fLogger.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
-		return ErrNotInitialized
+		pLog.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
+		return nil, ErrNotInitialized
 	}
 	defer p.fMutex.RUnlock()
 
 	if p.fTorDialer == nil {
-		p.fLogger.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
-		return ErrNotInitialized
+		pLog.PushWarn(pLogBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
+		return nil, ErrNotInitialized
 	}
 
-	return nil
+	return p.fTorDialer, nil
 }
 
 func (p *sTorAdapter) Consume(pCtx context.Context) (layer1.IMessage, error) {
@@ -307,6 +346,15 @@ func (p *sTorAdapter) Consume(pCtx context.Context) (layer1.IMessage, error) {
 
 func (p *sTorAdapter) runOnionService(pCtx context.Context, pWg *sync.WaitGroup, pChErr chan<- error) {
 	defer pWg.Done()
+
+	p.fMutex.RLock()
+	onionSvc := p.fOnionService
+	p.fMutex.RUnlock()
+
+	if onionSvc == nil {
+		pChErr <- ErrNotInitialized
+		return
+	}
 
 	mux := http.NewServeMux()
 
@@ -326,19 +374,16 @@ func (p *sTorAdapter) runOnionService(pCtx context.Context, pWg *sync.WaitGroup,
 		_ = httpServer.Close()
 	}()
 
-	if err := httpServer.Serve(p.fOnionService); !errors.Is(err, http.ErrServerClosed) {
+	if err := httpServer.Serve(onionSvc); !errors.Is(err, http.ErrServerClosed) {
 		pChErr <- err
 		return
 	}
 }
 
-func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, pChErr chan<- error) {
+func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, _ chan<- error) {
 	defer pWg.Done()
 
 	connListener := func(addr string, closed chan struct{}) {
-		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
-		logBuilder.WithConn(addr)
-
 		for {
 			select {
 			case <-pCtx.Done():
@@ -346,11 +391,40 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 			case <-closed:
 				return
 			default:
-				msg, err := p.consumeMessage(pCtx, addr)
+				shortName, log := p.getLogger()
+				logBuilder := anon_logger.NewLogBuilder(shortName)
+				logBuilder.WithConn(addr)
+
+				dialer, err := p.getDialer()
 				if err != nil {
-					p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
+					log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnNotInitialized))
 					select {
 					case <-pCtx.Done():
+					case <-closed:
+					case <-time.After(time.Second):
+					}
+					continue
+				}
+
+				reqCtx, reqCancel := context.WithCancel(pCtx)
+				doneWatch := make(chan struct{})
+				go func() {
+					select {
+					case <-closed:
+						reqCancel()
+					case <-doneWatch:
+					}
+				}()
+
+				msg, err := p.consumeMessage(reqCtx, dialer, addr)
+				close(doneWatch)
+				reqCancel()
+
+				if err != nil {
+					log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
+					select {
+					case <-pCtx.Done():
+					case <-closed:
 					case <-time.After(time.Second):
 					}
 					continue
@@ -361,7 +435,7 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 					WithProof(msg.GetProof()).
 					WithSize(len(msg.ToBytes()))
 
-				p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
+				log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
 
 				hash := encoding.HexEncode(msg.GetHash())
 				if ok := p.fCache.Set(hash, []byte{}); !ok {
@@ -369,7 +443,7 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 				}
 
 				if ok := p.pushMessageToChan(msg); !ok {
-					p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
+					log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
 					continue
 				}
 			}
@@ -380,6 +454,12 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 	defer ticker.Stop()
 
 	mapConns := make(map[string]chan struct{})
+	defer func() {
+		for _, ch := range mapConns {
+			close(ch)
+		}
+	}()
+
 	for {
 		select {
 		case <-pCtx.Done():
@@ -387,18 +467,16 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 		case <-ticker.C:
 			conns := p.fConnsGetter()
 			mapCheck := make(map[string]struct{}, len(conns))
-
 			// enrich map
 			for _, c := range conns {
 				mapCheck[c] = struct{}{}
 				if _, ok := mapConns[c]; ok {
 					continue
 				}
-				ch := make(chan struct{}, 1)
+				ch := make(chan struct{})
 				mapConns[c] = ch
 				go connListener(c, ch)
 			}
-
 			// clear map
 			for k, v := range mapConns {
 				if _, ok := mapCheck[k]; !ok {
@@ -410,12 +488,12 @@ func (p *sTorAdapter) runSubscriber(pCtx context.Context, pWg *sync.WaitGroup, p
 	}
 }
 
-func (p *sTorAdapter) produceMessage(pCtx context.Context, pHost string, pMsg layer1.IMessage) error {
+func (p *sTorAdapter) produceMessage(pCtx context.Context, pDialer *tor.Dialer, pHost string, pMsg layer1.IMessage) error {
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
 		"", // external API (no need auth token)
 		&http.Client{
-			Transport: &http.Transport{DialContext: p.fTorDialer.DialContext},
+			Transport: &http.Transport{DialContext: pDialer.DialContext},
 			Timeout:   p.fSettings.GetHandleTimeout(),
 		},
 		p.fSettings.GetAdapterSettings(),
@@ -423,12 +501,12 @@ func (p *sTorAdapter) produceMessage(pCtx context.Context, pHost string, pMsg la
 	return hlaClient.ProduceMessage(pCtx, pMsg)
 }
 
-func (p *sTorAdapter) consumeMessage(pCtx context.Context, pHost string) (layer1.IMessage, error) {
+func (p *sTorAdapter) consumeMessage(pCtx context.Context, pDialer *tor.Dialer, pHost string) (layer1.IMessage, error) {
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
 		"", // external API (no need auth token)
 		&http.Client{
-			Transport: &http.Transport{DialContext: p.fTorDialer.DialContext},
+			Transport: &http.Transport{DialContext: pDialer.DialContext},
 			Timeout:   build.GetSettings().GetHttpCallbackTimeout(),
 		},
 		p.fSettings.GetAdapterSettings(),
@@ -446,18 +524,20 @@ func (p *sTorAdapter) GetOnlines() []string {
 			res = append(res, addr)
 		}
 	}
+
 	return res
 }
 
 func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
+		shortName, log := p.getLogger()
 		adapterSettings := p.fSettings.GetAdapterSettings()
 
-		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+		logBuilder := anon_logger.NewLogBuilder(shortName)
 		logBuilder.WithConn(r.RemoteAddr)
 
 		if r.Method != http.MethodPost {
-			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidRequestMethod))
+			log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidRequestMethod))
 			_ = api.Response(w, http.StatusMethodNotAllowed, "")
 			return
 		}
@@ -467,14 +547,14 @@ func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.Respo
 		msgStr := make([]byte, msgLen)
 		n, err := io.ReadFull(r.Body, msgStr)
 		if err != nil || uint64(n) != msgLen { //nolint:gosec
-			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnFailedReadFullBytes))
+			log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnFailedReadFullBytes))
 			_ = api.Response(w, http.StatusTeapot, "")
 			return
 		}
 
 		msg, err := layer1.LoadMessage(adapterSettings, string(msgStr))
 		if err != nil {
-			p.fLogger.PushWarn(logBuilder.WithType(anon_logger.CLogWarnMessageNull))
+			log.PushWarn(logBuilder.WithType(anon_logger.CLogWarnMessageNull))
 			_ = api.Response(w, http.StatusBadRequest, "")
 			return
 		}
@@ -484,7 +564,7 @@ func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.Respo
 			WithProof(msg.GetProof()).
 			WithSize(len(msg.ToBytes()))
 
-		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
+		log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseRecvNetworkMessage))
 
 		hash := encoding.HexEncode(msg.GetHash())
 		if ok := p.fCache.Set(hash, []byte{}); !ok {
@@ -493,7 +573,7 @@ func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.Respo
 		}
 
 		if ok := p.pushMessageToChan(msg); !ok {
-			p.fLogger.PushErro(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
+			log.PushErro(logBuilder.WithType(internal_anon_logger.CLogWarnMessageChanOverflow))
 			_ = api.Response(w, http.StatusInternalServerError, "")
 			return
 		}
@@ -504,21 +584,21 @@ func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.Respo
 
 func (p *sTorAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.ResponseWriter, r *http.Request) {
 	buildSettings := build.GetSettings()
-
 	return func(w http.ResponseWriter, r *http.Request) {
-		logBuilder := anon_logger.NewLogBuilder(p.fShortName)
+		shortName, log := p.getLogger()
+
+		logBuilder := anon_logger.NewLogBuilder(shortName)
 		logBuilder.WithConn(r.RemoteAddr)
 
 		if r.Method != http.MethodGet {
-			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidRequestMethod))
+			log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidRequestMethod))
 			_ = api.Response(w, http.StatusMethodNotAllowed, "")
 			return
 		}
 
 		sid := r.URL.Query().Get("sid")
-
 		if err := p.fDataBroker.Register(sid); err != nil {
-			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnLimitOfSubscribers))
+			log.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnLimitOfSubscribers))
 			_ = api.Response(w, http.StatusNotAcceptable, "")
 			return
 		}
@@ -528,14 +608,14 @@ func (p *sTorAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.Re
 
 		v, err := p.fDataBroker.Consume(ctx, sid)
 		if err != nil {
-			p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoContent))
+			log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogInfoNoContent))
 			_ = api.Response(w, http.StatusNoContent, "")
 			return
 		}
 
 		msg, ok := v.(layer1.IMessage)
 		if !ok {
-			p.fLogger.PushErro(logBuilder.WithType(internal_anon_logger.CLogErroInvalidMessageType))
+			log.PushErro(logBuilder.WithType(internal_anon_logger.CLogErroInvalidMessageType))
 			_ = api.Response(w, http.StatusInternalServerError, "")
 			return
 		}
@@ -545,7 +625,7 @@ func (p *sTorAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.Re
 			WithProof(msg.GetProof()).
 			WithSize(len(msg.ToBytes()))
 
-		p.fLogger.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseSendNetworkMessage))
+		log.PushInfo(logBuilder.WithType(internal_anon_logger.CLogBaseSendNetworkMessage))
 		_ = api.Response(w, http.StatusOK, msg.ToString())
 	}
 }
