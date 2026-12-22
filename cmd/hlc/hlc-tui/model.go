@@ -363,12 +363,12 @@ func (m *model) tr(ru, en string) string {
 
 func (m *model) statusLabel(st msgStatus) string {
 	switch st {
-	case statusDelivered:
-		return "✓"
+	case statusSent:
+		return "↖"
 	case statusReceived:
 		return "↙"
 	default:
-		return "↖"
+		return "✓"
 	}
 }
 
@@ -1764,7 +1764,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if msgs, ok := m.histories[apiMsg.alias]; ok && apiMsg.msgIdx >= 0 && apiMsg.msgIdx < len(msgs) {
-			msgs[apiMsg.msgIdx].status = statusDelivered
+			msgs[apiMsg.msgIdx].status = statusSent
 			m.histories[apiMsg.alias] = msgs
 			if len(m.friends) > 0 && m.friends[m.selectedIdx] == apiMsg.alias {
 				m.updateViewportContent()

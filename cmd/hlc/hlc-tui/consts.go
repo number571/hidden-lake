@@ -40,8 +40,8 @@ type msgStatus int
 
 const (
 	statusSent msgStatus = iota
-	statusDelivered
 	statusReceived
+	statusDelivered
 )
 
 const (

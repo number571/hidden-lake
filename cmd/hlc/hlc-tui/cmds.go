@@ -133,7 +133,6 @@ func cmdGetFriends() tea.Cmd {
 		if err != nil {
 			return hlkFriendsLoadedMsg{err: err}
 		}
-
 		friends, err := hlkClient.GetFriends(ctx, sett.GetCryptoSchemeType())
 		if err != nil {
 			return hlkFriendsLoadedMsg{err: err}
