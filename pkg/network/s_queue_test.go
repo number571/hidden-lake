@@ -69,10 +69,28 @@ func TestSilentQueue(t *testing.T) {
 		t.Fatal("success dequeue message with canceled context")
 	}
 
-	// message cached into fOutQueue
-	_ = sQueue.EnqueueMessage(key, msg)
-	_ = sQueue.EnqueueMessage(key, msg)
+	// 1. Попадает в fOutQueue
+	if err := sQueue.EnqueueMessage(key, msg); err != nil {
+		t.Fatal(err)
+	}
+	for len(sQueue.(*sSilentQueueProcessor).fOutQueue) == 0 {
+		time.Sleep(time.Millisecond)
+	}
 
+	// 2. Забирается воркером и блокируется на отправке в заполненный fOutQueue
+	if err := sQueue.EnqueueMessage(key, msg); err != nil {
+		t.Fatal(err)
+	}
+	for len(sQueue.(*sSilentQueueProcessor).fInQueue) != 0 {
+		time.Sleep(time.Millisecond)
+	}
+
+	// 3. Заполняет сам буфер fInQueue
+	if err := sQueue.EnqueueMessage(key, msg); err != nil {
+		t.Fatal(err)
+	}
+
+	// 4. Очередь полностью переполнена
 	if err := sQueue.EnqueueMessage(key, msg); err == nil {
 		t.Fatal("success enqueue into overflowed queue")
 	}

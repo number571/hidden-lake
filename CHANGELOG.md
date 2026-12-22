@@ -2,9 +2,15 @@
 
 <!-- ... -->
 
-## v1.12.1~
+## v1.12.2~
 
 *??? ??, ????*
+
+<!-- ... -->
+
+## v1.12.1
+
+*December 23, 2026*
 
 ### IMPROVEMENTS
 
@@ -12,6 +18,7 @@
 - `cmd/hla`: add new adapter HLA=udpdht
 - `cmd/hla`: add new adapter HLA=tor
 - `cmd/hlc`: move external app HL-Client to cmd/hlc/hlc-gui
+- `cmd/hlc`: add new client to cmd/hlc/hlc-tui
 
 ### CHANGES
 
