@@ -40,6 +40,7 @@ type sHTTPSAdapter struct {
 	fSettings   ISettings
 	fNetMsgChan chan layer1.IMessage
 
+	fHTTPClient   *http.Client
 	fCertPool     *x509.CertPool
 	fCertificate  *tls.Certificate
 	fConnsGetter  func() []string
@@ -78,10 +79,19 @@ func NewHTTPSAdapter(
 		fLimitManager: limiter.NewLimitManager(rateLimitParams[0], rateLimitParams[1]),
 		fDataBroker:   broker.NewDataBroker(dataBrokerParam, uint64(len(pSettings.GetAuthMapper()))),
 		fNetMsgChan:   make(chan layer1.IMessage, dataBrokerParam),
-		fCertPool:     pCertPool,
-		fCertificate:  pCertificate,
-		fConnsGetter:  pConnsGetter,
-		fOnlines:      newOnlines(pConnsGetter()),
+		fHTTPClient: &http.Client{
+			Timeout: build.GetSettings().GetHttpCallbackTimeout(),
+			Transport: &http.Transport{
+				TLSClientConfig: &tls.Config{
+					MinVersion: tls.VersionTLS13,
+					RootCAs:    pCertPool,
+				},
+			},
+		},
+		fCertPool:    pCertPool,
+		fCertificate: pCertificate,
+		fConnsGetter: pConnsGetter,
+		fOnlines:     newOnlines(pConnsGetter()),
 		fLogger: logger.NewLogger(
 			logger.NewSettings(&logger.SSettings{}),
 			func(_ logger.ILogArg) string { return "" },
@@ -309,9 +319,13 @@ func (p *sHTTPSAdapter) produceMessage(pCtx context.Context, pConn string, pMsg 
 	if err != nil {
 		return err
 	}
+
+	ctx, cancel := context.WithTimeout(pCtx, p.fSettings.GetHandleTimeout())
+	defer cancel()
+
 	_, _, err = api.Request(
-		pCtx,
-		p.newHTTPClient(),
+		ctx,
+		p.fHTTPClient,
 		http.MethodPost,
 		fmt.Sprintf(cHandleAdapterProduceTemplate, conn[0], url.QueryEscape(conn[1])),
 		http.Header{hla_settings.CAuthTokenHeader: []string{conn[2]}},
@@ -321,11 +335,10 @@ func (p *sHTTPSAdapter) produceMessage(pCtx context.Context, pConn string, pMsg 
 }
 
 func (p *sHTTPSAdapter) consumeMessage(pCtx context.Context, pConn [3]string) (layer1.IMessage, error) {
-	httpClient := p.newHTTPClient()
 	for {
 		_, msgBytes, err := api.Request(
 			pCtx,
-			httpClient,
+			p.fHTTPClient,
 			http.MethodGet,
 			fmt.Sprintf(cHandleAdapterConsumeTemplate, pConn[0], url.QueryEscape(pConn[1])),
 			http.Header{hla_settings.CAuthTokenHeader: []string{pConn[2]}},
@@ -505,18 +518,6 @@ func (p *sHTTPSAdapter) pushMessageToChan(pMsg layer1.IMessage) bool {
 		return true
 	default:
 		return false
-	}
-}
-
-func (p *sHTTPSAdapter) newHTTPClient() *http.Client {
-	return &http.Client{
-		Timeout: build.GetSettings().GetHttpCallbackTimeout(),
-		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{
-				MinVersion: tls.VersionTLS13,
-				RootCAs:    p.fCertPool,
-			},
-		},
 	}
 }
 

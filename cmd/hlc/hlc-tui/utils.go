@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,7 +23,16 @@ var (
 
 func hasNotGraphicCharacters(pS string) bool {
 	for _, c := range pS {
-		if !unicode.IsPrint(c) && c != '\n' && c != '\r' && c != '\t' {
+		if !unicode.IsPrint(c) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasInvalidMessageChars(pS string) bool {
+	for _, c := range pS {
+		if !unicode.IsPrint(c) && c != '\n' {
 			return true
 		}
 	}
@@ -37,6 +47,16 @@ func isValidFileName(name string) bool {
 		return false
 	}
 	return !hasNotGraphicCharacters(name)
+}
+
+func sanitizeSingleLine(s string) string {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(s) {
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 func stripRandomSuffix(fileName string) string {
@@ -58,10 +78,13 @@ func parsePublisherPayload(raw string) (text string, fileName string, isFile boo
 			return "", name, true
 		}
 	}
-	if hasNotGraphicCharacters(raw) {
+	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
+	normalized = strings.ReplaceAll(normalized, "\t", "    ")
+
+	if hasInvalidMessageChars(normalized) {
 		return "<binary data>", "", false
 	}
-	return raw, "", false
+	return normalized, "", false
 }
 
 func plainColsRange(plainLine, substr string) (int, int, bool) {
@@ -188,12 +211,20 @@ func applyOSC8ToLine(renderedLine string, linkSt lipgloss.Style) string {
 		return renderedLine
 	}
 	return urlRegex.ReplaceAllStringFunc(renderedLine, func(rawURL string) string {
-		cleanURL := strings.TrimRight(stripANSI(rawURL), ".,!?;:")
-		if cleanURL == "" {
+		// Убираем любые ANSI-последовательности, которые могли попасть в совпадение
+		cleanRaw := stripANSI(rawURL)
+		cleanURL := strings.TrimRight(cleanRaw, ".,!?;:")
+		suffix := cleanRaw[len(cleanURL):]
+
+		if cleanURL == "" || hasNotGraphicCharacters(cleanURL) {
+			return rawURL
+		}
+		u, err := url.Parse(cleanURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return rawURL
 		}
 		rendered := linkSt.Render(cleanURL)
-		return fmt.Sprintf("\x1b]8;;%s\x07%s\x1b]8;;\x07", cleanURL, rendered)
+		return fmt.Sprintf("\x1b]8;;%s\x07%s\x1b]8;;\x07%s", cleanURL, rendered, suffix)
 	})
 }
 

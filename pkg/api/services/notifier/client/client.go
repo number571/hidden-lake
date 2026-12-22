@@ -85,7 +85,7 @@ func (p *sClient) SendNotification(pCtx context.Context, pFriend string, pBody [
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, pFriend, p.fClientOps.fWaitResponse),
+		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, url.QueryEscape(pFriend), p.fClientOps.fWaitResponse),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)

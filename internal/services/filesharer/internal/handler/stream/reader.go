@@ -112,6 +112,7 @@ func (p *sStream) Read(b []byte) (int, error) {
 	}
 
 	if _, err := p.fHasher.Write(b[:n]); err != nil {
+		_ = os.Remove(p.fTempFile)
 		return 0, errors.Join(ErrHashWriteChunk, err)
 	}
 
@@ -120,12 +121,14 @@ func (p *sStream) Read(b []byte) (int, error) {
 	case p.fPosition < fileSize:
 		return n, nil
 	case p.fPosition > fileSize:
+		_ = os.Remove(p.fTempFile)
 		return 0, ErrInvalidSize
 	default:
 	}
 
 	hashSum := encoding.HexEncode(p.fHasher.Sum(nil))[:hls_filesharer_settings.CTrimHashSizeOnInfo]
 	if hashSum != p.fFileInfo.GetHash() {
+		_ = os.Remove(p.fTempFile)
 		return 0, ErrInvalidHash
 	}
 
@@ -145,8 +148,8 @@ func createTempFile(pTempFile string, pExpectedMaxSize uint64) error {
 		return err
 	}
 	expired := time.Since(stat.ModTime()) > (30 * 24 * time.Hour)
-	oversized := uint64(stat.Size()) > pExpectedMaxSize //nolint: gosec
-	if !expired && !oversized {
+	invalidSize := uint64(stat.Size()) > pExpectedMaxSize //nolint: gosec
+	if !expired && !invalidSize {
 		return nil
 	}
 	if err := os.Remove(pTempFile); err != nil {

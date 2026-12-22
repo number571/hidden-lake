@@ -289,7 +289,7 @@ func printFileInfo(pFileInfo dto.IFileInfo) {
 }
 
 func copyFile(dstFilePath string, tmpFile *os.File) error {
-	dstFile, err := os.OpenFile(dstFilePath, os.O_CREATE|os.O_WRONLY, 0600) //nolint: gosec
+	dstFile, err := os.OpenFile(dstFilePath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600) //nolint: gosec
 	if err != nil {
 		return err
 	}

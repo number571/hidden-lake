@@ -2,6 +2,7 @@ package incoming
 
 import (
 	"context"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -55,7 +56,7 @@ func HandleIncomingLoadHTTP(
 			return
 		}
 
-		chunk, err := strconv.ParseUint(queryParams.Get("chunk"), 10, 64)
+		chunkIndex, err := strconv.ParseUint(queryParams.Get("chunk"), 10, 64)
 		if err != nil {
 			pLogger.PushWarn(logBuilder.WithMessage("incorrect_chunk"))
 			_ = api.Response(pW, http.StatusBadRequest, "readchunk", api.WithoutContentType())
@@ -92,7 +93,7 @@ func HandleIncomingLoadHTTP(
 		}
 
 		chunksCount := getChunksCount(info.GetSize(), chunkSize) //nolint:gosec
-		if chunk >= chunksCount {
+		if chunkIndex >= chunksCount {
 			pLogger.PushWarn(logBuilder.WithMessage("chunk_number"))
 			_ = api.Response(pW, http.StatusLengthRequired, "getchunk", api.WithoutContentType())
 			return
@@ -106,7 +107,7 @@ func HandleIncomingLoadHTTP(
 		}
 		defer func() { _ = file.Close() }()
 
-		chunkOffset := int64(chunk) * int64(chunkSize) //nolint:gosec
+		chunkOffset := int64(chunkIndex) * int64(chunkSize) //nolint:gosec
 		nS, err := file.Seek(chunkOffset, io.SeekStart)
 		if err != nil || nS != chunkOffset {
 			pLogger.PushErro(logBuilder.WithMessage("seek_file"))
@@ -115,11 +116,22 @@ func HandleIncomingLoadHTTP(
 		}
 
 		buf := make([]byte, chunkSize)
-		nR, err := file.Read(buf)
-		if err != nil || (chunk != chunksCount-1 && uint64(nR) != chunkSize) { //nolint:gosec
+		nR, err := io.ReadFull(file, buf)
+
+		switch {
+		case err != nil && !errors.Is(err, io.ErrUnexpectedEOF):
 			pLogger.PushErro(logBuilder.WithMessage("chunk_number"))
 			_ = api.Response(pW, http.StatusInternalServerError, "readchunk", api.WithoutContentType())
 			return
+		case chunkIndex != chunksCount-1 && uint64(nR) != chunkSize: //nolint:gosec
+			pLogger.PushErro(logBuilder.WithMessage("chunk_size_mismatch"))
+			_ = api.Response(pW, http.StatusInternalServerError, "readchunk", api.WithoutContentType())
+			return
+		case chunkIndex == chunksCount-1 && uint64(nR) != info.GetSize()-uint64(chunkOffset): //nolint:gosec
+			pLogger.PushErro(logBuilder.WithMessage("last_chunk_size_mismatch"))
+			_ = api.Response(pW, http.StatusInternalServerError, "readchunk", api.WithoutContentType())
+			return
+		default:
 		}
 
 		fileHash := info.GetHash()[:hls_settings.CTrimHashSizeOnLoad]

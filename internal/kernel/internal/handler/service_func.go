@@ -27,6 +27,17 @@ func HandleServiceFunc(
 	pAuthToken string,
 	pLogger logger.ILogger,
 ) handler.IHandlerF {
+	// http client without proxy alg
+	httpClient := &http.Client{
+		Timeout: build.GetSettings().GetHttpHandleTimeout(),
+		Transport: &http.Transport{
+			Proxy: nil,
+		},
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+
 	return func(
 		pCtx context.Context,
 		pSender layer2.IParticipantKey,
@@ -70,13 +81,6 @@ func HandleServiceFunc(
 
 		// send request and receive response from service; do not follow redirects
 		// or honour environment proxies (the sender must not steer the request away)
-		httpClient := &http.Client{
-			Timeout:   build.GetSettings().GetHttpHandleTimeout(),
-			Transport: &http.Transport{Proxy: nil},
-			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		}
 		resp, err := httpClient.Do(pushReq)
 		if err != nil {
 			pLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnRequestToService))

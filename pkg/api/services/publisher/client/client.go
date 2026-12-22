@@ -115,7 +115,7 @@ func (p *sClient) PushMessageToBox(pCtx context.Context, pFriend string, pUID st
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, pFriend, pUID, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, url.QueryEscape(pFriend), pUID, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)

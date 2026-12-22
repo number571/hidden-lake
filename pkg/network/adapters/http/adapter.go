@@ -34,6 +34,7 @@ type sHTTPAdapter struct {
 	fConnsGetter func() []string
 	fOnlines     *sOnlines
 	fCache       cache.ICache
+	fHTTPClient  *http.Client
 
 	fShortName  string
 	fLogger     logger.ILogger
@@ -62,6 +63,7 @@ func NewHTTPAdapter(
 	return &sHTTPAdapter{
 		fSettings:    pSettings,
 		fCache:       pCache,
+		fHTTPClient:  &http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
 		fDataBroker:  broker.NewDataBroker(dataBrokerParams[0], dataBrokerParams[1]),
 		fNetMsgChan:  make(chan layer1.IMessage, dataBrokerParams[0]),
 		fConnsGetter: pConnsGetter,
@@ -299,20 +301,23 @@ func (p *sHTTPAdapter) runSubscriber(pCtx context.Context) error {
 }
 
 func (p *sHTTPAdapter) produceMessage(pCtx context.Context, pHost string, pMsg layer1.IMessage) error {
+	ctx, cancel := context.WithTimeout(pCtx, p.fSettings.GetHandleTimeout())
+	defer cancel()
+
 	hlaClient := client.NewClient(
 		pHost,
 		p.fSettings.GetAuthToken(),
-		&http.Client{Timeout: p.fSettings.GetHandleTimeout()},
+		p.fHTTPClient,
 		p.fSettings.GetAdapterSettings(),
 	)
-	return hlaClient.ProduceMessage(pCtx, pMsg)
+	return hlaClient.ProduceMessage(ctx, pMsg)
 }
 
 func (p *sHTTPAdapter) consumeMessage(pCtx context.Context, pHost string) (layer1.IMessage, error) {
 	hlaClient := client.NewClient(
 		pHost,
 		p.fSettings.GetAuthToken(),
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		p.fHTTPClient,
 		p.fSettings.GetAdapterSettings(),
 	)
 	return hlaClient.ConsumeMessage(pCtx, p.fSettings.GetSubscribeID())
