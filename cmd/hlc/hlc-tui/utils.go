@@ -42,9 +42,9 @@ func isValidFileName(name string) bool {
 func stripRandomSuffix(fileName string) string {
 	base := filepath.Base(fileName)
 	ext := filepath.Ext(base)
-	// Отрезаем суффикс вида ".<16 символов>", если после этого остаётся непустое имя
 	if len(ext) == 17 {
-		if trimmed := strings.TrimSuffix(base, ext); trimmed != "" {
+		trimmed := strings.TrimSuffix(base, ext)
+		if isValidFileName(trimmed) {
 			return trimmed
 		}
 	}

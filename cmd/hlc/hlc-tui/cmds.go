@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -237,7 +238,30 @@ func cmdPutLocalFile(alias, absPath, fileName, fileSize string) tea.Cmd {
 func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 	return func() tea.Msg {
 		ctx := context.Background()
-		if err := os.MkdirAll(downloadsDir, 0o755); err != nil {
+
+		// 1. Валидация исходного и очищенного имени файла
+		if !isValidFileName(fileName) {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      errors.New("invalid file name"),
+			}
+		}
+
+		cleanName := stripRandomSuffix(fileName)
+		if !isValidFileName(cleanName) {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      errors.New("invalid sanitized file name"),
+			}
+		}
+
+		// 2. Проверка, что итоговый путь не выходит за пределы downloadsDir
+		absDir, err := filepath.Abs(downloadsDir)
+		if err != nil {
 			return filesharerDownloadResultMsg{
 				alias:    alias,
 				fileName: fileName,
@@ -246,12 +270,28 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 			}
 		}
 
-		// Чистое имя для сохранения на диск (например, "report.pdf" вместо "report.pdf.a1b2c3d4e5f6g7h8")
-		cleanName := stripRandomSuffix(fileName)
-		outPath := filepath.Join(downloadsDir, cleanName)
+		outPath := filepath.Join(absDir, cleanName)
+		rel, err := filepath.Rel(absDir, outPath)
+		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || strings.ContainsAny(rel, `/\`) {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      errors.New("path traversal detected"),
+			}
+		}
 
-		// Пишем во временный файл, чтобы не оставлять пустой или недокачанный файл при ошибке / downloading == true
-		tmpFile, err := os.CreateTemp(downloadsDir, ".dl-*.tmp")
+		// 3. Создание директории и скачивание во временный файл
+		if err := os.MkdirAll(absDir, 0o755); err != nil {
+			return filesharerDownloadResultMsg{
+				alias:    alias,
+				fileName: fileName,
+				isOwn:    isOwn,
+				err:      err,
+			}
+		}
+
+		tmpFile, err := os.CreateTemp(absDir, ".dl-*.tmp")
 		if err != nil {
 			return filesharerDownloadResultMsg{
 				alias:    alias,
@@ -309,7 +349,6 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 			}
 		}
 
-		// Атомарно переименовываем готовый файл в чистое имя
 		if err := os.Rename(tmpPath, outPath); err != nil {
 			_ = os.Remove(tmpPath)
 			return filesharerDownloadResultMsg{
@@ -323,7 +362,7 @@ func cmdDownloadFile(alias, fileName string, isOwn bool) tea.Cmd {
 		return filesharerDownloadResultMsg{
 			alias:     alias,
 			fileName:  fileName,
-			savedPath: outPath,
+			savedPath: filepath.Join(downloadsDir, cleanName),
 			isOwn:     isOwn,
 		}
 	}
