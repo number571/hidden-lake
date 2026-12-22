@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -18,7 +19,6 @@ import (
 	"time"
 
 	hla_http_settings "github.com/number571/hidden-lake/internal/adapters/http/pkg/settings"
-	"golang.org/x/net/proxy"
 
 	"github.com/cretz/bine/tor"
 	"github.com/number571/go-peer/pkg/crypto/random"
@@ -28,6 +28,94 @@ import (
 	"github.com/number571/go-peer/pkg/storage/cache"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 )
+
+type socks5ClientDialer struct {
+	proxyAddr string
+}
+
+func (d *socks5ClientDialer) Dial(network, addr string) (net.Conn, error) {
+	if network != "tcp" && network != "tcp4" && network != "tcp6" {
+		return nil, fmt.Errorf("unsupported network: %s", network) //nolint:err113
+	}
+
+	conn, err := net.DialTimeout("tcp", d.proxyAddr, 5*time.Second)
+	if err != nil {
+		return nil, err
+	}
+
+	// 1. Handshake: VER=5, NMETHODS=1, METHOD=0x00 (No Auth)
+	if _, err := conn.Write([]byte{0x05, 0x01, 0x00}); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	authResp := make([]byte, 2)
+	if _, err := io.ReadFull(conn, authResp); err != nil || authResp[0] != 0x05 || authResp[1] != 0x00 {
+		_ = conn.Close()
+		return nil, errors.New("socks5 auth negotiation failed") //nolint:err113
+	}
+
+	// 2. Connect request
+	host, portStr, err := net.SplitHostPort(addr)
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil || port < 1 || port > 65535 {
+		_ = conn.Close()
+		return nil, fmt.Errorf("invalid port: %s", portStr) //nolint:err113
+	}
+	if len(host) > 255 {
+		_ = conn.Close()
+		return nil, errors.New("domain name too long") //nolint:err113
+	}
+
+	req := make([]byte, 0, 7+len(host))
+	req = append(req, 0x05, 0x01, 0x00, 0x03, byte(len(host)))
+	req = append(req, host...)
+	req = append(req, byte(port>>8), byte(port))
+
+	if _, err := conn.Write(req); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+
+	// 3. Connect response
+	hdr := make([]byte, 4)
+	if _, err := io.ReadFull(conn, hdr); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	if hdr[0] != 0x05 || hdr[1] != 0x00 {
+		_ = conn.Close()
+		return nil, fmt.Errorf("socks5 connect rejected with code: 0x%02x", hdr[1]) //nolint:err113
+	}
+
+	var skipLen int
+	switch hdr[3] {
+	case 0x01: // IPv4
+		skipLen = 4 + 2
+	case 0x03: // Domain
+		lenBuf := make([]byte, 1)
+		if _, err := io.ReadFull(conn, lenBuf); err != nil {
+			_ = conn.Close()
+			return nil, err
+		}
+		skipLen = int(lenBuf[0]) + 2
+	case 0x04: // IPv6
+		skipLen = 16 + 2
+	default:
+		_ = conn.Close()
+		return nil, fmt.Errorf("socks5 unknown address type: 0x%02x", hdr[3]) //nolint:err113
+	}
+
+	if _, err := io.ReadFull(conn, make([]byte, skipLen)); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+
+	return conn, nil
+}
 
 func TestError(t *testing.T) {
 	t.Parallel()
@@ -156,11 +244,7 @@ func TestTorAdapterUnitAndEdgeCases(t *testing.T) {
 	emptySocks, closeSocks := startLocalSocks5Router(t, nil)
 	defer closeSocks()
 
-	socksDialer, err := proxy.SOCKS5("tcp", emptySocks, nil, proxy.Direct)
-	if err != nil {
-		t.Fatal(err)
-	}
-	impl.fTorDialer = &tor.Dialer{Dialer: socksDialer}
+	impl.fTorDialer = &tor.Dialer{Dialer: &socks5ClientDialer{proxyAddr: emptySocks}}
 
 	// 4. Produce при недоступных пирах: возвращает ошибку и помечает пиров offline
 	if err := adapter.Produce(ctx, validMsg); err == nil {
@@ -287,7 +371,6 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 		FWorkSizeBits:     0,
 		FNetworkKey:       "tor-http-net",
 	})
-
 	adapter := NewTorAdapter(
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
@@ -301,23 +384,18 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 		func() []string { return nil },
 		nil,
 	)
-
 	impl := adapter.(*sTorAdapter)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-
 	mux := http.NewServeMux()
 	mux.HandleFunc(hla_http_settings.CHandleAdapterProducePath, impl.adapterProduceHandler(ctx))
 	mux.HandleFunc(hla_http_settings.CHandleAdapterConsumePath, impl.adapterConsumeHandler(ctx))
-
 	srv := httptest.NewServer(mux)
 	defer func() {
 		srv.CloseClientConnections()
 		srv.Close()
 	}()
-
 	client := srv.Client()
-
 	// 1. Produce: неверный HTTP-метод -> 405
 	reqGetProduce, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+hla_http_settings.CHandleAdapterProducePath, nil)
 	resp, err := client.Do(reqGetProduce)
@@ -328,7 +406,6 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("expected 405, got %d", resp.StatusCode)
 	}
-
 	// 2. Produce: слишком короткое тело -> 418
 	reqShort, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+hla_http_settings.CHandleAdapterProducePath, strings.NewReader("abcd"))
 	resp, err = client.Do(reqShort)
@@ -339,7 +416,6 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 	if resp.StatusCode != http.StatusTeapot {
 		t.Fatalf("expected 418, got %d", resp.StatusCode)
 	}
-
 	// 3. Produce: невалидная структура layer1 -> 400
 	fullHexLen := (msgSize + layer1.CMessageHeadSize) << 1
 	badHex := encoding.HexEncode(random.NewRandom().GetBytes(uint64(fullHexLen >> 1))) //nolint:gosec
@@ -517,10 +593,7 @@ func TestTorAdapterLocalExchangeViaLocalSocks5(t *testing.T) {
 		onionHostA + onionDomain + ":80": realAddrA,
 		onionHostB + onionDomain + ":80": realAddrB,
 	})
-	socksDialer, err := proxy.SOCKS5("tcp", socksAddr, nil, proxy.Direct)
-	if err != nil {
-		t.Fatal(err)
-	}
+	socksDialer := &socks5ClientDialer{proxyAddr: socksAddr}
 	nodeA.fTorDialer = &tor.Dialer{Dialer: socksDialer}
 	nodeB.fTorDialer = &tor.Dialer{Dialer: socksDialer}
 	wg := &sync.WaitGroup{}
