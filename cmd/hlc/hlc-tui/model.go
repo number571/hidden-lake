@@ -387,6 +387,7 @@ func (m *model) applyLanguageToInputs() {
 	m.friendInput.Placeholder = m.tr("Например: Алиса", "e.g. Alice")
 	m.friendInput.Prompt = m.tr("Имя: ", "Name: ")
 	m.friendKeyInput.Prompt = m.tr("Ключ: ", "Key: ")
+	m.friendKeyInput.Placeholder = m.tr("___", "___")
 	m.fileInput.Placeholder = m.tr("./document.pdf или ~/photo.png", "./document.pdf or ~/photo.png")
 	m.fileInput.Prompt = m.tr("Путь: ", "Path: ")
 }
@@ -1224,15 +1225,13 @@ func (m *model) updateViewportContent() {
 	if len(msgs) == 0 {
 		m.renderedLines = nil
 		m.renderedMsgIdx = nil
-		fp := shortKeyFingerprint(m.friendKeys[currentFriend])
 		m.viewport.SetContent(wrapStyle.Foreground(colorCharcoal).Render(
 			fmt.Sprintf(
 				m.tr(
-					"Защищённый канал с %s установлен (%s).\nНапишите первое сообщение...",
-					"Encrypted channel with %s established (%s).\nSend your first message...",
+					"Защищённый канал с %s установлен.\nНапишите первое сообщение...",
+					"Encrypted channel with %s established).\nSend your first message...",
 				),
 				currentFriend,
-				fp,
 			),
 		))
 	} else {
