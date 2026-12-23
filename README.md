@@ -155,7 +155,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	* [HLK](cmd/hlk) - anonymizes traffic using the QB-problem
 2. Clients
 	* [HLC=gui](cmd/hlc/hlc-gui) - GUI client written in Go &amp; Fyne
-	* [HLC=tui](cmd/hlc/hlc-gui) - TUI client written in Go &amp; Bubbletea
+	* [HLC=tui](cmd/hlc/hlc-tui) - TUI client written in Go &amp; Bubbletea
 3. Helpers:
 	* [HLH=keyops](cmd/hlh/hlh-keyops) - generate / encapsulate / decapsulate key operations
 	* [HLH=composite](cmd/hlh/hlh-composite) - runs many HL services as one application
@@ -176,7 +176,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 > [!IMPORTANT]
 > As an additional level of security, it is recommended to run the Hidden Lake anonymous network in a virtual machine. This will make it possible to secure the main execution environment if vulnerabilities are found in HL, and it will also hide the operation/interaction of HL services from the main execution environment.
 
-Launching an anonymous network is primarily the launch of an `HLH=composite` application. You can edit the list of running services using the `hlh-composite.yml` file. There are two ways to run HLH=composite: through `source code`, and through the `release version`. 
+Launching an anonymous network is primarily the launch of an `HLH=composite` application. You can edit the list of running services using the `hlh-composite.yml` file. There are two ways to run HLH=composite: from `source code` or from a `pre-built release`. 
 
 ### 1. Running from source code
 
@@ -185,7 +185,7 @@ $ go install github.com/number571/hidden-lake/cmd/hlh/hlh-composite@latest
 $ hlh-composite
 ```
 
-### 2. Running from release version
+### 2. Running from pre-built release
 
 ```bash
 $ wget https://github.com/number571/hidden-lake/releases/latest/download/hlh-composite_amd64_linux
@@ -201,16 +201,16 @@ The HLK node is easily connected to the production environment through existing 
 $ hlh-composite --network std-network-tcp-cfg0
 ```
 
-You can also create your own networks by copying the contents of the networks.yml file to the execution directory with the renamed name `hl-networks.yml`. Further, the contents of this file can be overwritten or supplemented.
+You can also create your own networks by copying the contents of the networks.yml file to the execution directory, renamed to `hl-networks.yml`. Further, the contents of this file can be overwritten or supplemented.
 
 <p align="center"><img src="cmd/hlk/images/hlk_logger.gif" alt="hlk_logger.gif"/></p>
 
 ## Communication
 
-To communicate with other nodes in the network, you must first generate a secret key (if used `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml`). This secret key must then be shared with the party you intend to communicate with. This initiates an F2F (node-to-node) "handshake," during which both sides explicitly establish a shared secret key. To add another party's key, you can either use the HLK API or simply edit the `hlk.yml` file and then restart the HLK application.
-
 > [!IMPORTANT]
-> The Hidden Lake network by default using a hybrid encryption scheme (`crypto_scheme_type: hybrid`). As part of this scheme, a private key file (`hlk.key`) and a public key file (`hlk.key.pub`) will be generated. A drawback of this scheme is the increased message size due to header data (~4KiB).
+> For backward compatibility, the Hidden Lake network uses a hybrid encryption scheme by default (`crypto_scheme_type: hybrid`), which generates a private key file (`hlk.key`) and a public key file (`hlk.key.pub`). However, this scheme increases message size due to header overhead (~4 KiB), making it unsuitable for low-MTU or bandwidth-constrained environments (such as LoRa radio links or UDP-based transports). Therefore, using a symmetric configuration (`crypto_scheme_type: symmetric`) is recommended in practice.
+
+To communicate with other nodes in the network, you must first generate a secret key (set `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml`). This secret key must then be shared with the party you intend to communicate with. This initiates an F2F (node-to-node) "handshake," during which both sides explicitly establish a shared secret key. To add another party's key, you can either use the HLK API or simply edit the `hlk.yml` file and then restart the HLK application.
 
 ```bash
 $ curl -X POST 'http://localhost:9572/api/config/friends' --data '["<name>", "<key>"]'
