@@ -195,7 +195,7 @@ $ ./hlh-composite_amd64_linux
 
 ## Production
 
-The HLK node is easily connected to the production environment through existing relayers. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
+The HLK node is easily connected to the production environment through existing adapters. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
 
 ```bash
 $ hlh-composite --network std-network-tcp-cfg0
@@ -207,10 +207,10 @@ You can also create your own networks by copying the contents of the networks.ym
 
 ## Communication
 
-To communicate with other network nodes, you must first obtain your public key, which was generated when you first ran HLK and is located in the `hlk.key.pub` file. After receiving the public key, it must be transferred to the future interlocutor, as well as receive his own public key from him. Thus, an `F2F handshake` will occur, where each party will explicitly establish the public key of the interlocutor. To install the key of the interlocutor, you can also use the `HLK API` or just edit `hlk.yml` file with restart HLK application.
+To communicate with other nodes in the network, you must first generate a secret key (if used `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml`). This secret key must then be shared with the party you intend to communicate with. This initiates an F2F (node-to-node) "handshake," during which both sides explicitly establish a shared secret key. To add another party's key, you can either use the HLK API or simply edit the `hlk.yml` file and then restart the HLK application.
 
 > [!IMPORTANT]
-> The Hidden Lake network can also operate using a symmetric encryption scheme. To do this, set `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml` file. This can significantly reduce the size of transmitted messages, but requires a secure communication channel for key exchange. In this scheme type, a private key file `hlk.key` is not generated.
+> The Hidden Lake network by default using a hybrid encryption scheme (`crypto_scheme_type: hybrid`). As part of this scheme, a private key file (`hlk.key`) and a public key file (`hlk.key.pub`) will be generated. A drawback of this scheme is the increased message size due to header data (~4KiB).
 
 ```bash
 $ curl -X POST 'http://localhost:9572/api/config/friends' --data '["<name>", "<key>"]'
