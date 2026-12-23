@@ -1,7 +1,7 @@
 logging:
-  - info
-  - warn
-  - erro
+- info
+- warn
+- erro
 applications:
-  - hlk
-  - hla-tcp
+- hlk
+- hla-tcp

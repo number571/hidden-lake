@@ -12,12 +12,13 @@ import (
 	hls_notifier_settings "github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
 	hls_publisher_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 )
 
 func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, error) {
 	if _, err := os.Stat(cfgPath); !os.IsNotExist(err) {
 		cfg, err := LoadConfig(cfgPath)
-		if err != nil {
+		if err != nil && !errors.Is(err, ErrInvalidParticipantKey) {
 			return nil, errors.Join(ErrLoadConfig, err)
 		}
 		return rebuildConfig(cfg, useNetwork)
@@ -35,9 +36,6 @@ func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, e
 func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 	cfg := pCfg.(*SConfig)
 
-	schemeType := pCfg.GetSettings().GetCryptoSchemeType()
-	cfg.FFriends = formatFriendsKeys(schemeType, cfg.fFriends)
-
 	if pUseNetwork != "" {
 		network, ok := build.GetNetwork(pUseNetwork)
 		if !ok {
@@ -51,6 +49,15 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 		cfg.FSettings.FWorkSizeBits = network.FWorkSizeBits
 		cfg.FSettings.FFetchTimeoutMS = network.FFetchTimeoutMS
 		cfg.FSettings.FQueuePeriodMS = network.FQueuePeriodMS
+	}
+
+	schemeType := cfg.FSettings.GetCryptoSchemeType()
+	for k, v := range cfg.FFriends {
+		pk, ok := scheme.LoadParticipantKey(schemeType, v)
+		if !ok {
+			return nil, errors.Join(ErrRebuildConfig, ErrInvalidParticipantKey)
+		}
+		cfg.FFriends[k], _ = scheme.FormatParticipantKey(schemeType, pk)
 	}
 
 	d, _ := encoding.SerializeYAML(cfg)

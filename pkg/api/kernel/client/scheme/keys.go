@@ -28,11 +28,14 @@ func LoadParticipantKey(pSchemeType ISchemeType, pFriendKey string) (layer2.IPar
 	return k, k != nil
 }
 
-func FormatSymmetricKey(pFriendKey layer2.IParticipantKey) string {
-	if len(pFriendKey.ToBytes()) != symmetric.CCipherKeySize {
-		panic("format: not symmetric key")
+func FormatParticipantKey(pSchemeType ISchemeType, pFriendKey layer2.IParticipantKey) (string, bool) {
+	switch pSchemeType {
+	case CHybridScheme:
+		return pFriendKey.ToString(), true
+	case CSymmetricScheme:
+		return fmt.Sprintf("SymKey{%X}", pFriendKey.ToBytes()), true
 	}
-	return fmt.Sprintf("SymKey{%X}", pFriendKey.ToBytes())
+	return "", false
 }
 
 func parseSymmetricKey(pFriendKey string) ([]byte, bool) {

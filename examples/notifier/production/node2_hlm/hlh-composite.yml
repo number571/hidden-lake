@@ -1,8 +1,8 @@
 logging:
-  - info
-  - warn
-  - erro
+- info
+- warn
+- erro
 applications:
-  - hlk
-  - hla-tcp
-  - hls-notifier
+- hlk
+- hls-notifier
+- hla-tcp

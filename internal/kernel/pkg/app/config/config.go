@@ -85,7 +85,8 @@ func LoadConfig(pFilepath string) (IConfig, error) {
 
 	cfg.fFilepath = pFilepath
 	if err := cfg.initConfig(); err != nil {
-		return nil, errors.Join(ErrInitConfig, err)
+		// return cfg for post validate proc
+		return cfg, errors.Join(ErrInitConfig, err)
 	}
 
 	return cfg, nil

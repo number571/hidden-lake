@@ -31,7 +31,7 @@ request-test-download-proc: clean-files
 		echo "download/proc personal..." && echo;					\
 		./_request/local_personal_upload.sh; 						\
 		./_request/remote_personal_download.sh & 					\
-		for i in {1..100}; do 										\
+		for i in {1..100000}; do 									\
 			sleep 1 && echo $$i;									\
 			./_request/remote_personal_proc.sh || exit 1;			\
 		done;														\
@@ -39,7 +39,7 @@ request-test-download-proc: clean-files
 		echo "download/proc public..." && echo;						\
 		./_request/local_public_upload.sh; 							\
 		./_request/remote_public_download.sh & 						\
-		for i in {1..100}; do 										\
+		for i in {1..100000}; do 									\
 			sleep 1 && echo $$i;									\
 			./_request/remote_public_proc.sh || exit 1;				\
 		done;														\

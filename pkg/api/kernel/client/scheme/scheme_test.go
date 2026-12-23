@@ -17,14 +17,28 @@ func TestScheme(t *testing.T) {
 		t.Fatal("success load participant key with unknown type")
 	}
 
-	if _, ok := LoadParticipantKey(CHybridScheme, tcAsymmetricKey); !ok {
+	v, ok := LoadParticipantKey(CHybridScheme, tcAsymmetricKey)
+	if !ok {
 		t.Fatal("load participant key is nil (hybrid)")
 	}
-	if v, ok := LoadParticipantKey(CSymmetricScheme, tcSymmetricKey); !ok || FormatSymmetricKey(v) != tcSymmetricKeyFmt {
-		t.Fatal("load participant key is nil (symmetric)")
+	if vx, ok := FormatParticipantKey(CHybridScheme, v); !ok || vx != v.ToString() {
+		t.Fatal("load participant key is nil (hybrid format)")
 	}
-	if v, ok := LoadParticipantKey(CSymmetricScheme, tcSymmetricKeyFmt); !ok || FormatSymmetricKey(v) != tcSymmetricKeyFmt {
-		t.Fatal("load participant key is nil (symmetric format)")
+
+	v, ok = LoadParticipantKey(CSymmetricScheme, tcSymmetricKey)
+	if !ok {
+		t.Fatal("load participant key is nil (symmetric 1)")
+	}
+	if vx, ok := FormatParticipantKey(CSymmetricScheme, v); !ok || vx != tcSymmetricKeyFmt {
+		t.Fatal("load participant key is nil (symmetric format 1)")
+	}
+
+	v, ok = LoadParticipantKey(CSymmetricScheme, tcSymmetricKeyFmt)
+	if !ok {
+		t.Fatal("load participant key is nil (symmetric 2)")
+	}
+	if vx, ok := FormatParticipantKey(CSymmetricScheme, v); !ok || vx != tcSymmetricKeyFmt {
+		t.Fatal("load participant key is nil (symmetric format 2)")
 	}
 
 	if _, ok := LoadParticipantKey(CHybridScheme, tcSymmetricKey); ok {

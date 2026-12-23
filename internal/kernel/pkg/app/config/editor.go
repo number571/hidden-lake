@@ -50,7 +50,7 @@ func (p *sEditor) UpdateFriends(pFriends map[string]layer2.IParticipantKey) erro
 	cfg.fFriends = pFriends
 
 	schemeType := icfg.GetSettings().GetCryptoSchemeType()
-	cfg.FFriends = formatFriendsKeys(schemeType, pFriends)
+	cfg.FFriends = formatParticipantKeys(schemeType, pFriends)
 
 	d, _ := encoding.SerializeYAML(cfg)
 	if err := os.WriteFile(filepath, d, 0600); err != nil {
@@ -77,17 +77,13 @@ func hasDuplicateParticipantKeys(pFriends map[string]layer2.IParticipantKey) boo
 	return false
 }
 
-func formatFriendsKeys(
+func formatParticipantKeys(
 	pSchemeType scheme.ISchemeType,
 	pFriends map[string]layer2.IParticipantKey,
 ) map[string]string {
 	result := make(map[string]string, len(pFriends))
 	for name, pKey := range pFriends {
-		if pSchemeType == scheme.CSymmetricScheme {
-			result[name] = scheme.FormatSymmetricKey(pKey)
-			continue
-		}
-		result[name] = pKey.ToString()
+		result[name], _ = scheme.FormatParticipantKey(pSchemeType, pKey)
 	}
 	return result
 }
