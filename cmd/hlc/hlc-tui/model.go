@@ -1229,7 +1229,7 @@ func (m *model) updateViewportContent() {
 			fmt.Sprintf(
 				m.tr(
 					"Защищённый канал с %s установлен.\nНапишите первое сообщение...",
-					"Encrypted channel with %s established).\nSend your first message...",
+					"Encrypted channel with %s established.\nSend your first message...",
 				),
 				currentFriend,
 			),
