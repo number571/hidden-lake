@@ -24,6 +24,7 @@
 
 - `cmd/*/Dockerfile`: change ubuntu:20.04 -> golang:1.26-alpine
 - `cmd/*/Dockerfile`: change build / run method
+- `cmd/hlk`: input random string into friend keys map -> formats to SymKey{...}
 
 ### BUG FIXES
 

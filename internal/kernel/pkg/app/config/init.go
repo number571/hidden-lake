@@ -33,23 +33,25 @@ func InitConfig(cfgPath string, initCfg *SConfig, useNetwork string) (IConfig, e
 }
 
 func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
-	if pUseNetwork == "" {
-		return pCfg, nil
-	}
-
 	cfg := pCfg.(*SConfig)
-	network, ok := build.GetNetwork(pUseNetwork)
-	if !ok {
-		return nil, errors.Join(ErrRebuildConfig, ErrNetworkNotFound)
-	}
 
-	cfg.FSettings.FNetworkKey = pUseNetwork
-	cfg.FSettings.FCryptoSchemeType = network.FCryptoSchemeType
-	cfg.FSettings.FAnonymityAlgType = network.FAnonymityAlgType
-	cfg.FSettings.FMessageSizeBytes = network.FMessageSizeBytes
-	cfg.FSettings.FWorkSizeBits = network.FWorkSizeBits
-	cfg.FSettings.FFetchTimeoutMS = network.FFetchTimeoutMS
-	cfg.FSettings.FQueuePeriodMS = network.FQueuePeriodMS
+	schemeType := pCfg.GetSettings().GetCryptoSchemeType()
+	cfg.FFriends = formatFriendsKeys(schemeType, cfg.fFriends)
+
+	if pUseNetwork != "" {
+		network, ok := build.GetNetwork(pUseNetwork)
+		if !ok {
+			return nil, errors.Join(ErrRebuildConfig, ErrNetworkNotFound)
+		}
+
+		cfg.FSettings.FNetworkKey = pUseNetwork
+		cfg.FSettings.FCryptoSchemeType = network.FCryptoSchemeType
+		cfg.FSettings.FAnonymityAlgType = network.FAnonymityAlgType
+		cfg.FSettings.FMessageSizeBytes = network.FMessageSizeBytes
+		cfg.FSettings.FWorkSizeBits = network.FWorkSizeBits
+		cfg.FSettings.FFetchTimeoutMS = network.FFetchTimeoutMS
+		cfg.FSettings.FQueuePeriodMS = network.FQueuePeriodMS
+	}
 
 	d, _ := encoding.SerializeYAML(cfg)
 	if err := os.WriteFile(cfg.fFilepath, d, 0600); err != nil {

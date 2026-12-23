@@ -75,7 +75,7 @@
 > [!IMPORTANT]
 > The project is being actively developed, the implementation of some details may change over time. More information about the changes can be obtained from the [CHANGELOG.md](CHANGELOG.md) file.
 
-The `Hidden Lake` is an anonymous network built on a `micro-service` architecture. At the heart of HL is the core - `HLK` (service), which generates anonymizing (queue based) traffic and combines many other services (`HLS=filesharer`, `HLS=notifier` and etc). Thus, Hidden Lake is not a whole and monolithic solution, but a composition of several combined services. The HL is a `friend-to-friend` (F2F) network, which means building trusted communications. Due to this approach, members of the HL network can avoid `spam` in their direction, as well as `possible attacks` if vulnerabilities are found in the code.
+The `Hidden Lake` is an anonymous network built on a `microservice` architecture. At the heart of HL is the core - `HLK` (service), which generates anonymizing (queue based) traffic and combines many other services (`HLS=filesharer`, `HLS=notifier` and etc). Thus, Hidden Lake is not a whole and monolithic solution, but a composition of several combined services. The HL is a `friend-to-friend` (F2F) network, which means building trusted communications. Due to this approach, members of the HL network can avoid `spam` in their direction, as well as `possible attacks` if vulnerabilities are found in the code.
 
 ## Coverage map
 
@@ -90,6 +90,9 @@ The `Hidden Lake` is an anonymous network built on a `micro-service` architectur
 All cmd programs are compiled for {`amd64`, `arm64`} ARCH and {`windows`, `linux`, `darwin`} OS as pattern = `appname_arch_os`. In total, one application is compiled into six versions. The entire list of releases can be found here: [github.com/number571/hidden-lake/releases](https://github.com/number571/hidden-lake/releases "releases"). 
 
 ## Dependencies
+
+> [!NOTE]
+> Only the dependencies of the main module are described.
 
 1. Go library [github.com/number571/go-peer](https://github.com/number571/go-peer "go-peer")
 2. Go library [go.bug.st/serial](https://go.bug.st/serial "serial")
@@ -132,7 +135,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	  <li>Message <b>c</b> is sent during period <b>= T</b> to all network participants</li>
 	  <li>The period <b>T</b> of one participant is independent of the periods <b>T1, T2, ..., Tn</b> of other participants</li>
 	  <li>If there is no message for the period <b>T</b>, then a false message <b>v</b> is sent to the network without a recipient (with a random key <b>r</b>): <b>c = Er(v)</b></li>
-	  <li>Each participant tries to decrypt the message they received from the network: <b>m = Dk(c)</li>
+	  <li>Each participant tries to decrypt the message they received from the network: <b>m = Dk(c)</b></li>
 	</ol>
 </td>
 <td>
@@ -151,7 +154,8 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 1. Main:
 	* [HLK](cmd/hlk) - anonymizes traffic using the QB-problem
 2. Clients
-	* [HLC=gui](cmd/hlc/hlc-gui) - client written in Go &amp; Fyne
+	* [HLC=gui](cmd/hlc/hlc-gui) - GUI client written in Go &amp; Fyne
+	* [HLC=tui](cmd/hlc/hlc-gui) - TUI client written in Go &amp; Bubbletea
 3. Helpers:
 	* [HLH=keyops](cmd/hlh/hlh-keyops) - generate / encapsulate / decapsulate key operations
 	* [HLH=composite](cmd/hlh/hlh-composite) - runs many HL services as one application
@@ -172,7 +176,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 > [!IMPORTANT]
 > As an additional level of security, it is recommended to run the Hidden Lake anonymous network in a virtual machine. This will make it possible to secure the main execution environment if vulnerabilities are found in HL, and it will also hide the operation/interaction of HL services from the main execution environment.
 
-Launching an anonymous network is primarily the launch of an anonymizing `HLK` and `HLA=tcp` services. Simultaneous launch of these services can be performed using the `HLH=composite` application. You can edit the list of running services using the `hlh-composite.yml` file. There are two ways to run HLH=composite: through `source code`, and through the `release version`. 
+Launching an anonymous network is primarily the launch of an `HLH=composite` application. You can edit the list of running services using the `hlh-composite.yml` file. There are two ways to run HLH=composite: through `source code`, and through the `release version`. 
 
 ### 1. Running from source code
 
@@ -191,7 +195,7 @@ $ ./hlh-composite_amd64_linux
 
 ## Production
 
-The HLK node is easily connected to the production environment throw exist relayers. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
+The HLK node is easily connected to the production environment through existing relayers. To do this, you just need to specify the `network` at startup. You can find them in the [networks.yml](build/networks.yml) file. 
 
 ```bash
 $ hlh-composite --network std-network-tcp-cfg0
@@ -206,13 +210,13 @@ You can also create your own networks by copying the contents of the networks.ym
 To communicate with other network nodes, you must first obtain your public key, which was generated when you first ran HLK and is located in the `hlk.key.pub` file. After receiving the public key, it must be transferred to the future interlocutor, as well as receive his own public key from him. Thus, an `F2F handshake` will occur, where each party will explicitly establish the public key of the interlocutor. To install the key of the interlocutor, you can also use the `HLK API` or just edit `hlk.yml` file with restart HLK application.
 
 > [!IMPORTANT]
-> The Hidden Lake network can also operate using a symmetric encryption scheme. To do this, set `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml` file. This can significantly reduce the size of transmitted messages, but requires a secure communication channel for key exchange.
+> The Hidden Lake network can also operate using a symmetric encryption scheme. To do this, set `crypto_scheme_type: symmetric` in the settings field of the `hlk.yml` file. This can significantly reduce the size of transmitted messages, but requires a secure communication channel for key exchange. In this scheme type, a private key file `hlk.key` is not generated.
 
 ```bash
 $ curl -X POST 'http://localhost:9572/api/config/friends' --data '["<name>", "<key>"]'
 ```
 
-__Success__. Now you can start communicating! You can write own applied services over `HLK/HLS API` or just use simple `CLI` applications, as example [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/). 
+__Success__. Now you can start communicating! You can write your own applied services over `HLK/HLS API` or just use simple `CLI` applications, for example [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/). 
 
 ## Star History
 

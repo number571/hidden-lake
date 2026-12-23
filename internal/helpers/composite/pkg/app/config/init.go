@@ -26,7 +26,7 @@ import (
 var mapInitConfig = map[string]string{
 	// Adapters
 	hla_tcp_settings.CAppAdapterName:        hla_tcp_settings.CAppShortName,
-	hla_tor_settings.CAppShortName:          hla_tor_settings.CAppShortName,
+	hla_tor_settings.CAppAdapterName:        hla_tor_settings.CAppShortName,
 	hla_udpdht_settings.CAppAdapterName:     hla_udpdht_settings.CAppShortName,
 	hla_http_settings.CAppAdapterName:       hla_http_settings.CAppShortName,
 	hla_https_settings.CAppAdapterName:      hla_https_settings.CAppShortName,

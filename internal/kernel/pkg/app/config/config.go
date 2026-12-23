@@ -204,7 +204,7 @@ func (p *SConfig) GetFriends() map[string]layer2.IParticipantKey {
 	p.fMutex.RLock()
 	defer p.fMutex.RUnlock()
 
-	result := make(map[string]layer2.IParticipantKey, len(p.FFriends))
+	result := make(map[string]layer2.IParticipantKey, len(p.fFriends))
 	for k, v := range p.fFriends {
 		result[k] = v
 	}

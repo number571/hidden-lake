@@ -7,6 +7,7 @@ import (
 
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/encoding"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 )
 
 var (
@@ -47,7 +48,9 @@ func (p *sEditor) UpdateFriends(pFriends map[string]layer2.IParticipantKey) erro
 
 	cfg := icfg.(*SConfig)
 	cfg.fFriends = pFriends
-	cfg.FFriends = participantKeysToStrings(pFriends)
+
+	schemeType := icfg.GetSettings().GetCryptoSchemeType()
+	cfg.FFriends = formatFriendsKeys(schemeType, pFriends)
 
 	d, _ := encoding.SerializeYAML(cfg)
 	if err := os.WriteFile(filepath, d, 0600); err != nil {
@@ -62,14 +65,6 @@ func (p *sEditor) UpdateFriends(pFriends map[string]layer2.IParticipantKey) erro
 	return nil
 }
 
-func participantKeysToStrings(pFriends map[string]layer2.IParticipantKey) map[string]string {
-	result := make(map[string]string, len(pFriends))
-	for name, pKey := range pFriends {
-		result[name] = pKey.ToString()
-	}
-	return result
-}
-
 func hasDuplicateParticipantKeys(pFriends map[string]layer2.IParticipantKey) bool {
 	mapping := make(map[string]struct{}, len(pFriends))
 	for _, pKey := range pFriends {
@@ -80,4 +75,19 @@ func hasDuplicateParticipantKeys(pFriends map[string]layer2.IParticipantKey) boo
 		mapping[pStr] = struct{}{}
 	}
 	return false
+}
+
+func formatFriendsKeys(
+	pSchemeType scheme.ISchemeType,
+	pFriends map[string]layer2.IParticipantKey,
+) map[string]string {
+	result := make(map[string]string, len(pFriends))
+	for name, pKey := range pFriends {
+		if pSchemeType == scheme.CSymmetricScheme {
+			result[name] = scheme.FormatSymmetricKey(pKey)
+			continue
+		}
+		result[name] = pKey.ToString()
+	}
+	return result
 }
