@@ -13,10 +13,11 @@ func (err *SError) Error() string {
 }
 
 var (
-	ErrBadRequest          = &SError{"bad request"}
-	ErrBuildRequest        = &SError{"build request"}
-	ErrUndefinedService    = &SError{"undefined service"}
-	ErrLoadRequest         = &SError{"load request"}
-	ErrInvalidResponseMode = &SError{"invalid response mode"}
-	ErrInvalidServiceURL   = &SError{"request path changes the service host"}
+	ErrBadRequest           = &SError{"bad request"}
+	ErrBuildRequest         = &SError{"build request"}
+	ErrUndefinedService     = &SError{"undefined service"}
+	ErrLoadRequest          = &SError{"load request"}
+	ErrInvalidResponseMode  = &SError{"invalid response mode"}
+	ErrInvalidServiceURL    = &SError{"request path changes the service host"}
+	ErrSetAliasNameToHeader = &SError{"set alias name to header"}
 )

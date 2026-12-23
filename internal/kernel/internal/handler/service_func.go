@@ -79,7 +79,7 @@ func HandleServiceFunc(
 		pushReq.Header.Set(pkg_api.CHeaderAuthToken, pAuthToken)
 		if ok := setAliasNameToHeaders(pCfg, pushReq, pSender); !ok {
 			pLogger.PushErro(logBuilder.WithType(internal_anon_logger.CLogErroKeyNotFoundType))
-			return nil, errors.Join(ErrBadRequest, err)
+			return nil, ErrSetAliasNameToHeader
 		}
 
 		// send request and receive response from service; do not follow redirects
