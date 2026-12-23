@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/encoding"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/alg"
@@ -35,7 +34,7 @@ type SConfig struct {
 	fFilepath string
 	fMutex    sync.RWMutex
 	fLogging  logger.ILogging
-	fFriends  map[string]layer2.IParticipantKey
+	fFriends  map[string]scheme.IParticipantKey
 
 	FSettings  *SConfigSettings  `yaml:"settings,omitempty"`
 	FLogging   []string          `yaml:"logging,omitempty"`
@@ -182,7 +181,7 @@ func (p *SConfig) loadLogging() error {
 }
 
 func (p *SConfig) loadParticipantKeys(pSchemeType scheme.ISchemeType) error {
-	p.fFriends = make(map[string]layer2.IParticipantKey, len(p.FFriends))
+	p.fFriends = make(map[string]scheme.IParticipantKey, len(p.FFriends))
 	mapping := make(map[string]struct{}, len(p.FFriends))
 
 	for name, val := range p.FFriends {
@@ -191,8 +190,8 @@ func (p *SConfig) loadParticipantKeys(pSchemeType scheme.ISchemeType) error {
 		}
 		mapping[val] = struct{}{}
 
-		pKey, ok := scheme.LoadParticipantKey(pSchemeType, val)
-		if !ok {
+		pKey := scheme.LoadParticipantKey(pSchemeType, val)
+		if pKey == nil {
 			return ErrInvalidParticipantKey
 		}
 		p.fFriends[name] = pKey
@@ -201,11 +200,11 @@ func (p *SConfig) loadParticipantKeys(pSchemeType scheme.ISchemeType) error {
 	return nil
 }
 
-func (p *SConfig) GetFriends() map[string]layer2.IParticipantKey {
+func (p *SConfig) GetFriends() map[string]scheme.IParticipantKey {
 	p.fMutex.RLock()
 	defer p.fMutex.RUnlock()
 
-	result := make(map[string]layer2.IParticipantKey, len(p.fFriends))
+	result := make(map[string]scheme.IParticipantKey, len(p.fFriends))
 	for k, v := range p.fFriends {
 		result[k] = v
 	}

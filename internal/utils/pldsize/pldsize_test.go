@@ -4,7 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	hls_config "github.com/number571/hidden-lake/pkg/api/kernel/config"
@@ -66,11 +65,11 @@ func (p *tsHLSClient) GetSettings(context.Context) (hls_config.IConfigSettings, 
 func (p *tsHLSClient) GetOnlines(context.Context) ([]string, error) { return nil, nil }
 func (p *tsHLSClient) DelOnline(context.Context, string) error      { return nil }
 
-func (p *tsHLSClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
+func (p *tsHLSClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
 	return nil, nil
 }
 
-func (p *tsHLSClient) AddFriend(context.Context, string, layer2.IParticipantKey) error { return nil }
+func (p *tsHLSClient) AddFriend(context.Context, string, scheme.IParticipantKey) error { return nil }
 func (p *tsHLSClient) DelFriend(context.Context, string) error                         { return nil }
 
 func (p *tsHLSClient) GetConnections(context.Context) ([]string, error) { return nil, nil }

@@ -235,7 +235,7 @@ func requestAPIRequestMethod(handler http.HandlerFunc) error {
 	return nil
 }
 
-func TestHandleRequestAPI(t *testing.T) {
+func TestHandleRequestAPI1(t *testing.T) {
 	t.Parallel()
 
 	pathCfg := fmt.Sprintf(tcPathConfigTemplate, 7)
@@ -340,6 +340,9 @@ func testNewPushNode(cfgPath, dbPath string) (anonymity.INode, context.CancelFun
 			FQueuePeriodMS:    tcQueuePeriod,
 			FFetchTimeoutMS:   tcFetchTimeout,
 		},
+		FFriends: map[string]string{
+			"test_sender": tgPrivKey1.GetPubKey().ToString(),
+		},
 		FServices: map[string]string{
 			tcServiceAddressInHLS: testutils.TgAddrs[10],
 		},
@@ -358,8 +361,7 @@ func testNewPushNode(cfgPath, dbPath string) (anonymity.INode, context.CancelFun
 	node, ctx, cancel := testRunNewNode(dbPath, testutils.TgAddrs[11], handler.RequestHandler(HandleServiceFunc(cfg, "", logger)))
 	node.GetKeysContainer().Add(tgPrivKey1.GetPubKey())
 
-	networkNode := node.GetAdapter().(tcp.ITCPAdapter).GetConnKeeper().GetNetworkNode()
-	go func() { _ = networkNode.Run(ctx) }()
+	go func() { _ = node.GetAdapter().(tcp.ITCPAdapter).Run(ctx) }()
 
 	return node, cancel
 }

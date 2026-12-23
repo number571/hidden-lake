@@ -53,11 +53,11 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 	schemeType := cfg.FSettings.GetCryptoSchemeType()
 	for k, v := range cfg.FFriends {
-		pk, ok := scheme.LoadParticipantKey(schemeType, v)
-		if !ok {
+		pKey := scheme.LoadParticipantKey(schemeType, v)
+		if pKey == nil {
 			return nil, errors.Join(ErrRebuildConfig, ErrInvalidParticipantKey)
 		}
-		cfg.FFriends[k], _ = scheme.FormatParticipantKey(schemeType, pk)
+		cfg.FFriends[k] = pKey.ToString()
 	}
 
 	d, _ := encoding.SerializeYAML(cfg)

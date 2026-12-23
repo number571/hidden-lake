@@ -7,7 +7,6 @@ import (
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	hlk_config "github.com/number571/hidden-lake/pkg/api/kernel/config"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/network/request"
 	"github.com/number571/hidden-lake/pkg/network/response"
@@ -59,11 +58,11 @@ func (p *tsHLKClient) GetOnlines(context.Context) ([]string, error) {
 }
 func (p *tsHLKClient) DelOnline(context.Context, string) error { return nil }
 
-func (p *tsHLKClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
-	return map[string]layer2.IParticipantKey{}, nil
+func (p *tsHLKClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
+	return map[string]scheme.IParticipantKey{}, nil
 }
 
-func (p *tsHLKClient) AddFriend(context.Context, string, layer2.IParticipantKey) error { return nil }
+func (p *tsHLKClient) AddFriend(context.Context, string, scheme.IParticipantKey) error { return nil }
 func (p *tsHLKClient) DelFriend(context.Context, string) error                         { return nil }
 
 func (p *tsHLKClient) GetConnections(context.Context) ([]string, error) {

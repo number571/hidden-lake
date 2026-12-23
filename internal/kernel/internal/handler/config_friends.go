@@ -70,8 +70,8 @@ func HandleConfigFriendsAPI(
 				return
 			}
 
-			pKey, ok := scheme.LoadParticipantKey(cfg.GetSettings().GetCryptoSchemeType(), friend[1])
-			if !ok {
+			pKey := scheme.LoadParticipantKey(cfg.GetSettings().GetCryptoSchemeType(), friend[1])
+			if pKey == nil {
 				pLogger.PushWarn(logBuilder.WithMessage("decode_key"))
 				_ = api.Response(pW, http.StatusBadRequest, "failed: load public key")
 				return
@@ -84,7 +84,7 @@ func HandleConfigFriendsAPI(
 				return
 			}
 
-			_ = pNode.GetKeysContainer().Add(pKey)
+			_ = pNode.GetKeysContainer().Add(pKey.GetOriginal())
 
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 			_ = api.Response(pW, http.StatusOK, "success: update friends")
@@ -120,7 +120,7 @@ func HandleConfigFriendsAPI(
 				return
 			}
 
-			_ = pNode.GetKeysContainer().Del(pKey.GetHasher().ToString())
+			_ = pNode.GetKeysContainer().Del(pKey.GetOriginal().GetHasher().ToString())
 
 			pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 			_ = api.Response(pW, http.StatusOK, "success: delete friend")

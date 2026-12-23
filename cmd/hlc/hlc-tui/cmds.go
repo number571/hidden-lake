@@ -9,7 +9,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
@@ -17,13 +16,13 @@ import (
 // --- HLK / HLS API Сообщения и команды ---
 
 type hlkFriendsLoadedMsg struct {
-	friends map[string]layer2.IParticipantKey
+	friends map[string]scheme.IParticipantKey
 	err     error
 }
 
 type hlkFriendAddedMsg struct {
 	alias string
-	pKey  layer2.IParticipantKey
+	pKey  scheme.IParticipantKey
 	err   error
 }
 
@@ -148,8 +147,8 @@ func cmdAddFriend(alias, rawKey string) tea.Cmd {
 		if err != nil {
 			return hlkFriendAddedMsg{alias: alias, err: err}
 		}
-		pKey, ok := scheme.LoadParticipantKey(sett.GetCryptoSchemeType(), rawKey)
-		if !ok {
+		pKey := scheme.LoadParticipantKey(sett.GetCryptoSchemeType(), rawKey)
+		if pKey == nil {
 			return hlkFriendAddedMsg{alias: alias, err: errors.New("load participant key")}
 		}
 		err = hlkClient.AddFriend(ctx, alias, pKey)

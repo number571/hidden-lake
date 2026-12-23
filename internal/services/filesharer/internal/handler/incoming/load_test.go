@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/logger"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
@@ -322,13 +321,13 @@ func (p *tsHLSClient) GetOnlines(context.Context) ([]string, error) {
 }
 func (p *tsHLSClient) DelOnline(context.Context, string) error { return nil }
 
-func (p *tsHLSClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
-	return map[string]layer2.IParticipantKey{
-		"abc": asymmetric.NewPrivKey().GetPubKey(),
+func (p *tsHLSClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
+	return map[string]scheme.IParticipantKey{
+		"abc": scheme.NewParticipantKey(scheme.CHybridScheme, asymmetric.NewPrivKey().GetPubKey()),
 	}, nil
 }
 
-func (p *tsHLSClient) AddFriend(context.Context, string, layer2.IParticipantKey) error { return nil }
+func (p *tsHLSClient) AddFriend(context.Context, string, scheme.IParticipantKey) error { return nil }
 func (p *tsHLSClient) DelFriend(context.Context, string) error                         { return nil }
 
 func (p *tsHLSClient) GetConnections(context.Context) ([]string, error) {

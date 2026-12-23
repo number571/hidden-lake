@@ -1,4 +1,5 @@
-settings: {}
+settings:
+  message_size_bytes: 312
 logging:
 - info
 - warn

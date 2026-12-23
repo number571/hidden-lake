@@ -13,7 +13,26 @@ import (
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 )
 
-func LoadParticipantKey(pSchemeType ISchemeType, pFriendKey string) (layer2.IParticipantKey, bool) {
+var (
+	_ IParticipantKey = &sParticipantKey{}
+)
+
+type sParticipantKey struct {
+	fSchemeType     ISchemeType
+	fParticipantKey layer2.IParticipantKey
+}
+
+func NewParticipantKey(pSchemeType ISchemeType, pParticipantKey layer2.IParticipantKey) IParticipantKey {
+	if pSchemeType == CSymmetricScheme && len(pParticipantKey.ToBytes()) != symmetric.CCipherKeySize {
+		return nil
+	}
+	return &sParticipantKey{
+		fSchemeType:     pSchemeType,
+		fParticipantKey: pParticipantKey,
+	}
+}
+
+func LoadParticipantKey(pSchemeType ISchemeType, pFriendKey string) IParticipantKey {
 	var k layer2.IParticipantKey
 	switch pSchemeType {
 	case CHybridScheme:
@@ -21,28 +40,37 @@ func LoadParticipantKey(pSchemeType ISchemeType, pFriendKey string) (layer2.IPar
 	case CSymmetricScheme:
 		sk, ok := parseSymmetricKey(pFriendKey)
 		if !ok {
-			return k, false
+			break
 		}
 		k = symmetric.NewCipherGCM(sk)
 	}
-	return k, k != nil
+	if k == nil {
+		return nil
+	}
+	return NewParticipantKey(pSchemeType, k)
 }
 
-func FormatParticipantKey(pSchemeType ISchemeType, pFriendKey layer2.IParticipantKey) (string, bool) {
-	switch pSchemeType {
-	case CHybridScheme:
-		return pFriendKey.ToString(), true
-	case CSymmetricScheme:
-		return fmt.Sprintf("SymKey{%X}", pFriendKey.ToBytes()), true
+func (p *sParticipantKey) GetOriginal() layer2.IParticipantKey {
+	return p.fParticipantKey
+}
+
+func (p *sParticipantKey) GetSchemeType() ISchemeType {
+	return p.fSchemeType
+}
+
+func (p *sParticipantKey) ToBytes() []byte {
+	return p.fParticipantKey.ToBytes()
+}
+
+func (p *sParticipantKey) ToString() string {
+	if p.fSchemeType == CHybridScheme {
+		return p.fParticipantKey.ToString()
 	}
-	return "", false
+	return fmt.Sprintf("SymKey{%X}", p.fParticipantKey.ToBytes())
 }
 
 func parseSymmetricKey(pFriendKey string) ([]byte, bool) {
 	friendKey := strings.TrimSpace(pFriendKey)
-	if strings.HasPrefix(friendKey, "PubKey{") {
-		return nil, false // not allowed
-	}
 
 	if strings.HasPrefix(friendKey, "SymKey{") {
 		if !strings.HasSuffix(friendKey, "}") {
@@ -51,7 +79,7 @@ func parseSymmetricKey(pFriendKey string) ([]byte, bool) {
 		friendKey = strings.TrimPrefix(friendKey, "SymKey{")
 		friendKey = strings.TrimSuffix(friendKey, "}")
 		key := encoding.HexDecode(friendKey)
-		return key, key != nil
+		return key, len(key) == symmetric.CCipherKeySize
 	}
 
 	keyBuilder := keybuilder.NewKeyBuilder(0, []byte(hlk_settings.CAppFullName))

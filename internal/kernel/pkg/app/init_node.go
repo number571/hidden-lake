@@ -79,7 +79,8 @@ func (p *sApp) initAnonNode(pAuthToken string) error {
 	}
 
 	for _, k := range cfg.GetFriends() {
-		if ok := node.GetOriginNode().GetKeysContainer().Add(k); !ok {
+		key := k.GetOriginal()
+		if ok := node.GetOriginNode().GetKeysContainer().Add(key); !ok {
 			return errors.Join(ErrAddFriendToList, kvDatabase.Close())
 		}
 	}

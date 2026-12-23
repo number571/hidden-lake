@@ -41,6 +41,7 @@ var gLogMap = map[anon_logger.ILogType]string{
 	CLogErroLoadRequestType:         "LDRQT",
 	CLogErroProxyRequestType:        "PXRQT",
 	CLogErroInvalidMessageType:      "INVMT",
+	CLogErroKeyNotFoundType:         "KEYNF",
 }
 
 const (
@@ -72,4 +73,5 @@ const (
 	CLogErroLoadRequestType
 	CLogErroProxyRequestType
 	CLogErroInvalidMessageType
+	CLogErroKeyNotFoundType
 )

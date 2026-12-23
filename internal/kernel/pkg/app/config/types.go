@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/alg"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
@@ -16,7 +15,7 @@ type IWrapper interface {
 }
 
 type IEditor interface {
-	UpdateFriends(map[string]layer2.IParticipantKey) error
+	UpdateFriends(map[string]scheme.IParticipantKey) error
 }
 
 type IConfigSettings interface {
@@ -36,7 +35,7 @@ type IConfig interface {
 	GetSettings() IConfigSettings
 	GetLogging() logger.ILogging
 	GetAddress() IAddress
-	GetFriends() map[string]layer2.IParticipantKey
+	GetFriends() map[string]scheme.IParticipantKey
 	GetEndpoints() []string
 	GetService(string) (string, bool)
 }

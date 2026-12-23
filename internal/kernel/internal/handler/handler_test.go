@@ -276,7 +276,7 @@ func (p *tsEditor) UpdateConnections([]string) error {
 	}
 	return nil
 }
-func (p *tsEditor) UpdateFriends(map[string]layer2.IParticipantKey) error {
+func (p *tsEditor) UpdateFriends(map[string]scheme.IParticipantKey) error {
 	if !p.fEditorOK {
 		return errors.New("some error") //nolint: err113
 	}
@@ -307,9 +307,9 @@ func (p *tsConfigSettings) GetQBPConsumers() uint64                 { return 0 }
 func (p *tsConfig) GetQueuePoolCap() [2]uint64      { return [2]uint64{} }
 func (p *tsConfig) GetLogging() std_logger.ILogging { return nil }
 func (p *tsConfig) GetAddress() config.IAddress     { return nil }
-func (p *tsConfig) GetFriends() map[string]layer2.IParticipantKey {
-	return map[string]layer2.IParticipantKey{
-		"abc": tgPrivKey2.GetPubKey(),
+func (p *tsConfig) GetFriends() map[string]scheme.IParticipantKey {
+	return map[string]scheme.IParticipantKey{
+		"abc": scheme.NewParticipantKey(scheme.CHybridScheme, tgPrivKey2.GetPubKey()),
 	}
 }
 func (p *tsConfig) GetEndpoints() []string { return nil }

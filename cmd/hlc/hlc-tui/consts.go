@@ -18,6 +18,7 @@ const (
 	focusFriendKey
 	focusDownloads
 	focusServices
+	focusAbout
 )
 
 type deleteTarget int
@@ -45,16 +46,26 @@ const (
 )
 
 const (
+	appVersion = "v0.1.0"
+)
+
+const (
 	sidebarWidth              = 24
 	maxLogLines               = 500
 	maxInputHeight            = 5
 	minTermWidth              = 64
 	minTermHeight             = 14
 	maxVisibleFileSuggestions = 5
-	servicePingInterval       = 5 * time.Second
-	friendPingInterval        = 3 * time.Minute
-	listenRetryInterval       = 1 * time.Second
-	filesharerPollInterval    = 3 * time.Second
-	filesharerMsgPrefix       = "hls-filesharer:"
-	downloadsDir              = "hlc-tui.stg"
+)
+
+const (
+	servicePingInterval    = 5 * time.Second
+	friendPingInterval     = 3 * time.Minute
+	listenRetryInterval    = 1 * time.Second
+	filesharerPollInterval = 3 * time.Second
+)
+
+const (
+	filesharerMsgPrefix = "hls-filesharer:"
+	downloadsDir        = "hlc-tui.stg"
 )

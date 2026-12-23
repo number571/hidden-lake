@@ -1,6 +1,6 @@
 settings:
-  message_size_bytes: 8192
-  work_size_bits: 22
+  message_size_bytes: 312
+  work_size_bits: 18
   network_key: std-network-tcp-cfg0
 logging:
 - info
@@ -12,4 +12,4 @@ address:
 endpoints:
 - 127.0.0.1:7571
 connections:
-- 195.133.1.126:9501
+- 193.233.18.245:9501

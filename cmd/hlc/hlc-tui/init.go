@@ -16,6 +16,10 @@ import (
 )
 
 var (
+	gHiddenLakeVersion = build.GetVersion()
+)
+
+var (
 	gKernelAddr     = ""
 	gPublisherAddr  = ""
 	gNotifierAddr   = ""

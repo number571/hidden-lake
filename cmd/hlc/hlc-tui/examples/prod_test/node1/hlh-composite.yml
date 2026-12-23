@@ -4,7 +4,7 @@ logging:
 - erro
 applications:
 - hlk
-- hla-tcp
 - hls-publisher
 - hls-notifier
 - hls-filesharer
+- hla-tcp

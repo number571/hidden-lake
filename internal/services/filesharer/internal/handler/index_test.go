@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/logger"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
 	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
@@ -140,10 +139,10 @@ func (p *tsHLKClientWrapper) GetOnlines(a context.Context) ([]string, error) {
 func (p *tsHLKClientWrapper) DelOnline(a context.Context, b string) error {
 	return p.fClient.DelOnline(a, b)
 }
-func (p *tsHLKClientWrapper) GetFriends(a context.Context, b scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
+func (p *tsHLKClientWrapper) GetFriends(a context.Context, b scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
 	return p.fClient.GetFriends(a, b)
 }
-func (p *tsHLKClientWrapper) AddFriend(a context.Context, b string, c layer2.IParticipantKey) error {
+func (p *tsHLKClientWrapper) AddFriend(a context.Context, b string, c scheme.IParticipantKey) error {
 	return p.fClient.AddFriend(a, b, c)
 }
 func (p *tsHLKClientWrapper) DelFriend(a context.Context, b string) error {
@@ -192,13 +191,13 @@ func (p *tsHLKClient) GetOnlines(context.Context) ([]string, error) {
 }
 func (p *tsHLKClient) DelOnline(context.Context, string) error { return nil }
 
-func (p *tsHLKClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
-	return map[string]layer2.IParticipantKey{
-		"abc": tsFriendPubKey,
+func (p *tsHLKClient) GetFriends(context.Context, scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
+	return map[string]scheme.IParticipantKey{
+		"abc": scheme.NewParticipantKey(scheme.CHybridScheme, tsFriendPubKey),
 	}, nil
 }
 
-func (p *tsHLKClient) AddFriend(context.Context, string, layer2.IParticipantKey) error { return nil }
+func (p *tsHLKClient) AddFriend(context.Context, string, scheme.IParticipantKey) error { return nil }
 func (p *tsHLKClient) DelFriend(context.Context, string) error                         { return nil }
 
 func (p *tsHLKClient) GetConnections(context.Context) ([]string, error) {

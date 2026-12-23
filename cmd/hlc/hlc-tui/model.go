@@ -482,47 +482,39 @@ func (m *model) buildChatHeader() string {
 
 	langPlain := m.tr("[RU]", "[EN]")
 
-	var nkPlain, hlPlain, dlPlain, dbgPlain string
+	var nkPlain, hlPlain, dlPlain, dbgPlain, infoPlain string
 	nkFull := m.networkHeaderPlain() + " "
 	hlFull := m.servicesHeaderPlain() + " "
 	dlFull := m.downloadsHeaderPlain() + " "
 	dbgFull := "[Ctrl+D] "
+	aboutFull := "[Ctrl+Q] "
 
-	if lipgloss.Width(nkFull+hlFull+dlFull+dbgFull+langPlain)+10 <= w {
+	if lipgloss.Width(nkFull+hlFull+dlFull+dbgFull+aboutFull+langPlain)+10 <= w {
 		nkPlain = nkFull
 		hlPlain = hlFull
 		dlPlain = dlFull
 		dbgPlain = dbgFull
+		infoPlain = aboutFull
 	} else {
 		nkCompact := "● [Ctrl+N] "
 		if len(m.servers) == 0 {
 			nkCompact = "○ [Ctrl+N] "
 		}
-		if lipgloss.Width(nkCompact+hlFull+dlFull+dbgFull+langPlain)+4 <= w {
+		if lipgloss.Width(nkCompact+hlFull+dlFull+dbgFull+aboutFull+langPlain)+4 <= w {
 			nkPlain = nkCompact
 			hlPlain = hlFull
 			dlPlain = dlFull
 			dbgPlain = dbgFull
+			infoPlain = aboutFull
 		} else {
-			nkMini := "●[N] "
+			nkPlain = "●[N] "
 			if len(m.servers) == 0 {
-				nkMini = "○[N] "
+				nkPlain = "○[N] "
 			}
-			active := 0
-			for _, p := range m.remoteProcs {
-				if !p.finished && p.errString == "" {
-					active++
-				}
-			}
-			dlMini := "[↓] "
-			if active > 0 {
-				dlMini = fmt.Sprintf("[↓%d] ", active)
-			}
-
-			nkPlain = nkMini
 			hlPlain = "[HL] "
-			dlPlain = dlMini
+			dlPlain = "[↓] "
 			dbgPlain = "[D] "
+			infoPlain = "[Q] "
 		}
 	}
 
@@ -539,6 +531,7 @@ func (m *model) buildChatHeader() string {
 		m.serverBadgeStyle.Render(hlPlain) +
 		dlStyle.Render(dlPlain) +
 		m.debugBadgeStyle.Render(dbgPlain) +
+		m.debugBadgeStyle.Render(infoPlain) +
 		m.langBadgeStyle.Render(langPlain)
 
 	rightWidth := lipgloss.Width(rightHeader)
@@ -562,19 +555,15 @@ func (m *model) buildChatHeader() string {
 }
 
 func (m *model) isFileButtonClick(x, y int) bool {
-	btnY := 3 + m.viewport.Height + m.msgInput.Height() - 1
-	if y != btnY {
+	lines := strings.Split(m.View(), "\n")
+	if y < 0 || y >= len(lines) {
 		return false
 	}
-	btnWidth := lipgloss.Width(m.tr("[Файл]", "[File]"))
-	inputWidth := lipgloss.Width(m.msgInput.View())
-	inputGap := m.viewport.Width - inputWidth - btnWidth
-	if inputGap < 1 {
-		inputGap = 1
-	}
-	btnStartX := sidebarWidth + 4 + inputWidth + inputGap
-	btnEndX := btnStartX + btnWidth
-	return x >= btnStartX && x < btnEndX
+
+	plainLine := stripANSI(lines[y])
+	btnText := m.tr("[Файл]", "[File]")
+	start, end, ok := plainColsRange(plainLine, btnText)
+	return ok && x >= start && x < end
 }
 
 func (m *model) handleHeaderClick(x int) tea.Cmd {
@@ -590,6 +579,14 @@ func (m *model) handleHeaderClick(x int) tea.Cmd {
 	if s, e, ok := plainColsRange(plainLine, m.tr("[RU]", "[EN]")); ok && localX >= s && localX < e {
 		m.toggleLanguage()
 		return nil
+	}
+
+	// О программе / версии: [Ctrl+Q] или [Q]
+	for _, token := range []string{"[Ctrl+Q]", "[Q]"} {
+		if s, e, ok := plainColsRange(plainLine, token); ok && localX >= s && localX < e {
+			m.openAboutModal()
+			return nil
+		}
 	}
 
 	// 2. Журнал: [Ctrl+D] или [D]
@@ -630,19 +627,15 @@ func (m *model) handleHeaderClick(x int) tea.Cmd {
 
 	// 6. Заголовок чата (ключ собеседника)
 	if len(m.friends) > 0 {
-		chatPrefix := m.tr("Чат с:", "Chat with:")
-		if idx := strings.Index(plainLine, chatPrefix); idx != -1 {
-			start := lipgloss.Width(plainLine[:idx])
-			end := lipgloss.Width(plainLine)
-			for _, sep := range []string{"● ", "○ ", "●[N]", "○[N]"} {
-				if sIdx := strings.Index(plainLine[idx:], sep); sIdx != -1 {
-					end = lipgloss.Width(plainLine[:idx+sIdx])
-					break
-				}
+		end := 0
+		for _, sep := range []string{"● ", "○ ", "●[N]", "○[N]"} {
+			if sIdx := strings.Index(plainLine, sep); sIdx != -1 {
+				end = lipgloss.Width(plainLine[:sIdx])
+				break
 			}
-			if localX >= start && localX < end {
-				m.openFriendKeyModal()
-			}
+		}
+		if end > 0 && localX >= 0 && localX < end {
+			m.openFriendKeyModal()
 		}
 	}
 	return nil
@@ -1171,8 +1164,8 @@ func (m *model) maxVisibleFriends() int {
 	if m.height == 0 {
 		return 10
 	}
-	if m.height >= 18 {
-		avail := m.height - 16
+	if m.height >= 20 {
+		avail := m.height - 18
 		if avail < 1 {
 			return 1
 		}
@@ -1270,7 +1263,8 @@ func (m *model) isModalFocus() bool {
 		m.focus == focusAddFriend ||
 		m.focus == focusFriendKey ||
 		m.focus == focusDownloads ||
-		m.focus == focusServices
+		m.focus == focusServices ||
+		m.focus == focusAbout
 }
 
 func (m *model) openServicesModal() {
@@ -2010,6 +2004,20 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
+		// Модальное окно информации о версиях
+		if m.focus == focusAbout {
+			if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+				box := m.aboutModalBox()
+				modalW := lipgloss.Width(box)
+				modalH := lipgloss.Height(box)
+				startX := (m.width - modalW) / 2
+				startY := (m.height - modalH) / 2
+				if msg.X < startX || msg.X >= startX+modalW || msg.Y < startY || msg.Y >= startY+modalH {
+					m.closeAboutModal()
+				}
+			}
+			return m, nil
+		}
 		// 1. Модальное окно процессов скачивания (HLS=filesharer)
 		if m.focus == focusDownloads {
 			switch msg.Button {
@@ -2084,7 +2092,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					btnStart := startX + 3
 					btnEnd := btnStart + lipgloss.Width(copyBtnPlain) + 2
 					if msg.X >= btnStart && msg.X <= btnEnd {
-						m.copyCurrentFriendKey()
+						return m, m.copyCurrentFriendKey()
 					}
 				}
 			}
@@ -2364,6 +2372,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.Type {
 		case tea.KeyCtrlC:
 			return m, tea.Quit
+		case tea.KeyCtrlQ:
+			if m.focus == focusAbout {
+				m.closeAboutModal()
+			} else {
+				m.openAboutModal()
+			}
+			return m, nil
 		case tea.KeyCtrlL:
 			m.toggleLanguage()
 			return m, nil
@@ -2409,6 +2424,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, m.openServerManager()
 		case tea.KeyEsc:
+			if m.focus == focusAbout {
+				m.closeAboutModal()
+				return m, nil
+			}
 			if m.focus == focusServices {
 				m.closeServicesModal()
 				return m, nil
@@ -2519,6 +2538,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case tea.KeyEnter:
 			switch m.focus {
+			case focusAbout:
+				m.closeAboutModal()
 			case focusServices:
 				m.closeServicesModal()
 			case focusDownloads:
@@ -2624,7 +2645,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.focus == focusFriendKey {
 			switch strings.ToLower(msg.String()) {
 			case "c", "с":
-				m.copyCurrentFriendKey()
+				return m, m.copyCurrentFriendKey()
 			case "up", "w", "ц":
 				m.keyViewport.LineUp(1)
 			case "down", "s", "ы":
@@ -3002,6 +3023,9 @@ func (m *model) View() string {
 			Render(msg)
 		return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, box)
 	}
+	if m.focus == focusAbout {
+		return m.renderAboutModal()
+	}
 	if m.focus == focusServices {
 		return m.renderServicesModal()
 	}
@@ -3079,11 +3103,11 @@ func (m *model) View() string {
 	}
 	sidebarContent.WriteString("\n")
 	sidebarContent.WriteString(m.addBtnStyle.Render(m.tr("[+ Добавить друга]", "[+ Add friend]")) + "\n")
-	if m.height >= 18 {
+	if m.height >= 20 {
 		sidebarContent.WriteString("\n" + lipgloss.NewStyle().Foreground(colorCharcoal).Render(
 			m.tr(
-				"[Tab] фокус\n[A/+] добавить\n[D/-] удалить\n[Ctrl+F] файл\n[Ctrl+G] загрузки\n[Ctrl+H] сервисы\n[Ctrl+N] сеть\n[Ctrl+D] журнал\n[Ctrl+L] язык: RU",
-				"[Tab] focus\n[A/+] add\n[D/-] delete\n[Ctrl+F] file\n[Ctrl+G] downloads\n[Ctrl+H] services\n[Ctrl+N] network\n[Ctrl+D] logs\n[Ctrl+L] lang: EN",
+				"[Tab] фокус\n[A/+] добавить\n[D/-] удалить\n[Ctrl+K] ключ\n[Ctrl+F] файл\n[Ctrl+G] загрузки\n[Ctrl+H] сервисы\n[Ctrl+N] сеть\n[Ctrl+D] журнал\n[Ctrl+Q] о программе\n[Ctrl+L] язык: RU",
+				"[Tab] focus\n[A/+] add\n[D/-] delete\n[Ctrl+K] key\n[Ctrl+F] file\n[Ctrl+G] downloads\n[Ctrl+H] services\n[Ctrl+N] network\n[Ctrl+D] logs\n[Ctrl+Q] about\n[Ctrl+L] lang: EN",
 			),
 		))
 	} else {
@@ -3105,4 +3129,58 @@ func (m *model) View() string {
 		sbStyle.Render(sidebarContent.String()),
 		cbStyle.Render(chatContent),
 	)
+}
+
+func (m *model) openAboutModal() {
+	if !m.isModalFocus() {
+		m.prevFocus = m.focus
+	}
+	m.focus = focusAbout
+	m.msgInput.Blur()
+	m.addLog("UI", m.tr("Открыто окно информации о версиях", "Opened version info modal"))
+}
+
+func (m *model) closeAboutModal() {
+	m.restorePrevFocus()
+	m.addLog("UI", m.tr("Закрыто окно информации о версиях", "Closed version info modal"))
+}
+
+func (m *model) aboutModalBox() string {
+	w := 48
+	if m.width > 0 && w > m.width-4 {
+		w = m.width - 4
+	}
+	if w < 38 {
+		w = 38
+	}
+	innerW := w - 6
+
+	title := lipgloss.NewStyle().Foreground(colorPureWhite).Bold(true).Underline(true).Render(
+		m.tr("О приложении", "About Application"),
+	)
+
+	hlVer := strings.TrimSpace(gHiddenLakeVersion)
+	if hlVer == "" {
+		hlVer = "unknown"
+	}
+
+	labelStyle := lipgloss.NewStyle().Foreground(colorNeutralGray)
+	valStyle := lipgloss.NewStyle().Foreground(colorPureWhite).Bold(true)
+
+	var b strings.Builder
+	b.WriteString(title + "\n\n")
+	b.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render(m.tr("Версия HLC-TUI:     ", "HLC-TUI Version:    ")), valStyle.Render(appVersion)))
+	b.WriteString(fmt.Sprintf("%s %s\n", labelStyle.Render(m.tr("Версия Hidden Lake: ", "Hidden Lake Version:")), valStyle.Render(hlVer)))
+
+	footer := truncateText(
+		m.tr("[Esc / Enter / Ctrl+Q] закрыть", "[Esc / Enter / Ctrl+Q] close"),
+		innerW,
+	)
+	b.WriteString("\n" + lipgloss.NewStyle().Foreground(colorCharcoal).Render(footer))
+
+	return m.servicesModalStyle.Width(w).Render(b.String())
+}
+
+func (m *model) renderAboutModal() string {
+	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.aboutModalBox())
 }

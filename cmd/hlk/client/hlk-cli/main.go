@@ -153,8 +153,8 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 		fmt.Println("done!")
 	case "add-friend":
 		friend := gFlags.Get("-a").GetStringValue(pArgs)
-		pKey, ok := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), inputString(reader))
-		if !ok {
+		pKey := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), inputString(reader))
+		if pKey == nil {
 			return errors.New("load participant key") //nolint: err113
 		}
 		if err := hlkClient.AddFriend(pCtx, friend, pKey); err != nil {

@@ -4,16 +4,16 @@ import (
 	"testing"
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 )
 
 func TestFriendsMapToList(t *testing.T) {
 	t.Parallel()
 
 	sortList := []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
-	fMap := make(map[string]layer2.IParticipantKey, len(sortList))
+	fMap := make(map[string]scheme.IParticipantKey, len(sortList))
 	for _, v := range sortList {
-		fMap[v] = asymmetric.NewPrivKey().GetPubKey()
+		fMap[v] = scheme.NewParticipantKey(scheme.CHybridScheme, asymmetric.NewPrivKey().GetPubKey())
 	}
 
 	list := FriendsMapToList(fMap)

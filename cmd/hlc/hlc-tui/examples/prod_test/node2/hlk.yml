@@ -1,10 +1,10 @@
 settings:
-  crypto_scheme_type: hybrid
+  crypto_scheme_type: symmetric
   anonymity_alg_type: qbp
-  message_size_bytes: 8192
+  message_size_bytes: 312
   fetch_timeout_ms: 60000
   queue_period_ms: 5000
-  work_size_bits: 22
+  work_size_bits: 18
   network_key: std-network-tcp-cfg0
 logging:
 - info
@@ -20,4 +20,4 @@ services:
 endpoints:
 - 127.0.0.1:7502
 friends:
-  Alice: aaabbbccc
+  Alice: SymKey{44BFED2D17A483FB60F41C8E79DC82BCC356DCA1ED198B4122C095C830EE0477}

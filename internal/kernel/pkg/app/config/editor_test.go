@@ -7,8 +7,8 @@ import (
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
 	"github.com/number571/go-peer/pkg/crypto/random"
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	logger "github.com/number571/hidden-lake/internal/utils/logger/std"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 )
 
 var (
@@ -18,15 +18,15 @@ var (
 
 var (
 	// tgNewConnections = []string{"a", "b", "c", "b"}
-	tgNewFriends = map[string]layer2.IParticipantKey{
-		"a": tgPubKey1,
-		"b": tgPubKey2,
+	tgNewFriends = map[string]scheme.IParticipantKey{
+		"a": scheme.NewParticipantKey(scheme.CHybridScheme, tgPubKey1),
+		"b": scheme.NewParticipantKey(scheme.CHybridScheme, tgPubKey2),
 	}
 
 	// duplicated public keys
-	tgNewIncorrect2Friends = map[string]layer2.IParticipantKey{
-		"a": tgPubKey1,
-		"b": tgPubKey1,
+	tgNewIncorrect2Friends = map[string]scheme.IParticipantKey{
+		"a": scheme.NewParticipantKey(scheme.CHybridScheme, tgPubKey1),
+		"b": scheme.NewParticipantKey(scheme.CHybridScheme, tgPubKey1),
 	}
 )
 
@@ -42,7 +42,7 @@ func (p *tsConfig) GetShare() bool                                { return false
 func (p *tsConfig) GetAddress() IAddress                          { return nil }
 func (p *tsConfig) GetNetworkKey() string                         { return "" }
 func (p *tsConfig) GetEndpoints() []string                        { return nil }
-func (p *tsConfig) GetFriends() map[string]layer2.IParticipantKey { return nil }
+func (p *tsConfig) GetFriends() map[string]scheme.IParticipantKey { return nil }
 func (p *tsConfig) GetService(_ string) (string, bool)            { return "", false }
 
 func TestPanicEditor(t *testing.T) {

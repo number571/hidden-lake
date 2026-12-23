@@ -176,6 +176,9 @@ func testStartNodeHLS() (anonymity.INode, context.CancelFunc, error) {
 		FServices: map[string]string{
 			tcServiceAddressInHLS: testutils.TgAddrs[5],
 		},
+		FFriends: map[string]string{
+			"test_sender": tgPrivKey1.GetPubKey().ToString(),
+		},
 		FSettings: &config.SConfigSettings{
 			FMessageSizeBytes: tcMessageSize,
 			FWorkSizeBits:     tcWorkSize,

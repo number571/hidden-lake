@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/encoding"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
@@ -119,7 +118,7 @@ func (p *sClient) SendRequest(pCtx context.Context, pFriend string, pRequest req
 	return nil
 }
 
-func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeType) (map[string]layer2.IParticipantKey, error) {
+func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeType) (map[string]scheme.IParticipantKey, error) {
 	_, res, err := api.Request(
 		pCtx,
 		p.fClient,
@@ -137,10 +136,10 @@ func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeTyp
 		return nil, errors.Join(ErrDecodeResponse, err)
 	}
 
-	result := make(map[string]layer2.IParticipantKey, len(vFriends))
+	result := make(map[string]scheme.IParticipantKey, len(vFriends))
 	for _, friend := range vFriends {
-		pKey, ok := scheme.LoadParticipantKey(pSchemeType, friend[1])
-		if !ok {
+		pKey := scheme.LoadParticipantKey(pSchemeType, friend[1])
+		if pKey == nil {
 			return nil, ErrInvalidParticipantKey
 		}
 		result[friend[0]] = pKey
@@ -149,7 +148,7 @@ func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeTyp
 	return result, nil
 }
 
-func (p *sClient) AddFriend(pCtx context.Context, pFriend string, pKey layer2.IParticipantKey) error {
+func (p *sClient) AddFriend(pCtx context.Context, pFriend string, pKey scheme.IParticipantKey) error {
 	_, _, err := api.Request(
 		pCtx,
 		p.fClient,

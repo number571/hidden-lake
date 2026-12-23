@@ -1,6 +1,18 @@
 //nolint:goconst
 package scheme
 
+import (
+	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
+	"github.com/number571/go-peer/pkg/types"
+)
+
+type IParticipantKey interface {
+	types.IConverter
+
+	GetOriginal() layer2.IParticipantKey
+	GetSchemeType() ISchemeType
+}
+
 type ISchemeType int
 
 const (

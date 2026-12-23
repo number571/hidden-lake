@@ -301,7 +301,7 @@ func testAddFriend(t *testing.T, client hlk_client.IClient, aliasName string) {
 	err := client.AddFriend(
 		context.Background(),
 		aliasName,
-		tgPrivKey3.GetPubKey(),
+		scheme.NewParticipantKey(scheme.CHybridScheme, tgPrivKey3.GetPubKey()),
 	)
 	if err != nil {
 		t.Fatal(err)

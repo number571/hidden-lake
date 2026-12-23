@@ -55,7 +55,7 @@ func HandleNetworkRequestAPI(
 
 		switch pR.Method {
 		case http.MethodPut:
-			if err := pNode.SendRequest(pCtx, pKey, vRequest); err != nil {
+			if err := pNode.SendRequest(pCtx, pKey.GetOriginal(), vRequest); err != nil {
 				pLogger.PushWarn(logBuilder.WithMessage("send_payload"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: send payload")
 				return
@@ -66,7 +66,7 @@ func HandleNetworkRequestAPI(
 			return
 
 		case http.MethodPost:
-			resp, err := pNode.FetchRequest(pCtx, pKey, vRequest)
+			resp, err := pNode.FetchRequest(pCtx, pKey.GetOriginal(), vRequest)
 			if err != nil {
 				pLogger.PushWarn(logBuilder.WithMessage("fetch_payload"))
 				_ = api.Response(pW, http.StatusInternalServerError, "failed: fetch payload")

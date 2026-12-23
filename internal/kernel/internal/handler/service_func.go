@@ -77,7 +77,10 @@ func HandleServiceFunc(
 		}
 
 		pushReq.Header.Set(pkg_api.CHeaderAuthToken, pAuthToken)
-		setAliasNameToHeaders(pCfg, pushReq, pSender)
+		if ok := setAliasNameToHeaders(pCfg, pushReq, pSender); !ok {
+			pLogger.PushErro(logBuilder.WithType(internal_anon_logger.CLogErroKeyNotFoundType))
+			return nil, errors.Join(ErrBadRequest, err)
+		}
 
 		// send request and receive response from service; do not follow redirects
 		// or honour environment proxies (the sender must not steer the request away)
@@ -112,15 +115,18 @@ func HandleServiceFunc(
 	}
 }
 
-func setAliasNameToHeaders(pCfg config.IConfig, pReq *http.Request, pSender layer2.IParticipantKey) {
+func setAliasNameToHeaders(pCfg config.IConfig, pReq *http.Request, pSender layer2.IParticipantKey) bool {
 	// drop any sender-supplied value first, so a peer cannot forge it
 	pReq.Header.Del(hlk_settings.CHeaderFriendName)
+	sender := pSender.GetHasher().ToString()
 	for aliasName, key := range pCfg.GetFriends() {
-		if key.ToString() == pSender.ToString() {
+		friend := key.GetOriginal().GetHasher().ToString()
+		if friend == sender {
 			pReq.Header.Set(hlk_settings.CHeaderFriendName, aliasName)
-			return
+			return true
 		}
 	}
+	return false
 }
 
 func getResponseHead(pResp *http.Response) map[string]string {

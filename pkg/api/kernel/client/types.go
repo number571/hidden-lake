@@ -3,8 +3,6 @@ package client
 import (
 	"context"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
-
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/api/kernel/config"
 	"github.com/number571/hidden-lake/pkg/network/request"
@@ -18,8 +16,8 @@ type IClient interface {
 	GetOnlines(pCtx context.Context) ([]string, error)
 	DelOnline(pCtx context.Context, pAddr string) error
 
-	GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeType) (map[string]layer2.IParticipantKey, error)
-	AddFriend(pCtx context.Context, pFriend string, pKey layer2.IParticipantKey) error
+	GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeType) (map[string]scheme.IParticipantKey, error)
+	AddFriend(pCtx context.Context, pFriend string, pKey scheme.IParticipantKey) error
 	DelFriend(pCtx context.Context, pFriend string) error
 
 	GetConnections(pCtx context.Context) ([]string, error)
