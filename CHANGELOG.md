@@ -25,6 +25,7 @@
 - `cmd/*/Dockerfile`: change ubuntu:20.04 -> golang:1.26-alpine
 - `cmd/*/Dockerfile`: change build / run method
 - `cmd/hlk`: input random string into friend keys map -> formats to SymKey{...}
+- `cmd/hlk`: change layer2.IParticipantKey -> scheme.IParticipantKey
 
 ### BUG FIXES
 
@@ -32,6 +33,7 @@
 - `cmd/hls/hls-filesharer`: change getStoragePath: use aliasName -> use hash(aliasName)
 - `cmd/hla/hla-https`: fix getCertPool
 - `cmd/hlk`: add check void host on HandleConfigConnectsAPI
+- `cmd/hlk`: setAliasNameToHeaders now break HandleServiceFunc op if participant key not found
 
 <!-- ... -->
 
