@@ -182,8 +182,8 @@ github.com/multiformats/go-multihash v0.2.3/go.mod h1:dXgKXCXjBzdscBLk9JkjINiEsC
 github.com/multiformats/go-varint v0.0.6 h1:gk85QWKxh3TazbLxED/NlDVv8+q+ReFJk7Y2W/KhfNY=
 github.com/multiformats/go-varint v0.0.6/go.mod h1:3Ls8CIEsrijN6+B7PbrXRPxHRPuXSrVKRY101jdMZYE=
 github.com/mwitkow/go-conntrack v0.0.0-20161129095857-cc309e4a2223/go.mod h1:qRWi+5nqEBWmkhHvq77mSJWrCKwh8bxhgT7d/eI7P4U=
-github.com/number571/go-peer v1.7.20-0.20261220015743-3d9f09d0e073 h1:JPE69vIEK50OhLtNYwVgHlEMAIc+/zokbaH0nUvWne4=
-github.com/number571/go-peer v1.7.20-0.20261220015743-3d9f09d0e073/go.mod h1:63L0fO24scjHx3WZ5qif7wWsZDl554V/pkt4Q96hI7U=
+github.com/number571/go-peer v1.7.20 h1:zGrhhvAba+mgOjKueLV0Ief63JZxkJCC4RF/n802QkY=
+github.com/number571/go-peer v1.7.20/go.mod h1:63L0fO24scjHx3WZ5qif7wWsZDl554V/pkt4Q96hI7U=
 github.com/onsi/ginkgo v1.6.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/ginkgo v1.7.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/gomega v1.4.3/go.mod h1:ex+gbHU/CVuBBDIJjb2X0qEXbFg53c61hWP/1CpauHY=
