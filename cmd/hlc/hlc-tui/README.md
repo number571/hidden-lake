@@ -53,11 +53,6 @@ $ hlc-tui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
   <th><b>Connection</b></th>
   <th><b>Network</b></th>
   <th><b>Chat</b></th>
-  <th><b>SendFile</b></th>
-  <th><b>Logs</b></th>
-  <th><b>Downloads</b></th>
-  <th><b>Key</b></th>
-  <th><b>NewFriend</b></th>
  </tr>
  <tr>
 
@@ -79,18 +74,6 @@ $ hlc-tui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
   
   </td>
 
-  <!-- <td>
-
-   ![chat_list.png](./images/screenshots/chat_list.png)
-  
-  </td>
-   -->
-  <!-- <td>
-
-   ![friends.png](./images/screenshots/friends.png)
-  
-  </td> -->
-
   <td>
 
    ![connection.png](./images/screenshots/connection.png)
@@ -102,6 +85,19 @@ $ hlc-tui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
    ![network.png](./images/screenshots/network.png)
   
   </td>
+
+ </tr> 
+</table>
+
+<table>
+<tr>
+  <th><b>SendFile</b></th>
+  <th><b>Logs</b></th>
+  <th><b>Downloads</b></th>
+  <th><b>Key</b></th>
+  <th><b>NewFriend</b></th>
+ </tr>
+ <tr>
 
   <td>
 
