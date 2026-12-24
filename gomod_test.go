@@ -14,7 +14,7 @@ var (
 	tgGoMod string
 )
 
-func TestGoMod(t *testing.T) {
+func TestHiddenLakeGoMod(t *testing.T) {
 	t.Parallel()
 
 	re := regexp.MustCompile(`github\.com/number571/go-peer\s+v\d+\.\d+\.\d+(-.+)?`)
