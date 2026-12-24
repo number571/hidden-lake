@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HLC-Web — Hidden Lake Client</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="box sidebar" id="sidebarBox">
+    <div class="sidebar-title">
+      <span data-i18n="friends">Друзья</span>
+      <span id="btnRefreshFriends" style="cursor:pointer" title="Refresh">↻</span>
+    </div>
+    <div class="friends-list" id="friendsList"></div>
+    <button class="btn-action" id="btnAddFriend" data-i18n="addFriendBtn">[+ Добавить друга]</button>
+    <button class="btn-action" id="delFriendBtn" style="display:none" data-i18n="delFriendBtn">[- Удалить друга]</button>
+    <div class="shortcuts" id="shortcutsHelp"></div>
+  </aside>
+
+  <main class="box main active" id="chatBox">
+    <div class="header">
+      <div class="chat-title" id="chatHeaderTitle">Нет выбранного чата</div>
+      <div class="badges">
+        <span class="badge offline" id="badgeNetwork">○ &lt;nil&gt; [Alt+N]</span>
+        <span class="badge" id="badgeServices">[HL 0/4]</span>
+        <span class="badge" id="badgeDownloads">[↓]</span>
+        <span class="badge" id="badgeLogs">[Alt+D]</span>
+        <span class="badge" id="badgeAbout">[Alt+Q]</span>
+        <span class="badge highlight" id="badgeLang">[RU]</span>
+      </div>
+    </div>
+
+    <div class="messages" id="messagesBox"></div>
+
+    <div class="input-bar">
+      <textarea id="msgInput" rows="1" placeholder="Сообщение... (Shift+Enter — новая строка)"></textarea>
+      <button class="btn-file" id="btnFile" data-i18n="fileBtn">[Файл]</button>
+      <button class="btn-send" id="btnSend">↵</button>
+      <input type="file" id="hiddenFileInput" style="display:none">
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="modalTitle"></span>
+        <span id="btnCloseModal" style="cursor:pointer">[Esc]</span>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

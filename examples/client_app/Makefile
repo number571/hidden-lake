@@ -1,4 +1,7 @@
-.PHONY: default clean run-node-1-tui run-node-2-tui run-node-1-gui run-node-2-gui
+.PHONY: default clean 
+	run-node-1-tui run-node-2-tui 
+	run-node-1-gui run-node-2-gui
+	run-node-1-web run-node-2-web
 default: clean
 clean:
 	make clean -C production
@@ -14,3 +17,8 @@ run-node-1-gui:
 	./_runner/node-1-gui.sh
 run-node-2-gui:
 	./_runner/node-2-gui.sh
+
+run-node-1-web:
+	./_runner/node-1-web.sh
+run-node-2-web:
+	./_runner/node-2-web.sh

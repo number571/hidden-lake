@@ -1,0 +1,180 @@
+:root {
+  --bg: #141413;
+  --panel: #1A1918;
+  --pure-white: #E8E6E1;
+  --light-gray: #CFCBC2;
+  --silver: #A39E93;
+  --white-smoke: #F2F0EC;
+  --dark-border: #2E2D2B;
+  --neutral-gray: #7A766E;
+  --charcoal: #524F49;
+  --mid-gray: #9E9A90;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--light-gray);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 14px;
+  height: 100vh;
+  display: flex;
+  padding: 10px;
+  gap: 10px;
+  overflow: hidden;
+}
+.box {
+  background: var(--panel);
+  border: 1px solid var(--dark-border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.box.active { border-color: var(--pure-white); }
+.sidebar { width: 260px; flex-shrink: 0; padding: 12px; }
+.sidebar-title {
+  color: var(--light-gray);
+  font-weight: bold;
+  text-decoration: underline;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.friends-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.friend-item {
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--neutral-gray);
+  user-select: none;
+}
+.friend-item:hover { background: #22211F; }
+.friend-item.selected, .friend-item.unread { color: var(--pure-white); font-weight: bold; }
+.friend-item.selected { background: #262523; }
+.btn-action {
+  background: transparent;
+  border: 1px solid var(--dark-border);
+  color: var(--silver);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 7px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  margin-top: 8px;
+}
+.btn-action:hover { border-color: var(--pure-white); color: var(--pure-white); }
+.shortcuts {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--dark-border);
+  color: var(--charcoal);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.main { flex: 1; padding: 12px; min-width: 0; }
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--dark-border);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chat-title { color: var(--light-gray); font-weight: bold; cursor: pointer; }
+.chat-title:hover { color: var(--pure-white); text-decoration: underline; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { cursor: pointer; padding: 2px 6px; border-radius: 4px; color: var(--silver); user-select: none; }
+.badge:hover { background: #262523; color: var(--pure-white); }
+.badge.offline { color: var(--neutral-gray); }
+.badge.highlight { color: var(--pure-white); font-weight: bold; }
+.messages { flex: 1; overflow-y: auto; padding: 12px 4px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.empty-hint { color: var(--charcoal); white-space: pre-line; margin: auto 0; }
+.msg-row { word-break: break-word; white-space: pre-wrap; }
+.msg-meta { color: var(--charcoal); }
+.msg-sender-own { color: var(--pure-white); font-weight: bold; }
+.msg-sender-peer { color: var(--light-gray); font-weight: bold; }
+.msg-link { color: var(--white-smoke); text-decoration: underline; }
+.msg-file { color: var(--white-smoke); font-weight: bold; cursor: pointer; text-decoration: underline; }
+.input-bar { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--dark-border); align-items: flex-end; }
+textarea {
+  flex: 1;
+  background: #121211;
+  border: 1px solid var(--dark-border);
+  border-radius: 4px;
+  color: var(--light-gray);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  resize: none;
+  min-height: 38px;
+  max-height: 120px;
+  outline: none;
+}
+textarea:focus { border-color: var(--pure-white); }
+.btn-send, .btn-file {
+  background: #22211F;
+  border: 1px solid var(--dark-border);
+  color: var(--white-smoke);
+  font-family: inherit;
+  font-weight: bold;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  height: 38px;
+}
+.btn-send:hover, .btn-file:hover { border-color: var(--pure-white); }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--panel);
+  border: 2px double var(--pure-white);
+  border-radius: 6px;
+  padding: 18px 22px;
+  width: min(640px, 92vw);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modal-title { color: var(--pure-white); font-weight: bold; text-decoration: underline; display: flex; justify-content: space-between; }
+.modal-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.modal-input {
+  width: 100%;
+  background: #121211;
+  border: 1px solid var(--dark-border);
+  color: var(--pure-white);
+  font-family: inherit;
+  padding: 8px 10px;
+  border-radius: 4px;
+  outline: none;
+}
+.modal-footer { color: var(--charcoal); font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  background: #151413;
+  border: 1px solid var(--dark-border);
+  border-radius: 4px;
+  gap: 10px;
+}
+.btn-del { background: transparent; border: 1px solid var(--dark-border); color: var(--mid-gray); font-family: inherit; padding: 2px 8px; cursor: pointer; border-radius: 4px; }
+.btn-del:hover { border-color: var(--pure-white); color: var(--pure-white); }
+.err-text { color: var(--pure-white); font-weight: bold; }
+.key-box, .log-box { background: #121211; border: 1px solid var(--dark-border); padding: 10px; border-radius: 4px; overflow-y: auto; }
+.key-box { word-break: break-all; max-height: 220px; }
+.log-box { height: 320px; font-size: 12px; line-height: 1.5; }
+.progress-bar { width: 100%; height: 8px; background: #262523; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.progress-fill { height: 100%; background: var(--pure-white); }

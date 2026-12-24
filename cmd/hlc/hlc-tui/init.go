@@ -8,12 +8,12 @@ import (
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/pkg/api"
-	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
+	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 
+	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	hls_filesharer_client "github.com/number571/hidden-lake/pkg/api/services/filesharer/client"
 	hls_notifier_client "github.com/number571/hidden-lake/pkg/api/services/notifier/client"
 	hls_publisher_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
-	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
 
 var (

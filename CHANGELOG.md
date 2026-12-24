@@ -6,6 +6,8 @@
 
 *??? ??, ????*
 
+- `cmd/hlc`: add new client to cmd/hlc/hlc-web
+
 <!-- ... -->
 
 ## v1.12.1
