@@ -492,13 +492,7 @@ func (p *sTorAdapter) produceMessage(pCtx context.Context, pDialer *tor.Dialer, 
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
 		"", // external API (no need auth token)
-		&http.Client{
-			Transport: &http.Transport{
-				DialContext:       pDialer.DialContext,
-				DisableKeepAlives: true,
-			},
-			Timeout: p.fSettings.GetHandleTimeout(),
-		},
+		newHTTPClient(pDialer, p.fSettings.GetHandleTimeout()),
 		p.fSettings.GetAdapterSettings(),
 	)
 	return hlaClient.ProduceMessage(pCtx, pMsg)
@@ -508,13 +502,7 @@ func (p *sTorAdapter) consumeMessage(pCtx context.Context, pDialer *tor.Dialer, 
 	hlaClient := client.NewClient(
 		pHost+onionDomain,
 		"", // external API (no need auth token)
-		&http.Client{
-			Transport: &http.Transport{
-				DialContext:       pDialer.DialContext,
-				DisableKeepAlives: true,
-			},
-			Timeout: build.GetSettings().GetHttpCallbackTimeout(),
-		},
+		newHTTPClient(pDialer, build.GetSettings().GetHttpCallbackTimeout()),
 		p.fSettings.GetAdapterSettings(),
 	)
 	return hlaClient.ConsumeMessage(pCtx, p.fSettings.GetSubscribeID())
@@ -652,4 +640,14 @@ func newOnlines(initConns []string) *sOnlines {
 		m[c] = sOnlineState{online: true, seq: 0}
 	}
 	return &sOnlines{fMap: m}
+}
+
+func newHTTPClient(pDialer *tor.Dialer, timeout time.Duration) *http.Client {
+	return &http.Client{
+		Transport: &http.Transport{
+			DialContext:       pDialer.DialContext,
+			DisableKeepAlives: true,
+		},
+		Timeout: timeout,
+	}
 }
