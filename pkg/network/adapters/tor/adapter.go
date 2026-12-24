@@ -493,8 +493,11 @@ func (p *sTorAdapter) produceMessage(pCtx context.Context, pDialer *tor.Dialer, 
 		pHost+onionDomain,
 		"", // external API (no need auth token)
 		&http.Client{
-			Transport: &http.Transport{DialContext: pDialer.DialContext},
-			Timeout:   p.fSettings.GetHandleTimeout(),
+			Transport: &http.Transport{
+				DialContext:       pDialer.DialContext,
+				DisableKeepAlives: true,
+			},
+			Timeout: p.fSettings.GetHandleTimeout(),
 		},
 		p.fSettings.GetAdapterSettings(),
 	)
@@ -506,8 +509,11 @@ func (p *sTorAdapter) consumeMessage(pCtx context.Context, pDialer *tor.Dialer, 
 		pHost+onionDomain,
 		"", // external API (no need auth token)
 		&http.Client{
-			Transport: &http.Transport{DialContext: pDialer.DialContext},
-			Timeout:   build.GetSettings().GetHttpCallbackTimeout(),
+			Transport: &http.Transport{
+				DialContext:       pDialer.DialContext,
+				DisableKeepAlives: true,
+			},
+			Timeout: build.GetSettings().GetHttpCallbackTimeout(),
 		},
 		p.fSettings.GetAdapterSettings(),
 	)

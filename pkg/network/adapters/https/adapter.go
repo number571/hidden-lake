@@ -86,6 +86,7 @@ func NewHTTPSAdapter(
 					MinVersion: tls.VersionTLS13,
 					RootCAs:    pCertPool,
 				},
+				DisableKeepAlives: true,
 			},
 		},
 		fCertPool:    pCertPool,

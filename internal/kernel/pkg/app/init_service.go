@@ -7,6 +7,7 @@ import (
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/kernel/internal/handler"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/middleware"
 	"github.com/number571/hidden-lake/pkg/api/adapters/http/client"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
@@ -29,7 +30,7 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 		epClient := client.NewClient(
 			ep,
 			pAuthToken,
-			&http.Client{Timeout: buildSettings.GetHttpHandleTimeout()},
+			api.NewHTTPClient(buildSettings.GetHttpHandleTimeout()),
 			adapters.NewSettings(&adapters.SSettings{
 				FMessageSizeBytes: qbProcessor.GetScheme().GetMessageSize(),
 				FWorkSizeBits:     msgSettings.GetWorkSizeBits(),

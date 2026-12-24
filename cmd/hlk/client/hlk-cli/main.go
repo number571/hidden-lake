@@ -6,15 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"strings"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/kernel/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
-	"github.com/number571/hidden-lake/pkg/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/proc"
 	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
@@ -64,12 +64,12 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error {
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	hlkClient := hlk_client.NewClient(
 		gFlags.Get("-k").GetStringValue(pArgs),
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 	)
 
 	settings, err := hlkClient.GetSettings(pCtx)

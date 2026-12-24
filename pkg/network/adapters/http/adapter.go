@@ -63,7 +63,7 @@ func NewHTTPAdapter(
 	return &sHTTPAdapter{
 		fSettings:    pSettings,
 		fCache:       pCache,
-		fHTTPClient:  &http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		fHTTPClient:  api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		fDataBroker:  broker.NewDataBroker(dataBrokerParams[0], dataBrokerParams[1]),
 		fNetMsgChan:  make(chan layer1.IMessage, dataBrokerParams[0]),
 		fConnsGetter: pConnsGetter,

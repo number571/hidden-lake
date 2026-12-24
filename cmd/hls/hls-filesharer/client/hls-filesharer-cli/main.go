@@ -5,16 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
-	"github.com/number571/hidden-lake/pkg/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	hls_filesharer_client "github.com/number571/hidden-lake/pkg/api/services/filesharer/client"
 	"github.com/number571/hidden-lake/pkg/api/services/filesharer/client/dto"
 )
@@ -71,7 +71,7 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	inputPath := strings.TrimSuffix(gFlags.Get("-p").GetStringValue(pArgs), "/")
 	if err := os.MkdirAll(inputPath, 0700); err != nil {
@@ -100,7 +100,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
 	hlfClient := hls_filesharer_client.NewClient(
 		gFlags.Get("-s").GetStringValue(pArgs),
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_filesharer_client.WithPublic(isPublic),
 	)
 

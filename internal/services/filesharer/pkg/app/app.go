@@ -17,11 +17,12 @@ import (
 
 	pkg_config "github.com/number571/hidden-lake/internal/services/filesharer/pkg/config"
 	hls_filesharer_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/closer"
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	internal_types "github.com/number571/hidden-lake/internal/utils/types"
-	"github.com/number571/hidden-lake/pkg/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
@@ -94,11 +95,11 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 			return errors.Join(ErrInitSTG, err)
 		}
 
-		authToken := os.Getenv(api.CEnvKeyAuthToken)
+		authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 		hlkClient := hlk_client.NewClient(
 			p.fConfig.GetConnection(),
 			authToken,
-			&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+			api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		)
 
 		p.initExternalServiceHTTP(pCtx, hlkClient)

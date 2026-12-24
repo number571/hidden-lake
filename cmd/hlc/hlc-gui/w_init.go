@@ -173,12 +173,12 @@ func initWindowFriends(a fyne.App, w fyne.Window) *fyne.Container {
 			dialog.ShowError(err, w)
 			return
 		}
-		pubKey, ok := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), inputFriendPKeyEntry.content())
-		if !ok {
+		pKey := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), inputFriendPKeyEntry.content())
+		if pKey == nil {
 			dialog.ShowError(errors.New("invalid participant key"), w)
 			return
 		}
-		if err := hlkClient.AddFriend(ctx, aliasName, pubKey); err != nil {
+		if err := hlkClient.AddFriend(ctx, aliasName, pKey); err != nil {
 			dialog.ShowError(err, w)
 			return
 		}
@@ -606,7 +606,7 @@ func (e *pubKeyEntry) TypedShortcut(shortcut fyne.Shortcut) {
 			e.SetText("got error from HLK")
 			return
 		}
-		if _, ok := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), content); !ok {
+		if pKey := scheme.LoadParticipantKey(settings.GetCryptoSchemeType(), content); pKey == nil {
 			e.SetText("!invalid participant key!")
 			return
 		}

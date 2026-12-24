@@ -3,16 +3,16 @@ package main
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"strconv"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
 
-	"github.com/number571/hidden-lake/pkg/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	hls_client "github.com/number571/hidden-lake/pkg/api/services/publisher/client"
 	"github.com/number571/hidden-lake/pkg/api/services/publisher/client/dto"
 )
@@ -68,7 +68,7 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error {
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	friend := gFlags.Get("-f").GetStringValue(pArgs)
 	do := gFlags.Get("-d").GetStringValue(pArgs)
@@ -89,7 +89,7 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 	hlsClient := hls_client.NewClient(
 		gFlags.Get("-s").GetStringValue(pArgs),
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_client.WithPublic(isPublic),
 		hls_client.WithRemoteType(remoteType),
 	)

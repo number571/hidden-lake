@@ -15,6 +15,7 @@ import (
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/kernel/pkg/app/config"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	internal_anon_logger "github.com/number571/hidden-lake/internal/utils/logger/anon"
 	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/network/handler"
@@ -27,16 +28,9 @@ func HandleServiceFunc(
 	pAuthToken string,
 	pLogger logger.ILogger,
 ) handler.IHandlerF {
-	// http client without proxy alg
-	httpClient := &http.Client{
-		Timeout: build.GetSettings().GetHttpHandleTimeout(),
-		Transport: &http.Transport{
-			Proxy:             nil,
-			DisableKeepAlives: true,
-		},
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
+	httpClient := api.NewHTTPClient(build.GetSettings().GetHttpHandleTimeout())
+	httpClient.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
 	}
 
 	return func(

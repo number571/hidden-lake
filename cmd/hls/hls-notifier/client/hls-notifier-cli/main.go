@@ -4,17 +4,17 @@ import (
 	"bufio"
 	"context"
 	"fmt"
-	"net/http"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/notifier/pkg/settings"
+	"github.com/number571/hidden-lake/internal/utils/api"
 	"github.com/number571/hidden-lake/internal/utils/chars"
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/help"
-	"github.com/number571/hidden-lake/pkg/api"
+	pkg_api "github.com/number571/hidden-lake/pkg/api"
 	hls_client "github.com/number571/hidden-lake/pkg/api/services/notifier/client"
 )
 
@@ -60,12 +60,12 @@ func main() {
 }
 
 func runFunction(pCtx context.Context, pArgs []string) error {
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	hlsClient := hls_client.NewClient(
 		gFlags.Get("-s").GetStringValue(pArgs),
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_client.WithWaitResponse(gFlags.Get("-w").GetBoolValue(pArgs)),
 	)
 

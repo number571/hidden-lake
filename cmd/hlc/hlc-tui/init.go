@@ -4,6 +4,7 @@ import (
 	"flag"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/pkg/api"
@@ -59,14 +60,14 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 	hlkClient = hlk_client.NewClient(
 		kernelAddr,
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 	)
 
 	gPublisherAddr = publisherAddr
 	hlsPublisherClient = hls_publisher_client.NewClient(
 		publisherAddr,
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteEnabledWithoutWaitResponse),
 	)
@@ -74,7 +75,7 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 	hlsPublisherClientLocal = hls_publisher_client.NewClient(
 		gPublisherAddr,
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteDisabled),
 	)
@@ -83,7 +84,7 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 	hlsNotifierClient = hls_notifier_client.NewClient(
 		notifierAddr,
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_notifier_client.WithWaitResponse(true),
 	)
 
@@ -91,7 +92,17 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 	hlsFilesharerClient = hls_filesharer_client.NewClient(
 		filesharerAddr,
 		authToken,
-		&http.Client{Timeout: build.GetSettings().GetHttpCallbackTimeout()},
+		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_filesharer_client.WithPublic(false),
 	)
+}
+
+func newHTTPClient(pTimeout time.Duration) *http.Client {
+	return &http.Client{
+		Timeout: pTimeout,
+		Transport: &http.Transport{
+			Proxy:             nil,
+			DisableKeepAlives: true,
+		},
+	}
 }
