@@ -1,0 +1,16 @@
+settings:
+  crypto_scheme_type: symmetric
+  message_size_bytes: 312
+logging:
+- info
+- warn
+- erro
+address:
+  external: :7571
+  internal: :7572
+services:
+  hls-filesharer: 127.0.0.1:7542
+  hls-notifier: 127.0.0.1:7592
+  hls-publisher: 127.0.0.1:7552
+friends:
+  Alice: SymKey{4C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}

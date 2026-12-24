@@ -1,17 +1,8 @@
 version: "3"
 services:
-  hla_tcp:
-    build:
-      context: ./../../../../..
-      dockerfile: cmd/hla/hla-tcp/Dockerfile
-    user: "${UID:-1000}:${GID:-1000}"
-    volumes:
-      - ./hla_tcp:/hidden-lake/etc
-    networks:
-      - hidden-lake
   node1_hlc:
     build:
-      context: ./../../../../..
+      context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
@@ -25,7 +16,7 @@ services:
       - hidden-lake
   node2_hlc:
     build:
-      context: ./../../../../..
+      context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     user: "${UID:-1000}:${GID:-1000}"
     volumes:

@@ -59,10 +59,10 @@ Than run commands
 ```bash
 ### Terminal 1 ###
 $ cd examples/notifier
-$ make request-node1
+$ make run-node-1
 ### Terminal 2 ###
 $ cd examples/notifier
-$ make request-node2
+$ make run-node-2
 ```
 
 ## HLS/HLK API

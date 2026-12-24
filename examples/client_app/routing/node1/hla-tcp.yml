@@ -5,9 +5,9 @@ logging:
 - warn
 - erro
 address:
-  external: :7501
-  internal: :7502
+  external: :8501
+  internal: :8502
 endpoints:
-- 127.0.0.1:7571
+- 127.0.0.1:8571
 connections:
-- hla_tcp:6501
+- middle_hla_tcp_1:6501

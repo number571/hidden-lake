@@ -1,0 +1,10 @@
+settings:
+  message_size_bytes: 312
+logging:
+- info
+- warn
+- erro
+address:
+  external: :6501
+connections:
+  - middle_hla_tcp_1:6501

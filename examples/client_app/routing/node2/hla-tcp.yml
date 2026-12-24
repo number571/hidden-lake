@@ -1,0 +1,13 @@
+settings:
+  message_size_bytes: 312
+logging:
+- info
+- warn
+- erro
+address:
+  external: :7501
+  internal: :7502
+endpoints:
+- 127.0.0.1:7571
+connections:
+- middle_hla_tcp_3:6501
