@@ -31,7 +31,7 @@ func scheduleServicesPing(services []hlServiceItem) tea.Cmd {
 	})
 }
 
-func scheduleRealtimeListen(m *model, alias string, delay time.Duration) tea.Cmd {
+func scheduleRealtimeListen(m *model, delay time.Duration) tea.Cmd {
 	if m.listenCancel != nil {
 		m.listenCancel()
 		m.listenCancel = nil
@@ -45,6 +45,6 @@ func scheduleRealtimeListen(m *model, alias string, delay time.Duration) tea.Cmd
 		if ctx.Err() != nil {
 			return publisherRealtimeMsg{gen: gen, err: ctx.Err()}
 		}
-		return cmdListenMessage(ctx, gen, alias)()
+		return cmdListenMessage(ctx, gen)()
 	})
 }

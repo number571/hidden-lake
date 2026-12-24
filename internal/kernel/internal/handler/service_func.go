@@ -31,7 +31,8 @@ func HandleServiceFunc(
 	httpClient := &http.Client{
 		Timeout: build.GetSettings().GetHttpHandleTimeout(),
 		Transport: &http.Transport{
-			Proxy: nil,
+			Proxy:             nil,
+			DisableKeepAlives: true,
 		},
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse

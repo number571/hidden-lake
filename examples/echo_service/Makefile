@@ -13,4 +13,4 @@ clean:
 	make -C ./x_mode_multiplicative clean
 	make -C ./x_scheme_symmetric clean
 request:
-	./_request/raw/request.sh
+	@./_request/raw/request.sh

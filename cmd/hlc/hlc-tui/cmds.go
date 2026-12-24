@@ -105,7 +105,6 @@ type publisherRealtimeMsg struct {
 	gen  uint64
 	item publisherIncomingItem
 	err  error
-	pass bool
 }
 
 type clipboardCopiedMsg struct {
@@ -483,14 +482,11 @@ func cmdLoadFriendHistory(alias string) tea.Cmd {
 }
 
 // cmdListenMessage подписывается на новые сообщения выбранного собеседника в real-time
-func cmdListenMessage(ctx context.Context, gen uint64, alias string) tea.Cmd {
+func cmdListenMessage(ctx context.Context, gen uint64) tea.Cmd {
 	return func() tea.Msg {
 		sender, _, msg, err := hlsPublisherClient.ListenMessage(ctx, "hlc-tui")
 		if err != nil {
 			return publisherRealtimeMsg{gen: gen, err: err}
-		}
-		if sender != alias {
-			return publisherRealtimeMsg{gen: gen, pass: true}
 		}
 
 		t1, _ := time.Parse(time.DateTime, msg.GetBody().GetTimestamp())
@@ -500,7 +496,7 @@ func cmdListenMessage(ctx context.Context, gen uint64, alias string) tea.Cmd {
 			gen: gen,
 			item: publisherIncomingItem{
 				isOwn:     false,
-				sender:    alias,
+				sender:    sender,
 				text:      string(msg.GetBody().GetData()),
 				timestamp: ts,
 			},

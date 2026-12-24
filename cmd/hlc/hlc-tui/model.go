@@ -36,6 +36,7 @@ type model struct {
 	friendHistoryLoaded map[string]bool
 	listenGen           uint64
 	listenCancel        context.CancelFunc
+	unreadFriends       map[string]bool
 	// Подтверждение удаления
 	delTarget   deleteTarget
 	delIndex    int
@@ -55,6 +56,7 @@ type model struct {
 	friends          []string
 	friendKeys       map[string]string
 	friendOnline     map[string]bool
+	selectedAlias    string
 	selectedIdx      int
 	sidebarOffset    int
 	histories        map[string][]chatMessage
@@ -210,6 +212,7 @@ func initialModel() *model {
 		serverInput:         si,
 		hlServices:          hlServices,
 		friendHistoryLoaded: make(map[string]bool),
+		unreadFriends:       make(map[string]bool),
 		fileInput:           fli,
 		remoteProcs:         make([]remoteProcItem, 0),
 		dlViewport:          dlvp,
@@ -320,15 +323,24 @@ func initialModel() *model {
 	return m
 }
 
-func (m *model) startRealtimeListen(alias string) tea.Cmd {
+func (m *model) startRealtimeListen() tea.Cmd {
 	if m.listenCancel != nil {
 		m.listenCancel()
 		m.listenCancel = nil
 	}
 	m.listenGen++
+	gen := m.listenGen
 	ctx, cancel := context.WithCancel(context.Background())
 	m.listenCancel = cancel
-	return cmdListenMessage(ctx, m.listenGen, alias)
+	return cmdListenMessage(ctx, gen)
+}
+
+func (m *model) stopRealtimeListen() {
+	if m.listenCancel != nil {
+		m.listenCancel()
+		m.listenCancel = nil
+	}
+	m.listenGen++
 }
 
 func (m *model) selectFriend(idx int) tea.Cmd {
@@ -336,22 +348,18 @@ func (m *model) selectFriend(idx int) tea.Cmd {
 		return nil
 	}
 	m.selectedIdx = idx
+	m.selectedAlias = m.friends[idx]
+	delete(m.unreadFriends, m.selectedAlias)
 	m.ensureFriendVisible()
 	m.updateViewportContent()
 
-	alias := m.friends[idx]
+	alias := m.selectedAlias
 	m.addLog("UI", m.tr("Выбран чат: %s", "Selected chat: %s"), alias)
 
 	if !m.friendHistoryLoaded[alias] {
-		if m.listenCancel != nil {
-			m.listenCancel()
-			m.listenCancel = nil
-		}
-		m.listenGen++
 		return cmdLoadFriendHistory(alias)
 	}
-
-	return m.startRealtimeListen(alias)
+	return nil
 }
 
 func (m *model) tr(ru, en string) string {
@@ -467,10 +475,10 @@ func (m *model) downloadsHeaderPlain() string {
 }
 
 func (m *model) chatHeaderPlain() string {
-	if len(m.friends) == 0 {
+	currentFriend, ok := m.currentFriend()
+	if !ok {
 		return m.tr("Нет выбранного чата", "No chat selected")
 	}
-	currentFriend := m.friends[m.selectedIdx]
 	status := m.presenceText(m.friendOnline[currentFriend])
 	return fmt.Sprintf("%s%s [%s]", m.tr("Чат с: ", "Chat with: "), currentFriend, status)
 }
@@ -889,7 +897,8 @@ func (m *model) keyModalSize() (int, int) {
 }
 
 func (m *model) syncKeyViewport() {
-	if len(m.friends) == 0 {
+	name, ok := m.currentFriend()
+	if !ok {
 		return
 	}
 	kw, kh := m.keyModalSize()
@@ -901,7 +910,7 @@ func (m *model) syncKeyViewport() {
 	if innerH < 2 {
 		innerH = 2
 	}
-	key := m.friendKeys[m.friends[m.selectedIdx]]
+	key := m.friendKeys[name]
 	wrapped := wrapLongString(key, innerW)
 	linesCount := strings.Count(wrapped, "\n") + 1
 	if linesCount < innerH {
@@ -1209,7 +1218,8 @@ func (m *model) updateViewportContent() {
 		w = 1
 	}
 	wrapStyle := lipgloss.NewStyle().Width(w)
-	if len(m.friends) == 0 {
+	currentFriend, ok := m.currentFriend()
+	if !ok {
 		m.renderedLines = nil
 		m.renderedMsgIdx = nil
 		m.viewport.SetContent(wrapStyle.Foreground(colorCharcoal).Render(
@@ -1220,7 +1230,6 @@ func (m *model) updateViewportContent() {
 		))
 		return
 	}
-	currentFriend := m.friends[m.selectedIdx]
 	msgs := m.histories[currentFriend]
 	if len(msgs) == 0 {
 		m.renderedLines = nil
@@ -1307,7 +1316,8 @@ func (m *model) closeDownloadsModal() {
 }
 
 func (m *model) openFriendKeyModal() {
-	if len(m.friends) == 0 {
+	name, ok := m.currentFriend()
+	if !ok {
 		return
 	}
 	if !m.isModalFocus() {
@@ -1318,14 +1328,14 @@ func (m *model) openFriendKeyModal() {
 	m.msgInput.Blur()
 	m.syncKeyViewport()
 	m.keyViewport.GotoTop()
-	m.addLog("UI", m.tr("Просмотр ключа собеседника: %s (%d симв.)", "Viewing contact key: %s (%d chars)"), m.friends[m.selectedIdx], len(m.friendKeys[m.friends[m.selectedIdx]]))
+	m.addLog("UI", m.tr("Просмотр ключа собеседника: %s (%d симв.)", "Viewing contact key: %s (%d chars)"), name, len(m.friendKeys[name]))
 }
 
 func (m *model) copyCurrentFriendKey() tea.Cmd {
-	if len(m.friends) == 0 {
+	name, ok := m.currentFriend()
+	if !ok {
 		return nil
 	}
-	name := m.friends[m.selectedIdx]
 	key := m.friendKeys[name]
 	return cmdCopyToClipboard(name, key)
 }
@@ -1374,7 +1384,8 @@ func (m *model) setAddFriendStep(step int) {
 }
 
 func (m *model) openFileModal() {
-	if len(m.friends) == 0 {
+	recipient, ok := m.currentFriend()
+	if !ok {
 		m.addLog("WARN", m.tr("Невозможно отправить файл: список друзей пуст", "Cannot send file: friends list is empty"))
 		return
 	}
@@ -1388,7 +1399,7 @@ func (m *model) openFileModal() {
 	m.updateFileSuggestions()
 	m.msgInput.Blur()
 	m.friendInput.Blur()
-	m.addLog("UI", m.tr("Открыто окно отправки файла для: %s", "Opened send file modal for: %s"), m.friends[m.selectedIdx])
+	m.addLog("UI", m.tr("Открыто окно отправки файла для: %s", "Opened send file modal for: %s"), recipient)
 }
 
 func (m *model) closeFileModal() {
@@ -1669,11 +1680,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		m.histories[apiMsg.alias] = loaded
-		m.addLog("NET", m.tr("Локальная БД (%s): загружено %d сообщ., запуск ListenMessage", "Local DB (%s): loaded %d msgs, starting ListenMessage"), apiMsg.alias, len(loaded))
+		m.addLog("NET", m.tr("Локальная БД (%s): загружено %d сообщ.", "Local DB (%s): loaded %d msgs"), apiMsg.alias, len(loaded))
 
-		if len(m.friends) > 0 && m.friends[m.selectedIdx] == apiMsg.alias {
+		if currentFriend, ok := m.currentFriend(); ok && currentFriend == apiMsg.alias {
 			m.updateViewportContent()
-			return m, m.startRealtimeListen(apiMsg.alias)
 		}
 		return m, nil
 
@@ -1681,21 +1691,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if apiMsg.gen != m.listenGen {
 			return m, nil
 		}
-		if apiMsg.pass {
-			if len(m.friends) > 0 {
-				return m, m.startRealtimeListen(m.friends[m.selectedIdx])
-			}
-			return m, nil
-		}
 		if apiMsg.err != nil {
 			if errors.Is(apiMsg.err, context.Canceled) {
 				return m, nil
 			}
 			m.addLog("WARN", m.tr("ListenMessage (%v), повтор через %v...", "ListenMessage (%v), retry in %v..."), apiMsg.err, listenRetryInterval)
-			if len(m.friends) > 0 {
-				return m, scheduleRealtimeListen(m, m.friends[m.selectedIdx], listenRetryInterval)
-			}
-			return m, nil
+			return m, scheduleRealtimeListen(m, listenRetryInterval)
 		}
 		sender := apiMsg.item.sender
 		txt, fName, isFile := parsePublisherPayload(apiMsg.item.text)
@@ -1719,11 +1720,13 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.friendOnline[sender] = true
 		m.addLog("NET", m.tr("ListenMessage: новое сообщение от %s", "ListenMessage: new message from %s"), sender)
-		if len(m.friends) > 0 && m.friends[m.selectedIdx] == sender {
+
+		if currentFriend, ok := m.currentFriend(); ok && currentFriend == sender {
 			m.updateViewportContent()
-			return m, m.startRealtimeListen(sender)
+		} else {
+			m.unreadFriends[sender] = true
 		}
-		return m, nil
+		return m, m.startRealtimeListen()
 
 	case servicesPingResultMsg:
 		if apiMsg.networkKey != "" {
@@ -1759,7 +1762,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msgs, ok := m.histories[apiMsg.alias]; ok && apiMsg.msgIdx >= 0 && apiMsg.msgIdx < len(msgs) {
 			msgs[apiMsg.msgIdx].status = statusSent
 			m.histories[apiMsg.alias] = msgs
-			if len(m.friends) > 0 && m.friends[m.selectedIdx] == apiMsg.alias {
+			if currentFriend, ok := m.currentFriend(); ok && currentFriend == apiMsg.alias {
 				m.updateViewportContent()
 			}
 		}
@@ -1771,8 +1774,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.addLog("ERR", m.tr("Ошибка GetFriends: %v", "GetFriends error: %v"), apiMsg.err)
 			return m, nil
 		}
-		var prevSelected string
-		if len(m.friends) > 0 && m.selectedIdx >= 0 && m.selectedIdx < len(m.friends) {
+		prevSelected := m.selectedAlias
+		if prevSelected == "" && len(m.friends) > 0 && m.selectedIdx >= 0 && m.selectedIdx < len(m.friends) {
 			prevSelected = m.friends[m.selectedIdx]
 		}
 		names := make([]string, 0, len(apiMsg.friends))
@@ -1788,33 +1791,36 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.histories[cleanAlias] = make([]chatMessage, 0)
 			}
 		}
+
 		sort.Strings(names)
 		m.friends = names
 		m.friendKeys = newKeys
+		m.selectedAlias = prevSelected
+		m.syncSelectedFriend()
+
 		if len(m.friends) == 0 {
-			m.selectedIdx = 0
-			m.sidebarOffset = 0
-			if m.listenCancel != nil {
-				m.listenCancel()
-				m.listenCancel = nil
-			}
-			m.listenGen++
-		} else {
-			m.selectedIdx = 0
-			for i, name := range m.friends {
-				if name == prevSelected {
-					m.selectedIdx = i
-					break
-				}
-			}
-			m.ensureFriendVisible()
+			m.stopRealtimeListen()
+			m.updateViewportContent()
+			m.addLog("NET", m.tr("GetFriends: загружено 0", "GetFriends: loaded 0"))
+			return m, nil
 		}
+
 		m.updateViewportContent()
 		m.addLog("NET", m.tr("GetFriends: загружено %d", "GetFriends: loaded %d"), len(m.friends))
-		if len(m.friends) > 0 {
-			return m, m.selectFriend(m.selectedIdx)
+
+		var cmds []tea.Cmd
+		for _, alias := range m.friends {
+			if !m.friendHistoryLoaded[alias] {
+				cmds = append(cmds, cmdLoadFriendHistory(alias))
+			}
 		}
-		return m, nil
+		if m.listenCancel == nil {
+			cmds = append(cmds, m.startRealtimeListen())
+		}
+		if cur, ok := m.currentFriend(); ok {
+			delete(m.unreadFriends, cur)
+		}
+		return m, tea.Batch(cmds...)
 
 	case hlkFriendAddedMsg:
 		if apiMsg.err != nil {
@@ -1837,6 +1843,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.addLog("ERR", m.tr("Ошибка DelFriend (%s): %v", "DelFriend error (%s): %v"), apiMsg.alias, apiMsg.err)
 			return m, nil
 		}
+		if m.selectedAlias == apiMsg.alias {
+			m.selectedAlias = ""
+		}
+		delete(m.unreadFriends, apiMsg.alias)
 		delete(m.histories, apiMsg.alias)
 		delete(m.friendKeys, apiMsg.alias)
 		delete(m.friendOnline, apiMsg.alias)
@@ -1901,10 +1911,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if keyMsg.Type == tea.KeyEnter && !keyMsg.Alt {
-			if len(m.friends) > 0 {
+			if currentFriend, ok := m.currentFriend(); ok {
 				input := strings.TrimSpace(m.msgInput.Value())
 				if input != "" {
-					currentFriend := m.friends[m.selectedIdx]
 					nowStr := time.Now().Format("15:04")
 					msgIdx := len(m.histories[currentFriend])
 					m.histories[currentFriend] = append(m.histories[currentFriend], chatMessage{
@@ -2336,8 +2345,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 							}
 							if lineIdx < len(m.renderedMsgIdx) {
 								msgIdx := m.renderedMsgIdx[lineIdx]
-								currentFriend := m.friends[m.selectedIdx]
-								if msgIdx >= 0 && msgIdx < len(m.histories[currentFriend]) {
+								if currentFriend, ok := m.currentFriend(); ok && msgIdx >= 0 && msgIdx < len(m.histories[currentFriend]) {
 									clickedMsg := m.histories[currentFriend][msgIdx]
 									if clickedMsg.isFile && clickedMsg.fileName != "" {
 										return m, cmdDownloadFile(currentFriend, clickedMsg.fileName, clickedMsg.isOwn)
@@ -2587,7 +2595,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.addLog("ERR", m.tr("Ошибка отправки файла (%q): %v", "File send error (%q): %v"), rawPath, err)
 					return m, nil
 				}
-				currentFriend := m.friends[m.selectedIdx]
+				currentFriend, ok := m.currentFriend()
+				if !ok {
+					m.closeFileModal()
+					return m, nil
+				}
 				baseName := filepath.Base(absPath)
 				uniqueName := fmt.Sprintf("%s.%s", baseName, random.NewRandom().GetString(16))
 				sizeStr := m.formatFileSize(info.Size())
@@ -2800,10 +2812,9 @@ func (m *model) renderDownloadsModal() string {
 
 func (m *model) friendKeyModalBox() string {
 	kw, _ := m.keyModalSize()
-	name := ""
+	name, ok := m.currentFriend()
 	keyLen := 0
-	if len(m.friends) > 0 {
-		name = m.friends[m.selectedIdx]
+	if ok {
 		keyLen = len(m.friendKeys[name])
 	}
 	percent := int(m.keyViewport.ScrollPercent() * 100)
@@ -2858,10 +2869,7 @@ func (m *model) renderAddFriendModal() string {
 }
 
 func (m *model) renderFileModalBox() string {
-	recipient := ""
-	if len(m.friends) > 0 {
-		recipient = m.friends[m.selectedIdx]
-	}
+	recipient, _ := m.currentFriend()
 	title := lipgloss.NewStyle().Foreground(colorPureWhite).Bold(true).Underline(true).Render(
 		fmt.Sprintf(m.tr("Отправка файла для: %s", "Send file to: %s"), recipient),
 	)
@@ -3084,14 +3092,18 @@ func (m *model) View() string {
 		shown := 0
 		for i := m.sidebarOffset; i < endIdx; i++ {
 			friend := m.friends[i]
-			displayFriend := truncateText(friend, sidebarWidth-6)
 			dot := m.offlineDotStyle.Render("○")
 			if m.friendOnline[friend] {
 				dot = m.onlineDotStyle.Render("●")
 			}
 			if i == m.selectedIdx {
+				displayFriend := truncateText(friend, sidebarWidth-6)
 				sidebarContent.WriteString(m.selectedUserStyle.Render("▸ ") + dot + " " + m.selectedUserStyle.Render(displayFriend) + "\n")
+			} else if m.unreadFriends[friend] {
+				displayFriend := truncateText(friend, sidebarWidth-8)
+				sidebarContent.WriteString("  " + dot + " " + m.selectedUserStyle.Render(displayFriend+" *") + "\n")
 			} else {
+				displayFriend := truncateText(friend, sidebarWidth-6)
 				sidebarContent.WriteString("  " + dot + " " + m.normalUserStyle.Render(displayFriend) + "\n")
 			}
 			shown++
@@ -3182,4 +3194,47 @@ func (m *model) aboutModalBox() string {
 
 func (m *model) renderAboutModal() string {
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, m.aboutModalBox())
+}
+
+func (m *model) currentFriend() (string, bool) {
+	if len(m.friends) == 0 {
+		return "", false
+	}
+	if m.selectedAlias != "" {
+		for i, name := range m.friends {
+			if name == m.selectedAlias {
+				m.selectedIdx = i
+				return name, true
+			}
+		}
+	}
+	if m.selectedIdx < 0 || m.selectedIdx >= len(m.friends) {
+		m.selectedIdx = 0
+	}
+	m.selectedAlias = m.friends[m.selectedIdx]
+	return m.selectedAlias, true
+}
+
+func (m *model) syncSelectedFriend() {
+	if len(m.friends) == 0 {
+		m.selectedAlias = ""
+		m.selectedIdx = 0
+		m.sidebarOffset = 0
+		return
+	}
+	for i, name := range m.friends {
+		if name == m.selectedAlias {
+			m.selectedIdx = i
+			m.ensureFriendVisible()
+			return
+		}
+	}
+	if m.selectedIdx >= len(m.friends) {
+		m.selectedIdx = len(m.friends) - 1
+	}
+	if m.selectedIdx < 0 {
+		m.selectedIdx = 0
+	}
+	m.selectedAlias = m.friends[m.selectedIdx]
+	m.ensureFriendVisible()
 }

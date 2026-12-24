@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	netMessageChanSize = 64
+	netMessageChanSize = 256
 	onionDomain        = ".onion"
 )
 
