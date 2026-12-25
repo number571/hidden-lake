@@ -484,8 +484,9 @@ public theorem requestResponseUnlinkable {N L : ℕ} (maxCap : ℕ) (n : ℕ)
 -- 8. УСТОЙЧИВОСТЬ К КОМПРОМЕТАЦИИ УЗЛОВ (INSIDER ADVERSARY)
 -- ============================================================================
 
-/-- Модель попытки расшифровки шифртекста `c` приватным ключом `sk`.
-    Возвращает `some m`, если пакет зашифрован парным публичным ключом, и `none` иначе. -/
+/-- Модель попытки расшифровки шифртекста `c` ключом `k` (приватным ключом в асимметричном
+    режиме или общим симметричным ключом собеседника в режиме `symmetric`).
+    Возвращает `some m`, если пакет зашифрован парным ключом, и `none` иначе. -/
 public axiom tryDecrypt {L : ℕ} : Key → Ciphertext L → Option Plaintext
 
 /-- Инсайдерское представление сети (Insider View):
@@ -690,9 +691,10 @@ public theorem floodingReachesPath {N : ℕ} (G : NetworkGraph N) (origin target
   | @step w v m _ hEdge ih =>
     exact floodNeighborVisited G origin w v m ih hEdge
 
-/-- Аксиома функциональной корректности асимметричного шифрования:
-    при расшифровке парным приватным ключом `sk` сообщения, зашифрованного
-    соответствующим публичным ключом `pk`, восстанавливается исходный `Plaintext`. -/
+/-- Аксиома функциональной корректности шифрования:
+    при расшифровке соответствующим ключом `k_dec` (приватным ключом в асимметричной
+    схеме или тем же общим ключом `k_enc = k_dec` в симметричной схеме) восстанавливается
+    исходный `Plaintext`. -/
 public axiom decryptCorrect {L : ℕ} (pk sk : Key) (m : Plaintext) (c : Ciphertext L) :
   c ∈ (probEncrypt pk m).support → tryDecrypt sk c = some m
 
