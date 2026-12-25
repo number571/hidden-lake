@@ -64,7 +64,8 @@ build-client:
 	mkdir -p $(BINPATH)
 	for app in \
 		hlc/hlc-gui  \
-		hlc/hlc-tui; \
+		hlc/hlc-tui  \
+		hlc/hlc-web; \
 	do \
 		echo "build $${app}"; \
 		make build -C $${app}; \

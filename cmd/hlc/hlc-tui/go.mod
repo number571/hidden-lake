@@ -6,7 +6,7 @@ require (
 	github.com/charmbracelet/bubbles v1.0.1
 	github.com/charmbracelet/bubbletea v1.3.11
 	github.com/charmbracelet/lipgloss v1.1.1
-	github.com/number571/go-peer v1.7.20
+	github.com/number571/go-peer v1.7.21-0.20261225123927-52ad9f17fd90
 	github.com/number571/hidden-lake v0.0.0
 )
 

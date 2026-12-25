@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	fyne.io/fyne/v2 v2.7.1
-	github.com/number571/go-peer v1.7.20
+	github.com/number571/go-peer v1.7.21-0.20261225123927-52ad9f17fd90
 	github.com/number571/hidden-lake v0.0.0
 )
 

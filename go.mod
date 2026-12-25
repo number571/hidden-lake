@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/anacrolix/dht/v2 v2.25.0
 	github.com/cretz/bine v0.2.0
-	github.com/number571/go-peer v1.7.20
+	github.com/number571/go-peer v1.7.21-0.20261225123927-52ad9f17fd90
 	go.bug.st/serial v1.8.0
 	google.golang.org/protobuf v1.36.12
 )
