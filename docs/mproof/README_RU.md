@@ -6,47 +6,51 @@
 	<a href="README.md">English</a> | <strong>Русский</strong>
 </p>
 
-Машинно-проверяемое формальное доказательство свойств анонимности, неразличимости трафика, завершаемости рассылки и гарантированной доставки для протокола **QB-net / Hidden Lake** (*Queue-Based Problem*), выполненное в интерактивном доказателе теорем **Lean 4** с использованием библиотеки **Mathlib**.
+
+Машинно-проверяемое формальное доказательство вычислительной анонимности, неразличимости трафика, завершаемости рассылки, безопасности многотактовой ретрансляции с дедупликацией и гарантированной доставки для протокола **QB-net / Hidden Lake** (*Queue-Based Problem*), выполненное в интерактивном доказателе теорем **Lean 4** с использованием библиотеки **Mathlib**.
 
 ---
 
 ## 1. Обзор и архитектура проекта
 
 Протокол Hidden Lake обеспечивает анонимность участников сети и надёжную доставку сообщений за счёт комбинации четырёх механизмов:
-1. **Постоянный битрейт (Constant-Rate Traffic):** на каждом такте T узел отправляет ровно один пакет фиксированной длины L бит — либо полезное сообщение из очереди, либо криптографический шум.
+1. **Постоянный битрейт (Constant-Rate Traffic):** на каждом такте $T$ узел отправляет ровно один пакет фиксированной длины $L$ бит — либо полезное сообщение из очереди, либо криптографический шум.
 2. **Ограниченная очередь с отбросом при перегрузке (`ErrQueueLimit`):** при достижении максимальной ёмкости `maxCap` новые сообщения отбрасываются локально без изменения внешнего сетевого поведения.
-3. **Слепая широковещательная рассылка с дедупликацией (`Blind Broadcast + Deduplication`):** пакеты не содержат открытых идентификаторов получателя, рассылаются всем соседям по графу сети и кэшируются (`seen`) для предотвращения бесконечных циклов.
-4. **Скрытая связка «запрос–ответ» (`Payload64`):** корреляция запросов (`Fetch`) и ответов (`Response`) скрыта внутри зашифрованной полезной нагрузки.
+3. **Слепая широковещательная рассылка с дедупликацией (`seen`):** пакеты не содержат открытых идентификаторов получателя, рассылаются всем соседям по графу сети и кэшируются (`seen`) для предотвращения бесконечных циклов и фильтрации дубликатов при ретрансляции.
+4. **Скрытая адаптивная связка «запрос–ответ» (`Payload64`):** корреляция запросов (`isResponse = false`, `headAction`) и адаптивных ответов (`isResponse = true`) скрыта внутри зашифрованной полезной нагрузки.
 
 ### Структура файлов
-* `Mproof/QBnet.lean` — формальная модель узла, криптографические примитивы, сетевой граф, индуктивное определение путей (`IsPath`) и доказательства всех 10 теорем.
+* `Mproof/QBnet.lean` — формальная модель узла, вычислительные криптографические примитивы (`IND$-CPA` + `IK-CPA`), сетевой граф, индуктивное определение путей (`IsPath`), символическая многотактовая симуляция ретрансляции (`PacketId`) и доказательства всех 14 теорем.
 * `Mproof.lean` — проверочный скрипт, импортирующий модуль `QBnet` и верифицирующий отсутствие незакрытых заглушек (`sorry`) через `#print axioms`.
 
 ---
 
 ## 2. Модель угроз (Threat Model)
 
-Доказательства построены для **глобального активного/инсайдерского наблюдателя**, обладающего следующими возможностями:
-* **Глобальное прослушивание сети:** противник видит все передаваемые по сети пакеты на каждом такте работы всех N узлов.
-* **Адаптивное управление нагрузкой:** противник может инициировать произвольные графики отправки сообщений (`Schedule`) со стороны приложений, провоцировать всплески активности и переполнения очередей (`maxCap`).
+Доказательства построены для **глобального адаптивного/инсайдерского наблюдателя**, обладающего следующими возможностями:
+* **Глобальное прослушивание сети:** противник видит все передаваемые по сети пакеты на всех рёбрах графа на каждом такте работы всех $N$ узлов, включая повторяющиеся шифртексты при flooding-рассылке.
+* **Адаптивное управление нагрузкой и ответами:** противник может инициировать произвольные динамические графики отправки сообщений (`Schedule`, `AdaptiveNetworkSchedule`), зависящие от всей предыдущей истории перехваченного трафика, провоцировать всплески активности и переполнения очередей (`maxCap`).
 * **Компрометация части узлов (Insider Adversary):** противник может контролировать произвольное подмножество узлов сети, владеть их приватными ключами (`corruptedKeys`) и пытаться расшифровать каждый перехваченный пакет.
-* **Произвольная топология сети:** граф соединений между N узлами (`NetworkGraph N`) может содержать произвольные циклы.
+* **Произвольная топология сети:** граф соединений между $N$ узлами (`NetworkGraph N`) может содержать произвольные циклы.
 
 ---
 
 ## 3. Аксиоматическая база
 
-Все доказательства проверены на отсутствие посторонних аксиом (`sorryAx`). Помимо стандартных аксиом ядра Lean 4 (`propext`, `Classical.choice`, `Quot.sound`), в модели используются только 5 явных криптографических примитивов:
+Все доказательства проверены на отсутствие посторонних аксиом (`sorryAx`). Помимо стандартных аксиом ядра Lean 4 (`propext`, `Classical.choice`, `Quot.sound`), в модели используются явные криптографические примитивы, формализующие **IND$-CPA** (неотличимость шифртекста от равномерного шума) и **IK-CPA** (Key-Privacy — скрытие ключа получателя):
 
 | Аксиома | Тип | Смысл в модели |
 | :--- | :--- | :--- |
-| `uniformCipher` | `PMF (Ciphertext L)` | Равномерное распределение вероятностей на множестве шифртекстов фиксированной длины L бит. |
-| `probEncrypt` | `Key → Plaintext → PMF (Ciphertext L)` | Вероятностная функция шифрования (моделирует стек Layer 2). |
-| `encryptIndistinguishable` | `probEncrypt k m = uniformCipher` | **Аксиома неразличимости:** шифртекст любого сообщения для честного ключа неотличим от равномерного шума. |
-| `tryDecrypt` | `Key → Ciphertext L → Option Plaintext` | Функция попытки локальной расшифровки пакета приватным ключом узла. |
-| `decryptCorrect` | `c ∈ (probEncrypt pk m).support → tryDecrypt sk c = some m` | Корректность расшифровки парными ключами `(pk, sk)` в асимметричном режиме или общим секретным ключом (`pk = sk`) в режиме `symmetric`. |
+| `uniformCipher` | `PMF (Ciphertext L)` | Равномерное распределение вероятностей на множестве шифртекстов фиксированной длины $L$ бит. |
+| `uniformRand` | `PMF (Randomness L)` | Равномерное распределение вероятностей криптографической случайности (Nonce / IV) длины $L$ бит. |
+| `detEncrypt` | `Key → Plaintext → Randomness L → Ciphertext L` | Детерминированная функция шифрования при заданном nonce `r`. |
+| `tryDecrypt` | `Key → Ciphertext L → Option Plaintext` | Детерминированная попытка локальной расшифровки пакета ключом узла. |
+| `IsKeyPair` | `Key → Key → Prop` | Предикат связи ключей шифрования и расшифровки (симметричный или асимметричный режим). |
+| `decryptCorrect` | `IsKeyPair pk sk → tryDecrypt sk (detEncrypt pk m r) = some m` | Корректность расшифровки парным ключом. |
+| `CompIndist` | `List Key → PMF α → PMF α → Prop` | Отношение вычислительной неотличимости распределений относительно противника с набором ключей `corruptedKeys` (рефлексивность, симметричность, транзитивность и замкнутость относительно монадной композиции `compIndistBind`). |
+| `encryptIndistinguishable` | `Uncompromised k ck → CompIndist ck (probEncrypt k m) uniformCipher` | **Аксиома IND$-CPA + IK-CPA:** шифртекст, созданный на любом нескомпрометированном ключе `k`, вычислительно неотличим от равномерного шума — скрываются как открытый текст `m`, так и ключ получателя `k`. |
 
-*(Примечание: теоремы 1, 8 и 9 доказаны **безусловно** и не зависят ни от одной криптографической аксиомы).*
+*(Примечание: теоремы 1, 8, 9 и 10b доказаны **безусловно** и не зависят ни от одной криптографической аксиомы).*
 
 ---
 
@@ -54,29 +58,37 @@
 
 ### Локальный уровень узла
 1. **`constantTrafficVolume` (Постоянство объёма трафика)**
-   > За n тактов работы узел отправляет в сеть строго n пакетов длины L бит независимо от заполненности своей очереди.
+   > За $n$ тактов работы узел отправляет в сеть строго $n$ пакетов длины $L$ бит независимо от заполненности своей очереди.
 2. **`trafficIndistinguishableFromNoise` (Базовая анонимность отправителя / Sender Anonymity)**
-   > Распределение вероятностей исходящего трафика узла с любой корректной начальной очередью сообщений абсолютно идентично распределению трафика молчащего узла (`pureNoiseTrace`).
+   > Распределение вероятностей исходящего трафика узла с любой корректной начальной очередью сообщений вычислительно неотличимо (`CompIndist ck`) от распределения трафика молчащего узла (`pureNoiseTrace`).
 3. **`adaptiveTrafficIndistinguishable` (Адаптивная анонимность и скрытие переполнений)**
    > Даже при произвольном динамическом расписании поступления сообщений от приложения (`Schedule`) и любых переполнениях очереди (`tryEnqueueMessage`, отброс пакетов при `length ≥ maxCap`), внешний наблюдатель не может отличить трафик узла от чистого шума.
 
-### Сетевой уровень и несвязываемость
+### Сетевой уровень, адаптивные ответы и устойчивость к инсайдерам
 4. **`networkTrafficIndistinguishable` (Глобальная ненаблюдаемость сети)**
-   > Совместное распределение трафика всей сети из N узлов при произвольных расписаниях всех участников идентично распределению полностью молчащей сети (`silentNetworkTrace`).
+   > Совместное распределение трафика всей сети из $N$ узлов при произвольных расписаниях всех участников вычислительно неотличимо от распределения полностью молчащей сети (`silentNetworkTrace`).
 5. **`receiverAnonymity` (Анонимность получателя / Receiver Anonymity)**
-   > Для глобального наблюдателя сети сценарий, в котором отправитель A шифрует сообщение ключом получателя B (\(k_B\)), имеет в точности то же распределение трафика, что и сценарий отправки получателю C (\(k_C\)). Преимущество противника равно 0.
-6. **`requestResponseUnlinkable` (Несвязываемость запросов и ответов)**
-   > Наблюдатель не может отличить ситуацию, когда узел B на такте 1 отправляет ответ (`isResponse = true`, `reqId`) на запрос узла A от такта 0, от ситуации, когда узел B вообще не отвечает и отправляет фиктивный шум.
-7. **`insiderReceiverAnonymity` (Устойчивость к компрометации узлов)**
-   > Даже если противник владеет ключами от произвольного множества скомпрометированных узлов (`corruptedKeys`) и пытается расшифровать ими весь сетевой трафик, анонимность получателя между честными узлами B и C сохраняется полностью.
+   > Для глобального наблюдателя сети сценарий, в котором отправитель $A$ шифрует сообщение ключом нескомпрометированного получателя $B$ ($k_B$), вычислительно неотличим от сценария отправки нескомпрометированному получателю $C$ ($k_C$).
+6. **`adaptiveNetworkUnobservable` (6a: Адаптивная ненаблюдаемость сети)**
+   > Даже если приложения динамически принимают решения об отправке пакетов, опираясь на расшифровку ранее прошедшего по сети трафика (`AdaptiveNetworkSchedule`), общий трафик сети остаётся вычислительно неотличимым от чистого шума.
+7. **`adaptiveRequestResponseUnlinkable` (6b: Адаптивная несвязываемость запросов и ответов)**
+   > Наблюдатель не может отличить ситуацию, когда Боб прослушивает эфир, расшифровывает своим ключом $sk_B$ запрос Алисы `Payload64` (`reqId`) и адаптивно отправляет ответ (`isResponse = true`, `reqId`) на ключ $k_A$ на такте 1, от ситуации, когда Боб вообще не отвечает.
+8. **`insiderReceiverAnonymity` (7: Устойчивость к компрометации узлов)**
+   > Даже если противник владеет ключами от произвольного множества скомпрометированных узлов (`corruptedKeys`) и пытается расшифровать ими каждый перехваченный пакет на каждом такте, анонимность получателя между честными узлами $B$ и $C$ сохраняется полностью.
 
-### Корректность и живучесть маршрутизации (Safety & Liveness)
-8. **`floodingTerminates` (Завершаемость broadcast-рассылки / Safety)**
-   > В любой сети из N узлов с произвольными циклами распространение пакета с дедупликацией (`seen`) гарантированно завершается (`frontier = ∅`) не более чем за N шагов, полностью исключая бесконечные штормы ретрансляции.
-9. **`floodingReachesPath` (Достижимость по пути длины k)**
-   > Если в графе сети G существует направленный путь `IsPath G origin target k` длины k от отправителя `origin` к узлу `target`, то не позднее шага k пакет гарантированно достигнет `target` (`target ∈ (runFlood G origin k).visited`).
-10. **`guaranteedDelivery` (Гарантированная доставка и расшифровка / Liveness)**
-    > Для любого достижимого получателя `target` (путь длины k ≤ N) пакет гарантированно достигнет адресата не более чем за N шагов ретрансляции и будет успешно расшифрован его ключом `sk_target`.
+### Корректность маршрутизации, живучесть и многотактовый flooding
+9. **`floodingTerminates` (8: Завершаемость broadcast-рассылки / Safety)**
+   > В любой сети из $N$ узлов с произвольными циклами распространение пакета с дедупликацией (`seen`) гарантированно завершается (`frontier = ∅`) не более чем за $N$ шагов, полностью исключая бесконечные штормы ретрансляции.
+10. **`floodingReachesPath` (9: Достижимость по пути длины $k$)**
+    > Если в графе сети $G$ существует направленный путь `IsPath G origin target k` длины $k$ от отправителя `origin` к узлу `target`, то не позднее шага $k$ пакет гарантированно достигнет `target` (`target ∈ (runFlood G origin k).visited`).
+11. **`guaranteedDelivery` (10a: Гарантированная доставка и расшифровка / Liveness)**
+    > Для любого достижимого получателя `target` (путь длины $k \le N$) пакет гарантированно достигнет адресата не более чем за $N$ шагов ретрансляции и будет успешно расшифрован его ключом `sk_target`.
+12. **`boundedQueueAdmission` (10b: Гарантия приёма в ограниченную очередь)**
+    > Если текущая заполненность очереди узла строго меньше `maxCap`, входящее сообщение гарантированно принимается в очередь без возникновения ошибки переполнения `ErrQueueLimit`.
+13. **`dedupRelayTickUnobservable` (11: Ненаблюдаемость однотактовой ретрансляции с дедупликацией)**
+    > Даже при дублировании конкретных шифртекстов по всем исходящим рёбрам графа $G$ и их детерминированной фильтрации через кэш `seen` у соседей, наблюдаемый эфир за такт ретрансляции вычислительно неотличим от полностью молчащей сети.
+14. **`globalFloodingIndistinguishable` и `globalFloodingReceiverAnonymity` (12a и 12b: Многотактовая ненаблюдаемость flooding-рассылки и анонимность получателя)**
+    > На протяжении произвольного числа тактов $n$ глобальный пассивный наблюдатель, отслеживающий все повторы конкретных шифртекстов на всех рёбрах графа $G$ с детерминированной дедупликацией `seen`, не может отличить реальный многошаговый трафик от эталонной шумовой flooding-трассы, а также не может определить, общался ли отправитель $A$ с честным получателем $B$ ($k_B$) или $C$ ($k_C$).
 
 ---
 
@@ -98,13 +110,18 @@ lake env lean Mproof.lean
 ### Ожидаемый вывод `#print axioms`
 ```text
 'QBnet.constantTrafficVolume' depends on axioms: [propext]
-'QBnet.trafficIndistinguishableFromNoise' depends on axioms: [propext, Classical.choice, QBnet.uniformCipher, Quot.sound]
-'QBnet.adaptiveTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.encryptIndistinguishable, QBnet.probEncrypt, QBnet.uniformCipher, Quot.sound]
-'QBnet.networkTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.encryptIndistinguishable, QBnet.probEncrypt, QBnet.uniformCipher, Quot.sound]
-'QBnet.receiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.encryptIndistinguishable, QBnet.probEncrypt, QBnet.uniformCipher, Quot.sound]
-'QBnet.requestResponseUnlinkable' depends on axioms: [propext, Classical.choice, QBnet.encryptIndistinguishable, QBnet.probEncrypt, QBnet.uniformCipher, Quot.sound]
-'QBnet.insiderReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.encryptIndistinguishable, QBnet.probEncrypt, QBnet.tryDecrypt, QBnet.uniformCipher, Quot.sound]
+'QBnet.trafficIndistinguishableFromNoise' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.uniformCipher, Quot.sound]
+'QBnet.adaptiveTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.networkTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.receiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.adaptiveNetworkUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.adaptiveRequestResponseUnlinkable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.insiderReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.floodingTerminates' depends on axioms: [propext, Classical.choice, Quot.sound]
 'QBnet.floodingReachesPath' depends on axioms: [propext, Classical.choice, Quot.sound]
-'QBnet.guaranteedDelivery' depends on axioms: [propext, Classical.choice, QBnet.decryptCorrect, QBnet.probEncrypt, QBnet.tryDecrypt, Quot.sound]
+'QBnet.guaranteedDelivery' depends on axioms: [propext, Classical.choice, QBnet.IsKeyPair, QBnet.decryptCorrect, QBnet.detEncrypt, QBnet.tryDecrypt, Quot.sound]
+'QBnet.boundedQueueAdmission' depends on axioms: [propext]
+'QBnet.dedupRelayTickUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.globalFloodingIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.globalFloodingReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 ```
