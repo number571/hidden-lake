@@ -971,11 +971,13 @@ public theorem dedupRelayTickUnobservable {N L : ℕ} (G : NetworkGraph N) (ck :
 -- 12. МНОГОТАКТОВАЯ FLOODING-РЕТРАНСЛЯЦИЯ И ГЛОБАЛЬНЫЙ НАБЛЮДАТЕЛЬ
 -- ============================================================================
 
-/-- Уникальный символический идентификатор пакета в сети (для дедупликации `seen`). -/
+/-- Уникальный символический идентификатор пакета в сети (аналог хеша `GetHash()`). -/
 public abbrev PacketId := ℕ
 
-/-- Символическое состояние узла: очередь и множество уже виденных пакетов `seen`
-    оперируют идентификаторами пакетов `PacketId`, а не конкретными битами. -/
+/-- Символическое состояние узла в точном соответствии с `sNode` и `hla-*`:
+    - `queue`: очередь локально сгенерированных сообщений приложения;
+    - `seen`: локальная KV-база хешей (`fKVDatavase`), фильтрующая дубликаты
+      как при исходящей отправке, так и при входящем flooding. -/
 public structure SymNodeState where
   queue : List PacketId
   seen : List PacketId
@@ -994,24 +996,20 @@ public abbrev PacketEnv (L : ℕ) := PacketId → PMF (Ciphertext L)
 public noncomputable def uniformPacketEnv (L : ℕ) : PacketEnv L :=
   fun _ => uniformCipher
 
-/-- Инвариант корректности среды (замена `ValidNetwork` для многотактовой ретрансляции):
-    каждый пакет в среде вычислительно неотличим от `uniformCipher`.
-    Этот инвариант сохраняется на любом такте при любой ретрансляции. -/
+/-- Инвариант корректности среды: каждый пакет в среде вычислительно неотличим
+    от равномерного шума `uniformCipher`. -/
 public def ValidEnv {L : ℕ} (ck : List Key) (env : PacketEnv L) : Prop :=
   ∀ id : PacketId, CompIndist ck (env id) uniformCipher
 
-/-- Начальная среда удовлетворяет инварианту `ValidEnv`. -/
 public lemma validEnvUniform {L : ℕ} (ck : List Key) :
     ValidEnv ck (uniformPacketEnv L) := by
   intro _
   exact compIndistRefl ck _
 
-/-- Обновление среды при регистрации нового пакета с идентификатором `newId`. -/
 public noncomputable def allocPacket {L : ℕ} (env : PacketEnv L) (newId : PacketId)
     (dist : PMF (Ciphertext L)) : PacketEnv L :=
   fun id => if id = newId then dist else env id
 
-/-- Добавление пакета, неотличимого от `uniformCipher`, сохраняет инвариант `ValidEnv`. -/
 public lemma validEnvAlloc {L : ℕ} (ck : List Key) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (newId : PacketId) (dist : PMF (Ciphertext L))
     (hDist : CompIndist ck dist uniformCipher) :
@@ -1023,7 +1021,8 @@ public lemma validEnvAlloc {L : ℕ} (ck : List Key) (env : PacketEnv L)
   · exact hEnv id
 
 /-- Приём входящего идентификатора `id` узлом с дедупликацией по `seen`
-    и постановкой в QB-очередь при наличии свободного места (`< maxCap`). -/
+    и постановкой в QB-очередь при наличии свободного места (`< maxCap`)
+    (сохранено для совместимости с последующими разделами). -/
 public def receiveAndEnqueueId (maxCap : ℕ) (node : SymNodeState) (id : PacketId) :
     SymNodeState :=
   if id ∈ node.seen then
@@ -1037,16 +1036,15 @@ public def receiveAndEnqueueId (maxCap : ℕ) (node : SymNodeState) (id : Packet
         node.queue
     { queue := newQueue, seen := newSeen }
 
-/-- Состояние многотактовой симуляции:
-    - `net`: состояние очередей и `seen` всех узлов;
-    - `nextId`: счётчик следующего свободного идентификатора;
-    - `env`: среда распределений для каждого `PacketId`. -/
+/-- Состояние многотактовой симуляции. -/
 public structure SimState (N L : ℕ) where
   net : SymNetworkState N
   nextId : PacketId
   env : PacketEnv L
 
-/-- Вспомогательный шаг постановки сообщения приложения в очередь узла. -/
+/-- Постановка локального сообщения приложения в QB-очередь (аналог `EnqueueMessage`).
+    Пакет попадает в `queue`, но НЕ в `seen` до момента его выхода из QB-очереди
+    (соответствует `produceMessage` -> `storeHashIntoDatabase` в `anonymity.go`). -/
 public noncomputable def appStepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
     (act : AppAction) (nextId : PacketId) (env : PacketEnv L) :
     SymNodeState × PacketId × PacketEnv L :=
@@ -1055,14 +1053,11 @@ public noncomputable def appStepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNode
     (node, nextId + 1, allocPacket env nextId uniformCipher)
   | some (k, m) =>
     if node.queue.length < maxCap then
-      let newNode := { node with
-        queue := node.queue ++ [nextId],
-        seen := nextId :: node.seen }
+      let newNode := { node with queue := node.queue ++ [nextId] }
       (newNode, nextId + 1, allocPacket env nextId (probEncrypt k m))
     else
       (node, nextId + 1, allocPacket env nextId uniformCipher)
 
-/-- Сохранение `ValidEnv` на этапе обработки действия приложения. -/
 public lemma appStepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
     (node : SymNodeState) (act : AppAction) (nextId : PacketId) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (hAct : ValidAction ck act) :
@@ -1080,7 +1075,9 @@ public lemma appStepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
     · simp only [hlt, ↓reduceIte]
       exact validEnvAlloc ck env hEnv nextId uniformCipher (compIndistRefl ck _)
 
-/-- Локальный шаг узла за один такт (со строгой синхронизацией счётчика `nextId`). -/
+/-- Такт локального QB-генератора узла (`DequeueMessage` + `produceMessage`):
+    - Извлекает 1 реальный пакет из `queue` или генерирует 1 шумовой пакет;
+    - Записывает его хеш в локальную базу `seen` (`storeHashIntoDatabase`). -/
 public noncomputable def stepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
     (act : AppAction) (nextId : PacketId) (env : PacketEnv L) :
     PacketId × SymNodeState × PacketId × PacketEnv L :=
@@ -1090,9 +1087,9 @@ public noncomputable def stepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNodeSta
     let noiseNode := { nodeAfterApp with seen := nextId' :: nodeAfterApp.seen }
     (nextId', noiseNode, nextId' + 1, allocPacket env' nextId' uniformCipher)
   | id :: rest =>
-    (id, { nodeAfterApp with queue := rest }, nextId', env')
+    let nextNode := { queue := rest, seen := id :: nodeAfterApp.seen }
+    (id, nextNode, nextId', env')
 
-/-- Сохранение инварианта `ValidEnv` на локальном шаге узла. -/
 public lemma stepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
     (node : SymNodeState) (act : AppAction) (nextId : PacketId) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (hAct : ValidAction ck act) :
@@ -1105,13 +1102,52 @@ public lemma stepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
   | cons hd tl =>
     exact hEnv1
 
-/-- Один сетевой такт сквозной flooding-рассылки с дедупликацией:
-    1) Каждый узел `u` эмитирует `PacketId`.
-    2) Этот `PacketId` рассылается всем соседям в графе `G`.
-    3) Соседи дедуплицируют входящие `PacketId` через `seen` и ставят в очередь. -/
-public noncomputable def stepSymNetwork {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
+/-- Один хоп асинхронной ретрансляции в адаптерах (`runExtRelayer` / `fAdapter.Consume`):
+    узлы из `frontier` немедленно пересылают `pktId` всем соседям в графе `G`.
+    Если сосед `v` ещё не видел `pktId` (`pktId ∉ (net v).seen`), он записывает его
+    в свою KV-базу `seen`, фиксирует ретрансляцию в эфире `(u, v, pktId)`
+    и добавляет себя в новый фронт распространения. QB-очередь `queue` при этом НЕ затрагивается. -/
+public def asyncFloodHop {N : ℕ} (G : NetworkGraph N) (pktId : PacketId)
+    (net : SymNetworkState N) (frontier : List (Fin N)) :
+    SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId) :=
+  frontier.foldl
+    (fun (acc : SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId)) u =>
+      (G u).foldl
+        (fun (acc2 : SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId)) v =>
+          let (curNet, nextFront, wireTransmissions) := acc2
+          let wire' := wireTransmissions ++ [(u, v, pktId)]
+          if pktId ∈ (curNet v).seen then
+            (curNet, nextFront, wire')
+          else
+            let updatedNet : SymNetworkState N := fun w =>
+              if w = v then { (curNet v) with seen := pktId :: (curNet v).seen } else curNet w
+            (updatedNet, nextFront ++ [v], wire'))
+        acc)
+    (net, [], [])
+
+/-- Полный асинхронный каскад flooding-рассылки одного пакета `pktId` от узла `origin`
+    за `N` хопов (максимальный диаметр сети из `N` узлов, по Теореме 8).
+    Возвращает обновлённое состояние `seen` всех узлов и полный лог всех передач
+    `(отправитель, получатель, PacketId)` по рёбрам графа. -/
+public def propagateAsyncFlood {N : ℕ} (G : NetworkGraph N) (origin : Fin N)
+    (pktId : PacketId) (net : SymNetworkState N) :
+    SymNetworkState N × List (Fin N × Fin N × PacketId) :=
+  let rec go : ℕ → SymNetworkState N → List (Fin N) → List (Fin N × Fin N × PacketId) →
+      SymNetworkState N × List (Fin N × Fin N × PacketId)
+    | 0, curNet, _, accWire => (curNet, accWire)
+    | k + 1, curNet, front, accWire =>
+      let (nextNet, nextFront, stepWire) := asyncFloodHop G pktId curNet front
+      go k nextNet nextFront (accWire ++ stepWire)
+  go N net [origin] []
+
+/-- Один полный такт сети с асинхронным flooding:
+    1) Каждый узел `u` в свой QB-такт порождает 1 пакет `pktId` (сообщение или шум).
+    2) Этот пакет **немедленно** (внутри того же раунда, минуя QB-очереди соседей)
+       распространяется каскадом по графу `G` с дедупликацией по `seen`.
+    3) Наблюдатель фиксирует ВСЕ передачи на всех рёбрах сети: `(u, v, PacketId)`. -/
+public noncomputable def stepSymNetworkAsync {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
     (st : SimState N L) (actions : Fin N → AppAction) :
-    List PacketId × SimState N L :=
+    List (Fin N × Fin N × PacketId) × SimState N L :=
   let stepNodes := (List.finRange N).foldl
     (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
       let (emitted, curNet, curId, curEnv) := acc
@@ -1121,18 +1157,20 @@ public noncomputable def stepSymNetwork {N L : ℕ} (G : NetworkGraph N) (maxCap
       (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
     ([], st.net, st.nextId, st.env)
   let (emittedPairs, afterLocalNet, finalId, finalEnv) := stepNodes
-  let tickIds := emittedPairs.map Prod.snd
-  let relayedNet : SymNetworkState N := fun v =>
-    let incomingIds := (emittedPairs.filter (fun p => v ∈ G p.1)).map Prod.snd
-    incomingIds.foldl (fun nodeSt id => receiveAndEnqueueId maxCap nodeSt id) (afterLocalNet v)
-  (tickIds, { net := relayedNet, nextId := finalId, env := finalEnv })
+  let (finalNet, allWireTransmissions) := emittedPairs.foldl
+    (fun (acc : SymNetworkState N × List (Fin N × Fin N × PacketId)) pair =>
+      let (curNet, accWire) := acc
+      let (nextNet, floodWire) := propagateAsyncFlood G pair.1 pair.2 curNet
+      (nextNet, accWire ++ floodWire))
+    (afterLocalNet, [])
+  (allWireTransmissions, { net := finalNet, nextId := finalId, env := finalEnv })
 
-/-- Сохранение инварианта `ValidEnv` за один полный сетевой такт с ретрансляцией. -/
-public lemma stepSymNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+/-- Сохранение инварианта `ValidEnv` за один такт асинхронной сети. -/
+public lemma stepSymNetworkAsyncValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
     (maxCap : ℕ) (st : SimState N L) (actions : Fin N → AppAction)
     (hEnv : ValidEnv ck st.env) (hActs : ∀ u : Fin N, ValidAction ck (actions u)) :
-    ValidEnv ck (stepSymNetwork G maxCap st actions).2.env := by
-  simp only [stepSymNetwork]
+    ValidEnv ck (stepSymNetworkAsync G maxCap st actions).2.env := by
+  simp only [stepSymNetworkAsync]
   suffices hFold : ∀ (us : List (Fin N))
       (init : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L),
       ValidEnv ck init.2.2.2 →
@@ -1155,35 +1193,33 @@ public lemma stepSymNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List 
     exact stepSymNodeValidEnv ck maxCap (init.2.1 u) (actions u) init.2.2.1 init.2.2.2
       h (hActs u)
 
-/-- Прогон `n` тактов символической сети: возвращает символическую трассу всех тактов
-    (включая дубликаты от flooding) и финальную среду `PacketEnv L`. -/
-public noncomputable def runSymNetwork {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (n : ℕ)
+/-- Прогон `n` тактов сети с асинхронным flooding: возвращает полную трассу
+    всех передач по рёбрам графа `(u, v, PacketId)` и финальную среду `PacketEnv L`. -/
+public noncomputable def runSymNetworkAsync {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (n : ℕ)
     (st : SimState N L) (sched : NetworkSchedule N n) :
-    List (List PacketId) × PacketEnv L :=
+    List (List (Fin N × Fin N × PacketId)) × PacketEnv L :=
   match n with
   | 0 => ([], st.env)
   | k + 1 =>
-    let (tickIds, nextSt) := stepSymNetwork G maxCap st (sched 0)
-    let (restTrace, finalEnv) := runSymNetwork G maxCap k nextSt (fun i => sched i.succ)
-    (tickIds :: restTrace, finalEnv)
+    let (tickWire, nextSt) := stepSymNetworkAsync G maxCap st (sched 0)
+    let (restTrace, finalEnv) := runSymNetworkAsync G maxCap k nextSt (fun i => sched i.succ)
+    (tickWire :: restTrace, finalEnv)
 
-/-- Инвариант `ValidEnv` сохраняется после произвольного числа `n` тактов ретрансляции. -/
-public theorem runSymNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+/-- Инвариант `ValidEnv` сохраняется после произвольного числа `n` тактов. -/
+public theorem runSymNetworkAsyncValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
     (maxCap : ℕ) (n : ℕ) (st : SimState N L) (sched : NetworkSchedule N n)
     (hEnv : ValidEnv ck st.env) (hSched : ValidNetworkSchedule ck sched) :
-    ValidEnv ck (runSymNetwork G maxCap n st sched).2 := by
+    ValidEnv ck (runSymNetworkAsync G maxCap n st sched).2 := by
   induction n generalizing st with
   | zero => exact hEnv
   | succ k ih =>
-    simp only [runSymNetwork]
+    simp only [runSymNetworkAsync]
     apply ih
-    · exact stepSymNetworkValidEnv G ck maxCap st (sched 0) hEnv (hSched 0)
+    · exact stepSymNetworkAsyncValidEnv G ck maxCap st (sched 0) hEnv (hSched 0)
     · intro i u; exact hSched i.succ u
 
-/-- Конкретизация трассы (Global Observer Realization):
-    Каждому уникальному `PacketId` из пула `0 .. bound - 1` сопоставляется **одно**
-    реализованное значение `Ciphertext L` из `env id`, после чего оно подставляется
-    во все вхождения этого `PacketId` во всех тактах и на всех рёбрах графа `G`. -/
+/-- Сэмплирование пула криптографических пакетов: каждому `PacketId` из `0 .. bound - 1`
+    сопоставляется ровно один реализованный шифртекст из `env id`. -/
 public noncomputable def samplePool {L : ℕ} (env : PacketEnv L) :
     ℕ → PMF (PacketId → Ciphertext L)
   | 0 => PMF.pure (fun _ => Vector.replicate L false)
@@ -1192,260 +1228,169 @@ public noncomputable def samplePool {L : ℕ} (env : PacketEnv L) :
     let pkt ← env m
     PMF.pure (fun id => if id = m then pkt else assign id)
 
-/-- Наблюдаемое глобальным противником распределение трафика за `n` тактов
-    с учётом повторов шифртекстов при flooding-рассылке и фильтрации `seen`. -/
-public noncomputable def observeGlobalFlooding {N : ℕ} (L : ℕ) (G : NetworkGraph N)
-    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
-    (sched : NetworkSchedule N n) :
-    PMF (List (List (Ciphertext L))) :=
-  let initSt : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
-  let (traceIds, finalEnv) := runSymNetwork G maxCap n initSt sched
-  let maxBound := (traceIds.flatten.foldr max 0) + 1
-  (samplePool finalEnv maxBound).map (fun assign =>
-    traceIds.map (fun tick => tick.map assign))
-
-/-- Эталонная шумовая реализация той же символической трассы ретрансляции
-    (где все пакеты в среде заменены на `uniformCipher`). -/
-public noncomputable def observeGlobalFloodingIdeal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
-    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
-    (sched : NetworkSchedule N n) :
-    PMF (List (List (Ciphertext L))) :=
-  let initSt : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
-  let (traceIds, _) := runSymNetwork G maxCap n initSt sched
-  let maxBound := (traceIds.flatten.foldr max 0) + 1
-  (samplePool (uniformPacketEnv L) maxBound).map (fun assign =>
-    traceIds.map (fun tick => tick.map assign))
-
-/-- Неотличимость сэмплирования пула пакетов в корректной среде `ValidEnv`
-    от чисто шумовой среды `uniformPacketEnv`. -/
+/-- Неотличимость сэмплированного пула от чистого шума при выполнении `ValidEnv`. -/
 public lemma samplePoolIndistinguishable {L : ℕ} (ck : List Key) (env : PacketEnv L)
-    (hEnv : ValidEnv ck env) (m : ℕ) :
-    CompIndist ck (samplePool env m) (samplePool (uniformPacketEnv L) m) := by
-  induction m with
+    (hEnv : ValidEnv ck env) (bound : ℕ) :
+    CompIndist ck (samplePool env bound) (samplePool (uniformPacketEnv L) bound) := by
+  induction bound with
   | zero => exact compIndistRefl ck _
-  | succ k ih =>
+  | succ m ih =>
     simp only [samplePool]
     apply compIndistBind ih
     intro assign
-    apply compIndistBind (hEnv k)
+    apply compIndistBind (hEnv m)
     intro pkt
     exact compIndistRefl ck _
 
-/-- **Теорема 12a (Multi-Tick Global Flooding Unobservability):**
-    Для глобального пассивного наблюдателя, видящего все пакеты на всех рёбрах сети
-    на протяжении произвольного числа тактов `n`, трафик сети с детерминированной
-    дедупликацией (`seen`) и дублированием конкретных шифртекстов при flooding-рассылке
-    вычислительно неотличим от эталонной шумовой flooding-трассы. -/
+/-- Применение детерминированной функции `f` к неотличимым распределениям
+    сохраняет вычислительную неотличимость. -/
+public lemma compIndistMap {α β : Type} {ck : List Key} {p q : PMF α}
+    (h : CompIndist ck p q) (f : α → β) :
+    CompIndist ck (p.map f) (q.map f) := by
+  simp only [PMF.map]
+  apply compIndistBind h
+  intro x
+  exact compIndistRefl ck (PMF.pure (f x))
+
+/-- Наблюдаемое глобальным противником распределение трафика в реальной архитектуре
+    Hidden Lake: на каждом такте противник видит кортежи `(отправитель, получатель, шифртекст)`
+    для каждой передачи при асинхронном flooding-распространении (включая все дубликаты
+    на циклах графа, отфильтрованные получателями через `seen`). -/
+public noncomputable def observeGlobalAsyncFlooding {N : ℕ} (L : ℕ) (G : NetworkGraph N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) :
+    PMF (List (List (Fin N × Fin N × Ciphertext L))) :=
+  let initSt : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
+  let (traceWire, finalEnv) := runSymNetworkAsync G maxCap n initSt sched
+  let maxBound := (traceWire.flatten.foldr (fun x acc => max x.2.2 acc) 0) + 1
+  (samplePool finalEnv maxBound).map (fun assign =>
+    traceWire.map (fun tick => tick.map (fun edge => (edge.1, edge.2.1, assign edge.2.2))))
+
+/-- Эталонная шумовая реализация той же топологии и таймингов асинхронного flooding,
+    где все шифртексты заменены на равномерно случайные векторы `uniformCipher`. -/
+public noncomputable def observeGlobalAsyncFloodingIdeal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) :
+    PMF (List (List (Fin N × Fin N × Ciphertext L))) :=
+  let initSt : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
+  let (traceWire, _) := runSymNetworkAsync G maxCap n initSt sched
+  let maxBound := (traceWire.flatten.foldr (fun x acc => max x.2.2 acc) 0) + 1
+  (samplePool (uniformPacketEnv L) maxBound).map (fun assign =>
+    traceWire.map (fun tick => tick.map (fun edge => (edge.1, edge.2.1, assign edge.2.2))))
+
+/-- **Теорема 12a (Global Async-Flooding Indistinguishability):**
+    Даже если глобальный пассивный наблюдатель видит **каждый пакет на каждом ребре графа `G`**
+    в момент асинхронной ретрансляции (включая точный граф распространения волны flooding,
+    повторы одинаковых шифртекстов на разных рёбрах и отсечение дубликатов по `seen`),
+    наблюдаемая сетевая трасса вычислительно неотличима от чистого шума при любом
+    валидном расписании `sched` и наборе скомпрометированных ключей `ck`. -/
 public theorem globalFloodingIndistinguishable {N : ℕ} (L : ℕ) (G : NetworkGraph N)
-    (ck : List Key) (maxCap : ℕ) (n : ℕ)
-    (initNet : SymNetworkState N)
+    (ck : List Key) (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
     (sched : NetworkSchedule N n)
     (hSched : ValidNetworkSchedule ck sched) :
     CompIndist ck
-      (observeGlobalFlooding L G maxCap n initNet sched)
-      (observeGlobalFloodingIdeal L G maxCap n initNet sched) := by
-  simp only [observeGlobalFlooding, observeGlobalFloodingIdeal, PMF.map]
+      (observeGlobalAsyncFlooding L G maxCap n initNet sched)
+      (observeGlobalAsyncFloodingIdeal L G maxCap n initNet sched) := by
+  simp only [observeGlobalAsyncFlooding, observeGlobalAsyncFloodingIdeal]
   set initSt : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
-  set res := runSymNetwork G maxCap n initSt sched
-  have hValid : ValidEnv ck res.2 :=
-    runSymNetworkValidEnv G ck maxCap n initSt sched (validEnvUniform ck) hSched
-  set bound := (res.1.flatten.foldr max 0) + 1
-  apply compIndistBind (samplePoolIndistinguishable ck res.2 hValid bound)
-  intro assign
-  exact compIndistRefl ck _
+  have hValidEnv : ValidEnv ck (runSymNetworkAsync G maxCap n initSt sched).2 :=
+    runSymNetworkAsyncValidEnv G ck maxCap n initSt sched (validEnvUniform ck) hSched
+  set traceWire := (runSymNetworkAsync G maxCap n initSt sched).1
+  set maxBound := (traceWire.flatten.foldr (fun x acc => max x.2.2 acc) 0) + 1
+  exact compIndistMap
+    (samplePoolIndistinguishable ck _ hValidEnv maxBound)
+    (fun assign =>
+      traceWire.map (fun tick => tick.map (fun edge => (edge.1, edge.2.1, assign edge.2.2))))
 
-/-- Вспомогательная лемма: символическая трасса `traceIds` инвариантна относительно
-    замены ключа получателя `k_B` на `k_C` в действии отправителя. -/
-public lemma symNodeKeyInvariant {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
-    (k_B k_C : Key) (m : Plaintext) (nextId : PacketId) (envB envC : PacketEnv L) :
-    let rB := stepSymNode maxCap node (some (k_B, m)) nextId envB
-    let rC := stepSymNode maxCap node (some (k_C, m)) nextId envC
-    rB.1 = rC.1 ∧ rB.2.1 = rC.2.1 ∧ rB.2.2.1 = rC.2.2.1 := by
-  have hApp :
-      (appStepSymNode maxCap node (some (k_B, m)) nextId envB).1 =
-        (appStepSymNode maxCap node (some (k_C, m)) nextId envC).1 ∧
-      (appStepSymNode maxCap node (some (k_B, m)) nextId envB).2.1 =
-        (appStepSymNode maxCap node (some (k_C, m)) nextId envC).2.1 := by
-    simp only [appStepSymNode]
-    by_cases hlt : node.queue.length < maxCap <;> simp [hlt]
-  dsimp only [stepSymNode]
-  rcases hApp with ⟨hNode, hId⟩
-  rw [hNode, hId]
-  cases (appStepSymNode maxCap node (some (k_C, m)) nextId envC).1.queue <;>
-    exact ⟨rfl, rfl, rfl⟩
+/-- Символический шаг узла (идентификатор пакета, состояние очередей и счётчик `nextId`)
+    не зависит от конкретного содержимого `PacketEnv L`. -/
+public lemma stepSymNodeSymEq {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
+    (act : AppAction) (id : PacketId) (envA envB : PacketEnv L) :
+    (stepSymNode maxCap node act id envA).1 =
+      (stepSymNode maxCap node act id envB).1 ∧
+    (stepSymNode maxCap node act id envA).2.1 =
+      (stepSymNode maxCap node act id envB).2.1 ∧
+    (stepSymNode maxCap node act id envA).2.2.1 =
+      (stepSymNode maxCap node act id envB).2.2.1 := by
+  dsimp only [stepSymNode, appStepSymNode]
+  cases act with
+  | none =>
+    cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
+  | some km =>
+    by_cases hlt : node.queue.length < maxCap
+    · simp only [hlt, ↓reduceIte]
+      cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
+    · simp only [hlt, ↓reduceIte]
+      cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
 
-/-- Символическое состояние узла (без поля `env`) не зависит от `env` при фиксированном действии. -/
-public lemma symNodeEnvIrrelevant {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
-    (act : AppAction) (nextId : PacketId) (envB envC : PacketEnv L) :
-    let rB := stepSymNode maxCap node act nextId envB
-    let rC := stepSymNode maxCap node act nextId envC
-    rB.1 = rC.1 ∧ rB.2.1 = rC.2.1 ∧ rB.2.2.1 = rC.2.2.1 := by
-  have hApp :
-      (appStepSymNode maxCap node act nextId envB).1 =
-        (appStepSymNode maxCap node act nextId envC).1 ∧
-      (appStepSymNode maxCap node act nextId envB).2.1 =
-        (appStepSymNode maxCap node act nextId envC).2.1 := by
-    simp only [appStepSymNode]
-    cases act with
-    | none => exact ⟨rfl, rfl⟩
-    | some km =>
-      by_cases hlt : node.queue.length < maxCap <;> simp [hlt]
-  dsimp only [stepSymNode]
-  rcases hApp with ⟨hNode, hId⟩
-  rw [hNode, hId]
-  cases (appStepSymNode maxCap node act nextId envC).1.queue <;>
-    exact ⟨rfl, rfl, rfl⟩
-
-/-- За один сетевой такт символическая трасса и состояние узлов (`net`, `nextId`)
-    не зависят от `env` при одинаковых действиях. -/
-public lemma stepSymNetworkEnvIrrelevant {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
-    (net : SymNetworkState N) (nextId : PacketId) (envB envC : PacketEnv L)
+/-- Символический сетевой такт не зависит от среды пакетов `PacketEnv L`. -/
+public lemma stepSymNetworkAsyncEnvIrrel {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
+    (net : SymNetworkState N) (id : PacketId) (envA envB : PacketEnv L)
     (acts : Fin N → AppAction) :
-    let resB := stepSymNetwork G maxCap { net := net, nextId := nextId, env := envB } acts
-    let resC := stepSymNetwork G maxCap { net := net, nextId := nextId, env := envC } acts
-    resB.1 = resC.1 ∧ resB.2.net = resC.2.net ∧ resB.2.nextId = resC.2.nextId := by
-  simp only [stepSymNetwork]
-  suffices hFold : ∀ (us : List (Fin N))
-      (accB accC : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L),
-      accB.1 = accC.1 → accB.2.1 = accC.2.1 → accB.2.2.1 = accC.2.2.1 →
+    (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envA } acts).1 =
+      (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envB } acts).1 ∧
+    (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envA } acts).2.net =
+      (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envB } acts).2.net ∧
+    (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envA } acts).2.nextId =
+      (stepSymNetworkAsync G maxCap { net := net, nextId := id, env := envB } acts).2.nextId := by
+  dsimp only [stepSymNetworkAsync]
+  suffices hFold : ∀ (us : List (Fin N)) (em : List (Fin N × PacketId))
+      (nt : SymNetworkState N) (curId : PacketId) (eA eB : PacketEnv L),
+      let fA := us.foldl
+        (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
+          let (emitted, curNet, cId, curEnv) := acc
+          let (pktId, nextNode, nextId', nextEnv) :=
+            stepSymNode maxCap (curNet u) (acts u) cId curEnv
+          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+          (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
+        (em, nt, curId, eA)
       let fB := us.foldl
-        (fun acc u =>
-          let (emitted, curNet, curId, curEnv) := acc
+        (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
+          let (emitted, curNet, cId, curEnv) := acc
           let (pktId, nextNode, nextId', nextEnv) :=
-            stepSymNode maxCap (curNet u) (acts u) curId curEnv
+            stepSymNode maxCap (curNet u) (acts u) cId curEnv
           let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
           (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
-        accB
-      let fC := us.foldl
-        (fun acc u =>
-          let (emitted, curNet, curId, curEnv) := acc
-          let (pktId, nextNode, nextId', nextEnv) :=
-            stepSymNode maxCap (curNet u) (acts u) curId curEnv
-          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
-          (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
-        accC
-      fB.1 = fC.1 ∧ fB.2.1 = fC.2.1 ∧ fB.2.2.1 = fC.2.2.1 by
-    have hMain := hFold (List.finRange N)
-      ([], net, nextId, envB) ([], net, nextId, envC) rfl rfl rfl
-    rcases hMain with ⟨hPairs, hNet, hId⟩
-    refine ⟨?_, ?_, hId⟩
-    · simp only [hPairs]
-    · funext v
-      simp only [hPairs, hNet]
+        (em, nt, curId, eB)
+      fA.1 = fB.1 ∧ fA.2.1 = fB.2.1 ∧ fA.2.2.1 = fB.2.2.1 by
+    have h := hFold (List.finRange N) [] net id envA envB
+    rcases h with ⟨h1, h2, h3⟩
+    rw [h1, h2, h3]
+    exact ⟨rfl, rfl, rfl⟩
   intro us
   induction us with
-  | nil => intro accB accC h1 h2 h3; exact ⟨h1, h2, h3⟩
+  | nil => intro _ _ _ _ _; exact ⟨rfl, rfl, rfl⟩
   | cons u rest ih =>
-    intro accB accC h1 h2 h3
+    intro em nt curId eA eB
     simp only [List.foldl_cons]
-    have hStep := symNodeEnvIrrelevant maxCap (accC.2.1 u) (acts u) accC.2.2.1
-      accB.2.2.2 accC.2.2.2
-    rcases hStep with ⟨hp, hn, hi⟩
-    apply ih
-    · dsimp only; rw [h1, h2, h3, hp]
-    · funext w; dsimp only; rw [h2, h3, hn]
-    · dsimp only; rw [h2, h3, hi]
+    rcases stepSymNodeSymEq maxCap (nt u) (acts u) curId eA eB with ⟨hp, hn, hi⟩
+    rw [hp, hn, hi]
+    exact ih _ _ _ _ _
 
-/-- При произвольных `envB` и `envC` прогон на одинаковом расписании `sched`
-    даёт тождественную символическую трассу `traceIds`. -/
-public lemma runSymNetworkEnvIrrelevant {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (n : ℕ)
-    (net : SymNetworkState N) (nextId : PacketId) (envB envC : PacketEnv L)
-    (sched : NetworkSchedule N n) :
-    (runSymNetwork G maxCap n { net := net, nextId := nextId, env := envB } sched).1 =
-    (runSymNetwork G maxCap n { net := net, nextId := nextId, env := envC } sched).1 := by
-  induction n generalizing net nextId envB envC with
+/-- Символическая трасса рёбер при многотактовом асинхронном flooding зависит только
+    от начального состояния очередей/seen и счётчика, но не от криптографической среды. -/
+public lemma runSymNetworkAsyncEnvIrrel {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (k : ℕ)
+    (net₁ net₂ : SymNetworkState N) (id₁ id₂ : PacketId)
+    (e₁ e₂ : PacketEnv L) (sc : NetworkSchedule N k)
+    (hNetEq : net₁ = net₂) (hIdEq : id₁ = id₂) :
+    (runSymNetworkAsync G maxCap k { net := net₁, nextId := id₁, env := e₁ } sc).1 =
+    (runSymNetworkAsync G maxCap k { net := net₂, nextId := id₂, env := e₂ } sc).1 := by
+  induction k generalizing net₁ net₂ id₁ id₂ e₁ e₂ with
   | zero => rfl
-  | succ k ih =>
-    simp only [runSymNetwork]
-    have hStep := stepSymNetworkEnvIrrelevant G maxCap net nextId envB envC (sched 0)
-    rcases hStep with ⟨hTick, hNet, hId⟩
+  | succ m ih =>
+    subst hNetEq hIdEq
+    simp only [runSymNetworkAsync]
+    rcases stepSymNetworkAsyncEnvIrrel G maxCap net₁ id₁ e₁ e₂ (sc 0) with ⟨hW, hN, hI⟩
+    rw [hW]
     congr 1
-    generalize hsB :
-      (stepSymNetwork G maxCap { net := net, nextId := nextId, env := envB } (sched 0)).2 =
-      sB at hNet hId ⊢
-    generalize hsC :
-      (stepSymNetwork G maxCap { net := net, nextId := nextId, env := envC } (sched 0)).2 =
-      sC at hNet hId ⊢
-    rcases sB with ⟨netB, idB, envB'⟩
-    rcases sC with ⟨netC, idC, envC'⟩
-    dsimp only at hNet hId
-    subst hNet
-    subst hId
-    exact ih netB idB envB' envC' (fun i => sched i.succ)
+    exact ih _ _ _ _ _ _ (fun i => sc i.succ) hN hI
 
-/-- За один сетевой такт символическая трасса и состояние узлов (`net`, `nextId`)
-    не зависят от `env` и от того, какой ключ (`k_B` или `k_C`) использовал `sender`. -/
-public lemma stepSymNetworkKeyInvariant {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
-    (net : SymNetworkState N) (nextId : PacketId) (envB envC : PacketEnv L)
-    (sender : Fin N) (k_B k_C : Key) (m : Plaintext)
-    (baseActs : Fin N → AppAction) :
-    let actsB : Fin N → AppAction := fun u => if u = sender then some (k_B, m) else baseActs u
-    let actsC : Fin N → AppAction := fun u => if u = sender then some (k_C, m) else baseActs u
-    let resB := stepSymNetwork G maxCap { net := net, nextId := nextId, env := envB } actsB
-    let resC := stepSymNetwork G maxCap { net := net, nextId := nextId, env := envC } actsC
-    resB.1 = resC.1 ∧ resB.2.net = resC.2.net ∧ resB.2.nextId = resC.2.nextId := by
-  intro actsB actsC
-  simp only [stepSymNetwork]
-  suffices hFold : ∀ (us : List (Fin N))
-      (accB accC : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L),
-      accB.1 = accC.1 → accB.2.1 = accC.2.1 → accB.2.2.1 = accC.2.2.1 →
-      let fB := us.foldl
-        (fun acc u =>
-          let (emitted, curNet, curId, curEnv) := acc
-          let (pktId, nextNode, nextId', nextEnv) :=
-            stepSymNode maxCap (curNet u) (actsB u) curId curEnv
-          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
-          (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
-        accB
-      let fC := us.foldl
-        (fun acc u =>
-          let (emitted, curNet, curId, curEnv) := acc
-          let (pktId, nextNode, nextId', nextEnv) :=
-            stepSymNode maxCap (curNet u) (actsC u) curId curEnv
-          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
-          (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
-        accC
-      fB.1 = fC.1 ∧ fB.2.1 = fC.2.1 ∧ fB.2.2.1 = fC.2.2.1 by
-    have hMain := hFold (List.finRange N)
-      ([], net, nextId, envB) ([], net, nextId, envC) rfl rfl rfl
-    rcases hMain with ⟨hPairs, hNet, hId⟩
-    refine ⟨?_, ?_, hId⟩
-    · simp only [hPairs]
-    · funext v
-      simp only [hPairs, hNet]
-  intro us
-  induction us with
-  | nil =>
-    intro accB accC h1 h2 h3
-    exact ⟨h1, h2, h3⟩
-  | cons u rest ih =>
-    intro accB accC h1 h2 h3
-    simp only [List.foldl_cons]
-    have hStep :
-        let sB := stepSymNode maxCap (accC.2.1 u) (actsB u) accC.2.2.1 accB.2.2.2
-        let sC := stepSymNode maxCap (accC.2.1 u) (actsC u) accC.2.2.1 accC.2.2.2
-        sB.1 = sC.1 ∧ sB.2.1 = sC.2.1 ∧ sB.2.2.1 = sC.2.2.1 := by
-      dsimp only [actsB, actsC]
-      by_cases hu : u = sender
-      · simp only [hu, ↓reduceIte]
-        exact symNodeKeyInvariant maxCap (accC.2.1 sender) k_B k_C m accC.2.2.1
-          accB.2.2.2 accC.2.2.2
-      · simp only [hu, ↓reduceIte]
-        exact symNodeEnvIrrelevant maxCap (accC.2.1 u) (baseActs u) accC.2.2.1
-          accB.2.2.2 accC.2.2.2
-    rcases hStep with ⟨hp, hn, hi⟩
-    apply ih
-    · dsimp only; rw [h1, h2, h3, hp]
-    · funext w; dsimp only; rw [h2, h3, hn]
-    · dsimp only; rw [h2, h3, hi]
-
-/-- **Теорема 12b (Global Multi-Tick Flooding Receiver Anonymity):**
-    Глобальный наблюдатель, отслеживающий все ретрансляции и копии пакетов в графе `G`
-    на протяжении `n + 1` тактов, не может отличить отправку сообщения получателю B (`k_B`)
-    от отправки получателю C (`k_C`). -/
+/-- **Теорема 12b (Global Async-Flooding Receiver Anonymity):**
+    В сети с асинхронным flooding передача сообщения от `sender` получателю `k_B`
+    неотличима от передачи сообщения получателю `k_C` для глобального противника,
+    видящего все передачи по всем рёбрам графа `G`. -/
 public theorem globalFloodingReceiverAnonymity {N : ℕ} (L : ℕ) (G : NetworkGraph N)
-    (ck : List Key) (maxCap : ℕ) (n : ℕ)
-    (initNet : SymNetworkState N)
+    (ck : List Key) (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
     (sender : Fin N) (k_B k_C : Key) (m : Plaintext)
     (hUncompB : Uncompromised k_B ck)
     (hUncompC : Uncompromised k_C ck)
@@ -1456,8 +1401,8 @@ public theorem globalFloodingReceiverAnonymity {N : ℕ} (L : ℕ) (G : NetworkG
     let schedC : NetworkSchedule N (n + 1) := fun t u =>
       if t = 0 ∧ u = sender then some (k_C, m) else baseSched t u
     CompIndist ck
-      (observeGlobalFlooding L G maxCap (n + 1) initNet schedB)
-      (observeGlobalFlooding L G maxCap (n + 1) initNet schedC) := by
+      (observeGlobalAsyncFlooding L G maxCap (n + 1) initNet schedB)
+      (observeGlobalAsyncFlooding L G maxCap (n + 1) initNet schedC) := by
   intro schedB schedC
   have hSchedB : ValidNetworkSchedule ck schedB := by
     intro t u
@@ -1471,67 +1416,112 @@ public theorem globalFloodingReceiverAnonymity {N : ℕ} (L : ℕ) (G : NetworkG
     split
     · exact hUncompC
     · exact hBaseSched t u
+  have hStepNodeSym : ∀ (u : Fin N) (node : SymNodeState) (nextId : PacketId)
+      (env₁ env₂ : PacketEnv L),
+      let r₁ := stepSymNode maxCap node (schedB 0 u) nextId env₁
+      let r₂ := stepSymNode maxCap node (schedC 0 u) nextId env₂
+      r₁.1 = r₂.1 ∧ r₁.2.1 = r₂.2.1 ∧ r₁.2.2.1 = r₂.2.2.1 := by
+    intro u node nextId env₁ env₂
+    by_cases hu : u = sender
+    · subst hu
+      simp only [schedB, schedC, true_and, ↓reduceIte, stepSymNode, appStepSymNode]
+      by_cases hlt : node.queue.length < maxCap
+      · simp only [hlt, ↓reduceIte]
+        cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
+      · simp only [hlt, ↓reduceIte]
+        cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
+    · have hActEq : schedB 0 u = schedC 0 u := by
+        simp only [schedB, schedC, hu, and_false, ↓reduceIte]
+      rw [hActEq]
+      exact stepSymNodeSymEq maxCap node (schedC 0 u) nextId env₁ env₂
+  have hStepNetSym : ∀ (env₁ env₂ : PacketEnv L),
+      let st₁ : SimState N L := { net := initNet, nextId := 0, env := env₁ }
+      let st₂ : SimState N L := { net := initNet, nextId := 0, env := env₂ }
+      let s₁ := stepSymNetworkAsync G maxCap st₁ (schedB 0)
+      let s₂ := stepSymNetworkAsync G maxCap st₂ (schedC 0)
+      s₁.1 = s₂.1 ∧ s₁.2.net = s₂.2.net ∧ s₁.2.nextId = s₂.2.nextId := by
+    intro env₁ env₂
+    dsimp only [stepSymNetworkAsync]
+    suffices hFold : ∀ (us : List (Fin N))
+        (em₁ em₂ : List (Fin N × PacketId))
+        (net₁ net₂ : SymNetworkState N)
+        (id₁ id₂ : PacketId)
+        (e₁ e₂ : PacketEnv L),
+        em₁ = em₂ → net₁ = net₂ → id₁ = id₂ →
+        let f₁ := us.foldl
+          (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
+            let (emitted, curNet, curId, curEnv) := acc
+            let (pktId, nextNode, nextId', nextEnv) :=
+              stepSymNode maxCap (curNet u) (schedB 0 u) curId curEnv
+            let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+            (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
+          (em₁, net₁, id₁, e₁)
+        let f₂ := us.foldl
+          (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
+            let (emitted, curNet, curId, curEnv) := acc
+            let (pktId, nextNode, nextId', nextEnv) :=
+              stepSymNode maxCap (curNet u) (schedC 0 u) curId curEnv
+            let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+            (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
+          (em₂, net₂, id₂, e₂)
+        f₁.1 = f₂.1 ∧ f₁.2.1 = f₂.2.1 ∧ f₁.2.2.1 = f₂.2.2.1 by
+      have h := hFold (List.finRange N) [] [] initNet initNet 0 0 env₁ env₂ rfl rfl rfl
+      rcases h with ⟨hEm, hNetEq, hIdEq⟩
+      rw [hEm, hNetEq, hIdEq]
+      exact ⟨rfl, rfl, rfl⟩
+    intro us
+    induction us with
+    | nil =>
+      intro em₁ em₂ net₁ net₂ id₁ id₂ e₁ e₂ hEm hNetEq hIdEq
+      exact ⟨hEm, hNetEq, hIdEq⟩
+    | cons u rest ih =>
+      intro em₁ em₂ net₁ net₂ id₁ id₂ e₁ e₂ hEm hNetEq hIdEq
+      simp only [List.foldl_cons]
+      subst hEm hNetEq hIdEq
+      obtain ⟨hPkt, hNode, hNextId⟩ := hStepNodeSym u (net₁ u) id₁ e₁ e₂
+      apply ih
+      · rw [hPkt]
+      · funext w
+        split <;> [rw [hNode]; rfl]
+      · exact hNextId
+  have hSchedTail : (fun i : Fin n => schedB i.succ) = (fun i : Fin n => schedC i.succ) := by
+    funext i u
+    dsimp only [schedB, schedC]
+    simp [Fin.succ_ne_zero]
   have hIdealEq :
-      observeGlobalFloodingIdeal L G maxCap (n + 1) initNet schedB =
-      observeGlobalFloodingIdeal L G maxCap (n + 1) initNet schedC := by
-    simp only [observeGlobalFloodingIdeal, runSymNetwork]
-    have h0 :
-        let rB := stepSymNetwork G maxCap
-          { net := initNet, nextId := 0, env := uniformPacketEnv L } (schedB 0)
-        let rC := stepSymNetwork G maxCap
-          { net := initNet, nextId := 0, env := uniformPacketEnv L } (schedC 0)
-        rB.1 = rC.1 ∧ rB.2.net = rC.2.net ∧ rB.2.nextId = rC.2.nextId := by
-      have hActsB : schedB 0 = fun u => if u = sender then some (k_B, m) else baseSched 0 u := by
-        funext u; simp [schedB]
-      have hActsC : schedC 0 = fun u => if u = sender then some (k_C, m) else baseSched 0 u := by
-        funext u; simp [schedC]
-      rw [hActsB, hActsC]
-      exact stepSymNetworkKeyInvariant G maxCap initNet 0
-        (uniformPacketEnv L) (uniformPacketEnv L) sender k_B k_C m (baseSched 0)
-    have hTailSched : (fun i : Fin n => schedB i.succ) = (fun i : Fin n => schedC i.succ) := by
-      funext i u
-      simp [schedB, schedC, Fin.succ_ne_zero]
-    rcases h0 with ⟨hTick0, hNet0, hId0⟩
+      observeGlobalAsyncFloodingIdeal L G maxCap (n + 1) initNet schedB =
+      observeGlobalAsyncFloodingIdeal L G maxCap (n + 1) initNet schedC := by
+    simp only [observeGlobalAsyncFloodingIdeal, runSymNetworkAsync]
+    let st0 : SimState N L := { net := initNet, nextId := 0, env := uniformPacketEnv L }
+    obtain ⟨hW0, hN0, hI0⟩ := hStepNetSym (uniformPacketEnv L) (uniformPacketEnv L)
     have hRest :
-        (runSymNetwork G maxCap n
-          (stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-            (schedB 0)).2 (fun i => schedB i.succ)).1 =
-        (runSymNetwork G maxCap n
-          (stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-            (schedC 0)).2 (fun i => schedC i.succ)).1 := by
-      rw [hTailSched]
-      generalize hsB :
-        (stepSymNetwork G maxCap
-          { net := initNet, nextId := 0, env := uniformPacketEnv L } (schedB 0)).2 =
-        sB at hNet0 hId0 ⊢
-      generalize hsC :
-        (stepSymNetwork G maxCap
-          { net := initNet, nextId := 0, env := uniformPacketEnv L } (schedC 0)).2 =
-        sC at hNet0 hId0 ⊢
-      rcases sB with ⟨netB, idB, envB'⟩
-      rcases sC with ⟨netC, idC, envC'⟩
-      dsimp only at hNet0 hId0
-      subst hNet0
-      subst hId0
-      exact runSymNetworkEnvIrrelevant G maxCap n netB idB envB' envC'
-        (fun i => schedC i.succ)
+        (runSymNetworkAsync G maxCap n
+          (stepSymNetworkAsync G maxCap st0 (schedB 0)).2
+          (fun i => schedB i.succ)).1 =
+        (runSymNetworkAsync G maxCap n
+          (stepSymNetworkAsync G maxCap st0 (schedC 0)).2
+          (fun i => schedC i.succ)).1 := by
+      rw [hSchedTail]
+      exact runSymNetworkAsyncEnvIrrel G maxCap n _ _ _ _ _ _
+        (fun i => schedC i.succ) hN0 hI0
     have hTraceEq :
-        ((stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-            (schedB 0)).1 ::
-          (runSymNetwork G maxCap n
-            (stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-              (schedB 0)).2 (fun i => schedB i.succ)).1) =
-        ((stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-            (schedC 0)).1 ::
-          (runSymNetwork G maxCap n
-            (stepSymNetwork G maxCap { net := initNet, nextId := 0, env := uniformPacketEnv L }
-              (schedC 0)).2 (fun i => schedC i.succ)).1) := by
-      rw [hTick0, hRest]
+        ((stepSymNetworkAsync G maxCap st0 (schedB 0)).1 ::
+          (runSymNetworkAsync G maxCap n
+            (stepSymNetworkAsync G maxCap st0 (schedB 0)).2
+            (fun i => schedB i.succ)).1) =
+        ((stepSymNetworkAsync G maxCap st0 (schedC 0)).1 ::
+          (runSymNetworkAsync G maxCap n
+            (stepSymNetworkAsync G maxCap st0 (schedC 0)).2
+            (fun i => schedC i.succ)).1) := by
+      rw [hW0, hRest]
+    simp only [st0] at hTraceEq
     simp only [hTraceEq]
-  have h1 := globalFloodingIndistinguishable L G ck maxCap (n + 1) initNet schedB hSchedB
-  have h2 := globalFloodingIndistinguishable L G ck maxCap (n + 1) initNet schedC hSchedC
-  rw [hIdealEq] at h1
-  exact compIndistTrans h1 (compIndistSymm h2)
+  exact compIndistTrans
+    (globalFloodingIndistinguishable L G ck maxCap (n + 1) initNet schedB hSchedB)
+    (compIndistTrans
+      (by rw [hIdealEq]; exact compIndistRefl ck _)
+      (compIndistSymm
+        (globalFloodingIndistinguishable L G ck maxCap (n + 1) initNet schedC hSchedC)))
 
 -- ============================================================================
 -- 13. АКТИВНЫЙ ПРОТИВНИК (MITM: ЗАДЕРЖКИ, ОТБРАСЫВАНИЕ, ИНЪЕКЦИЯ ПАКЕТОВ)
