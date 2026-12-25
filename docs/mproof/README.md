@@ -80,7 +80,7 @@ All proofs have been verified to be free of extraneous axioms (`sorryAx`). Aside
 
 ## 5. Local Build and Verification
 
-To verify the proofs locally, install the [elan](https://github.com) toolchain manager and run:
+To verify the proofs locally, install the [elan](https://github.com/leanprover/elan) toolchain manager and run:
 
 ```bash
 # 1. Download precompiled Mathlib cache (speeds up build by ~20x)
