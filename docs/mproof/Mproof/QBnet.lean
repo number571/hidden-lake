@@ -13,7 +13,8 @@ public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 # Формальная верификация анонимности QB-модели (Hidden Lake)
 
 Доказательство наблюдательной неотличимости трафика узла и сети в QB-модели
-с учётом скомпрометированных ключей, детерминированной дедупликации (`seen`),
+с учётом скомпрометированных ключей, абстрактной криптосхемы `layer2` (`symmetric` / `hybrid`)
+с проверкой Proof-of-Work (`hasValidPoW`), детерминированной дедупликации (`seen`),
 дублирования пакетов при flooding-рассылке и адаптивных ответов получателей.
 -/
 
@@ -31,7 +32,7 @@ public abbrev Ciphertext (L : ℕ) := Vector Bool L
 /-- Открытый текст произвольной длины (до выравнивания/шифрования). -/
 public abbrev Plaintext := List Bool
 
-/-- Криптографический ключ. -/
+/-- Абстрактный криптографический ключ (`layer2/symmetric` или `layer2/hybrid`). -/
 public abbrev Key := List Bool
 
 /-- Состояние узла в рамках QB-модели. -/
@@ -40,27 +41,41 @@ public structure NodeState (L : ℕ) where
   queue : List (Ciphertext L)
 
 -- ============================================================================
--- 2. КРИПТОГРАФИЧЕСКАЯ МОДЕЛЬ (IND$-CPA + IK-CPA / KEY-PRIVACY)
+-- 2. КРИПТОГРАФИЧЕСКАЯ МОДЕЛЬ (АБСТРАКТНЫЙ LAYER-2: SYMMETRIC / HYBRID + PoW)
 -- ============================================================================
 
 section Crypto
 
-/-- Криптографическая случайность (IV / Nonce). -/
+/-- Криптографическая случайность (IV / Nonce / монеты KEM / PoW-nonce). -/
 public abbrev Randomness (L : ℕ) := Vector Bool L
 
-/-- Равномерное распределение по всем возможным шифртекстам длины `L`. -/
-public axiom uniformCipher {L : ℕ} : PMF (Ciphertext L)
+/-- Предикат валидности Proof-of-Work (`pkg/crypto/puzzle`):
+    хеш пакета удовлетворяет целевой сложности сети. -/
+public axiom hasValidPoW {L : ℕ} : Ciphertext L → Prop
+
+/-- Равномерное распределение по всем валидным PoW-шифртекстам длины `L`
+    (соответствует выходу `EncryptMessage` на случайном ключе и случайных данных). -/
+public axiom uniformPoWCipher {L : ℕ} : PMF (Ciphertext L)
+
+/-- Любой сэмпл из эталонного шума удовлетворяет проверке Proof-of-Work. -/
+public axiom uniformPoWCipherValid {L : ℕ} :
+  ∀ c, c ∈ (@uniformPoWCipher L).support → hasValidPoW c
 
 /-- Равномерное распределение случайности (Nonce). -/
 public axiom uniformRand {L : ℕ} : PMF (Randomness L)
 
-/-- Детерминированное шифрование при заданной случайности `r`. -/
+/-- Детерминированное шифрование (`EncryptMessage` в `layer2/symmetric` или `layer2/hybrid`).
+    Абстрактный ключ `k : Key` инкапсулирует как симметричный ключ сессии,
+    так и связку `(pk_recipient, sk_sender)` в гибридном режиме. -/
 public axiom detEncrypt {L : ℕ} : Key → Plaintext → Randomness L → Ciphertext L
 
-/-- Детерминированная расшифровка. -/
+/-- Детерминированная расшифровка и аутентификация (`DecryptMessage`). -/
 public axiom tryDecrypt {L : ℕ} : Key → Ciphertext L → Option Plaintext
 
-/-- Связь пар ключей (симметричный или асимметричный режим). -/
+/-- Связь пар ключей отправки и приёма:
+    - В симметричном режиме (`layer2/symmetric`): `IsKeyPair k k`.
+    - В гибридном режиме (`layer2/hybrid`): связывает ключ отправки `(pk_B, sk_A)`
+      и ключ приёма `(sk_B, pk_A)`. -/
 public axiom IsKeyPair : Key → Key → Prop
 
 /-- Предикат: ни один из скомпрометированных ключей в `corruptedKeys` не подходит к `pk`. -/
@@ -71,6 +86,10 @@ public def Uncompromised (pk : Key) (corruptedKeys : List Key) : Prop :=
 public axiom decryptCorrect {L : ℕ} (pk sk : Key) (m : Plaintext) (r : Randomness L) :
   IsKeyPair pk sk → tryDecrypt sk (detEncrypt pk m r) = some m
 
+/-- Любой зашифрованный пакет удовлетворяет проверке Proof-of-Work. -/
+public axiom encryptValidPoW {L : ℕ} (k : Key) (m : Plaintext) (r : Randomness L) :
+  hasValidPoW (detEncrypt k m r)
+
 /-- Вероятностная функция шифрования (выбирает случайный nonce `r`). -/
 public noncomputable def probEncrypt {L : ℕ} (pk : Key) (m : Plaintext) : PMF (Ciphertext L) :=
   uniformRand.map (fun r => detEncrypt pk m r)
@@ -79,12 +98,15 @@ public noncomputable def probEncrypt {L : ℕ} (pk : Key) (m : Plaintext) : PMF 
     владеющего набором скомпрометированных ключей `corruptedKeys`. -/
 public axiom CompIndist {α : Type} (corruptedKeys : List Key) : PMF α → PMF α → Prop
 
+/-- Рефлексивность вычислительной неотличимости. -/
 public axiom compIndistRefl {α : Type} (ck : List Key) (p : PMF α) :
   CompIndist ck p p
 
+/-- Симметричность вычислительной неотличимости. -/
 public axiom compIndistSymm {α : Type} {ck : List Key} {p q : PMF α} :
   CompIndist ck p q → CompIndist ck q p
 
+/-- Транзитивность вычислительной неотличимости. -/
 public axiom compIndistTrans {α : Type} {ck : List Key} {p q r : PMF α} :
   CompIndist ck p q → CompIndist ck q r → CompIndist ck p r
 
@@ -96,10 +118,10 @@ public axiom compIndistBind {α β : Type} {ck : List Key} {p₁ p₂ : PMF α} 
 
 /-- Аксиома криптографической неотличимости (IND$-CPA + IK-CPA / Key-Privacy):
     шифртекст, созданный на нескомпрометированном ключе `k`, вычислительно неотличим
-    от равномерно случайного вектора `uniformCipher` — скрываются как содержимое `m`,
+    от эталонного PoW-шума `uniformPoWCipher` — скрываются как содержимое `m`,
     так и сам ключ получателя `k`. -/
 public axiom encryptIndistinguishable {L : ℕ} (ck : List Key) (k : Key) (m : Plaintext) :
-  Uncompromised k ck → CompIndist ck (@probEncrypt L k m) (@uniformCipher L)
+  Uncompromised k ck → CompIndist ck (@probEncrypt L k m) (@uniformPoWCipher L)
 
 end Crypto
 
@@ -139,12 +161,13 @@ public theorem constantTrafficVolume {L : ℕ} (n : ℕ) (state : NodeState L)
 -- ============================================================================
 
 /-- Инвариант корректности очереди относительно противника с ключами `ck`:
-    все элементы в очереди вычислительно неотличимы от `uniformCipher`. -/
+    все элементы в очереди вычислительно неотличимы от `uniformPoWCipher`. -/
 public def ValidQueue {L : ℕ} (ck : List Key) (q : List (PMF (Ciphertext L))) : Prop :=
-  ∀ c ∈ q, CompIndist ck c uniformCipher
+  ∀ c ∈ q, CompIndist ck c uniformPoWCipher
 
 /-- Вероятностное состояние узла: очередь хранит распределения шифртекстов. -/
 public structure ProbNodeState (L : ℕ) where
+  /-- Очередь распределений зашифрованных пакетов. -/
   queue : List (PMF (Ciphertext L))
 
 /-- Шифрование открытого текста `m` ключом `k` и постановка в очередь отправки. -/
@@ -162,11 +185,12 @@ public lemma validQueueEnqueue {L : ℕ} (ck : List Key) (state : ProbNodeState 
   · exact h c hc
   · exact encryptIndistinguishable ck k m hUncomp
 
-/-- Один вероятностный такт работы узла. -/
+/-- Один вероятностный такт работы узла (`DequeueMessage`):
+    при пустой очереди возвращается валидный PoW-шум `uniformPoWCipher`. -/
 public noncomputable def stepProb {L : ℕ} (state : ProbNodeState L) :
     PMF (Ciphertext L) × ProbNodeState L :=
   match state.queue with
-  | [] => (uniformCipher, state)
+  | [] => (uniformPoWCipher, state)
   | msg :: rest => (msg, { queue := rest })
 
 /-- Симуляция `n` тактов работы узла с точки зрения наблюдателя (Trace). -/
@@ -181,7 +205,7 @@ public noncomputable def observeTrace {L : ℕ} (n : ℕ) (state : ProbNodeState
       let restTrace ← observeTrace k nextState
       PMF.pure (pkt :: restTrace)
 
-/-- Распределение эталонного чистого шума за `n` тактов. -/
+/-- Распределение эталонного чистого шума за `n` тактов (пустая начальная очередь). -/
 public noncomputable def pureNoiseTrace {L : ℕ} (n : ℕ) : PMF (List (Ciphertext L)) :=
   observeTrace n { queue := [] }
 
@@ -197,7 +221,9 @@ public lemma validQueueTail {L : ℕ} {ck : List Key} {q : List (PMF (Ciphertext
     simp only [List.mem_cons]
     exact Or.inr hc
 
-/-- **Теорема 2 (Sender Anonymity / Наблюдательная неотличимость):** -/
+/-- **Теорема 2 (Sender Anonymity / Наблюдательная неотличимость):**
+    Для любого начального состояния с корректной очередью (`ValidQueue`) трафик узла
+    за `n` тактов вычислительно неотличим от трафика пустого узла (`pureNoiseTrace`). -/
 public theorem trafficIndistinguishableFromNoise {L : ℕ} (ck : List Key) (n : ℕ)
     (state : ProbNodeState L) (hValid : ValidQueue ck state.queue) :
     CompIndist ck (observeTrace n state) (pureNoiseTrace n) := by
@@ -205,7 +231,7 @@ public theorem trafficIndistinguishableFromNoise {L : ℕ} (ck : List Key) (n : 
   | zero => exact compIndistRefl ck _
   | succ k ih =>
     simp only [observeTrace, pureNoiseTrace]
-    have hPkt : CompIndist ck (stepProb state).1 uniformCipher := by
+    have hPkt : CompIndist ck (stepProb state).1 uniformPoWCipher := by
       cases hq : state.queue with
       | nil =>
         simp only [stepProb, hq]
@@ -227,13 +253,14 @@ public theorem trafficIndistinguishableFromNoise {L : ℕ} (ck : List Key) (n : 
 -- ============================================================================
 
 /-- Расширенный инвариант корректности очереди:
-    1) Все элементы неотличимы от `uniformCipher` (`ValidQueue ck`).
+    1) Все элементы неотличимы от `uniformPoWCipher` (`ValidQueue ck`).
     2) Длина очереди не превышает заданный лимит `maxCap`. -/
 public def ValidBoundedQueue {L : ℕ} (ck : List Key) (maxCap : ℕ)
     (q : List (PMF (Ciphertext L))) : Prop :=
   ValidQueue ck q ∧ q.length ≤ maxCap
 
-/-- Попытка поставить зашифрованное сообщение в очередь с учётом лимита `maxCap`. -/
+/-- Попытка поставить зашифрованное сообщение в очередь с учётом лимита `maxCap`
+    (моделирует отказ с `ErrQueueLimit` при заполнении очереди). -/
 public noncomputable def tryEnqueueMessage {L : ℕ} (maxCap : ℕ) (state : ProbNodeState L)
     (k : Key) (m : Plaintext) : ProbNodeState L :=
   if state.queue.length < maxCap then
@@ -241,6 +268,7 @@ public noncomputable def tryEnqueueMessage {L : ℕ} (maxCap : ℕ) (state : Pro
   else
     state
 
+/-- Лемма: ограниченная постановка сообщения сохраняет инвариант `ValidBoundedQueue`. -/
 public lemma validQueueTryEnqueue {L : ℕ} (ck : List Key) (maxCap : ℕ) (state : ProbNodeState L)
     (k : Key) (m : Plaintext) (h : ValidBoundedQueue ck maxCap state.queue)
     (hUncomp : Uncompromised k ck) :
@@ -255,6 +283,7 @@ public lemma validQueueTryEnqueue {L : ℕ} (ck : List Key) (maxCap : ℕ) (stat
   · case isFalse _ =>
     exact h
 
+/-- Лемма: один такт извлечения пакета сохраняет инвариант `ValidBoundedQueue`. -/
 public lemma validQueueBoundedStep {L : ℕ} (ck : List Key) (maxCap : ℕ) (state : ProbNodeState L)
     (h : ValidBoundedQueue ck maxCap state.queue) :
     ValidBoundedQueue ck maxCap (stepProb state).2.queue := by
@@ -267,18 +296,23 @@ public lemma validQueueBoundedStep {L : ℕ} (ck : List Key) (maxCap : ℕ) (sta
       have hlen : (hd :: tl).length ≤ maxCap := h.2
       exact Nat.le_of_succ_le hlen
 
+/-- Действие приложения на одном такте: отправка `(key, msg)` или простой (`none`). -/
 public abbrev AppAction := Option (Key × Plaintext)
 
+/-- Корректность действия приложения: используемый ключ не скомпрометирован. -/
 public def ValidAction (ck : List Key) (act : AppAction) : Prop :=
   match act with
   | none => True
   | some (k, _) => Uncompromised k ck
 
+/-- Расписание действий приложения на `n` тактах. -/
 public abbrev Schedule (n : ℕ) := Fin n → AppAction
 
+/-- Корректность расписания: на каждом такте действие удовлетворяет `ValidAction`. -/
 public def ValidSchedule {n : ℕ} (ck : List Key) (sched : Schedule n) : Prop :=
   ∀ t : Fin n, ValidAction ck (sched t)
 
+/-- Наблюдаемая трасса узла с динамическим поступлением сообщений от приложения. -/
 public noncomputable def observeAdaptiveTrace {L : ℕ} (maxCap : ℕ) (n : ℕ)
     (state : ProbNodeState L) (sched : Schedule n) :
     PMF (List (Ciphertext L)) :=
@@ -295,7 +329,9 @@ public noncomputable def observeAdaptiveTrace {L : ℕ} (maxCap : ℕ) (n : ℕ)
       let restTrace ← observeAdaptiveTrace maxCap k nextState (fun i => sched i.succ)
       PMF.pure (pkt :: restTrace)
 
-/-- **Теорема 3 (Adaptive Sender Anonymity & Queue-Overflow Unobservability):** -/
+/-- **Теорема 3 (Adaptive Sender Anonymity & Queue-Overflow Unobservability):**
+    Даже если приложение добавляет сообщения в произвольные моменты времени и очередь
+    достигает лимита `maxCap` (`ErrQueueLimit`), исходящий трафик неотличим от шума. -/
 public theorem adaptiveTrafficIndistinguishable {L : ℕ} (ck : List Key) (maxCap : ℕ) (n : ℕ)
     (state : ProbNodeState L) (sched : Schedule n)
     (hValid : ValidBoundedQueue ck maxCap state.queue)
@@ -317,7 +353,7 @@ public theorem adaptiveTrafficIndistinguishable {L : ℕ} (ck : List Key) (maxCa
       | some km =>
         simp only [h0, ValidAction] at hAct
         exact validQueueTryEnqueue ck maxCap state km.1 km.2 hValid hAct
-    have hPkt : CompIndist ck (stepProb stateAfterApp).1 uniformCipher := by
+    have hPkt : CompIndist ck (stepProb stateAfterApp).1 uniformPoWCipher := by
       cases hq : stateAfterApp.queue with
       | nil =>
         simp only [stepProb, hq]
@@ -339,23 +375,32 @@ public theorem adaptiveTrafficIndistinguishable {L : ℕ} (ck : List Key) (maxCa
 -- 6. СЕТЕВОЙ УРОВЕНЬ: ГРАФ УЗЛОВ, ДЕДУПЛИКАЦИЯ И RECEIVER ANONYMITY
 -- ============================================================================
 
+/-- Топология сети из `N` узлов: список смежности (соседи каждого узла в графе). -/
 public abbrev NetworkGraph (N : ℕ) := Fin N → List (Fin N)
 
+/-- Состояние сетевого узла: локальная QB-очередь отправки и список виденных
+    шифртекстов `seen` (аналог KV-базы хешей `fKVDatavase`). -/
 public structure NetNodeState (L : ℕ) where
   qb : ProbNodeState L
   seen : List (Ciphertext L)
 
+/-- Глобальное состояние сети из `N` узлов. -/
 public abbrev NetworkState (N L : ℕ) := Fin N → NetNodeState L
 
+/-- Инвариант корректности сети: у каждого узла очередь удовлетворяет `ValidBoundedQueue`. -/
 public def ValidNetwork {N L : ℕ} (ck : List Key) (maxCap : ℕ) (net : NetworkState N L) : Prop :=
   ∀ u : Fin N, ValidBoundedQueue ck maxCap (net u).qb.queue
 
+/-- Глобальное расписание действий приложений для всех `N` узлов на `n` тактах. -/
 public abbrev NetworkSchedule (N n : ℕ) := Fin n → Fin N → AppAction
 
+/-- Инвариант корректности сетевого расписания: ни один узел не шифрует
+    на скомпрометированном ключе из списка `ck`. -/
 public def ValidNetworkSchedule {N n : ℕ} (ck : List Key) (sched : NetworkSchedule N n) : Prop :=
   ∀ (t : Fin n) (u : Fin N), ValidAction ck (sched t u)
 
-/-- Детерминированный шаг проверки дубликатов (аналог `fKVDatavase`). -/
+/-- Детерминированный шаг проверки дубликатов (аналог `fKVDatavase`):
+    возвращает обновлённое состояние узла и флаг `true`, если пакет ранее не встречался. -/
 public def receiveAndDeduplicate {L : ℕ} (node : NetNodeState L) (pkt : Ciphertext L) :
     NetNodeState L × Bool :=
   if pkt ∈ node.seen then
@@ -363,6 +408,8 @@ public def receiveAndDeduplicate {L : ℕ} (node : NetNodeState L) (pkt : Cipher
   else
     ({ node with seen := pkt :: node.seen }, true)
 
+/-- Один синхронный такт эмиссии пакетов всеми `N` узлами сети:
+    возвращает распределение списка отправленных в эфир пакетов и новое состояние сети. -/
 public noncomputable def networkTickEmissions {N L : ℕ} (maxCap : ℕ)
     (net : NetworkState N L) (actions : Fin N → AppAction) :
     PMF (List (Ciphertext L)) × NetworkState N L :=
@@ -383,6 +430,7 @@ public noncomputable def networkTickEmissions {N L : ℕ} (maxCap : ℕ)
     { (net u) with qb := (stepFor u).2 }
   (emissionsDist, nextNet)
 
+/-- Симуляция `n` тактов работы всей сети с точки зрения глобального наблюдателя. -/
 public noncomputable def observeNetworkTrace {N L : ℕ} (maxCap : ℕ) (n : ℕ)
     (net : NetworkState N L) (sched : NetworkSchedule N n) :
     PMF (List (List (Ciphertext L))) :=
@@ -395,13 +443,17 @@ public noncomputable def observeNetworkTrace {N L : ℕ} (maxCap : ℕ) (n : ℕ
       let rest ← observeNetworkTrace maxCap k nextNet (fun i => sched i.succ)
       PMF.pure (tickPkts :: rest)
 
+/-- Начальное пустое состояние сети из `N` узлов (все очереди и базы `seen` пусты). -/
 public def emptyNetworkState (N L : ℕ) : NetworkState N L :=
   fun _ => { qb := { queue := [] }, seen := [] }
 
+/-- Эталонная шумовая трасса полностью молчащей сети из `N` узлов за `n` тактов. -/
 public noncomputable def silentNetworkTrace (N : ℕ) {L : ℕ} (maxCap : ℕ) (n : ℕ) :
     PMF (List (List (Ciphertext L))) :=
   observeNetworkTrace maxCap n (emptyNetworkState N L) (fun _ _ => none)
 
+/-- Лемма: на одном такте распределение исходящих пакетов всей сети
+    вычислительно неотличимо от эмиссии молчащей сети. -/
 public lemma networkTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : ℕ)
     (net : NetworkState N L) (actions : Fin N → AppAction)
     (hNet : ValidNetwork ck maxCap net)
@@ -429,7 +481,7 @@ public lemma networkTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : 
           | none => (net u).qb
           | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m)).1
         (stepProb (emptyNetworkState N L u).qb).1 := by
-      have hEmptyPkt : (stepProb (emptyNetworkState N L u).qb).1 = uniformCipher := rfl
+      have hEmptyPkt : (stepProb (emptyNetworkState N L u).qb).1 = uniformPoWCipher := rfl
       rw [hEmptyPkt]
       cases hq : (match actions u with
            | none => (net u).qb
@@ -447,6 +499,7 @@ public lemma networkTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : 
     intro rest
     exact compIndistRefl ck _
 
+/-- Лемма: один такт работы сети сохраняет инвариант корректности `ValidNetwork`. -/
 public lemma validNetworkStep {N L : ℕ} (ck : List Key) (maxCap : ℕ)
     (net : NetworkState N L) (actions : Fin N → AppAction)
     (hNet : ValidNetwork ck maxCap net)
@@ -462,7 +515,9 @@ public lemma validNetworkStep {N L : ℕ} (ck : List Key) (maxCap : ℕ)
     simp only [hu, ValidAction] at hAct
     exact validQueueTryEnqueue ck maxCap (net u).qb km.1 km.2 (hNet u) hAct
 
-/-- **Теорема 4 (Global Network Unobservability):** -/
+/-- **Теорема 4 (Global Network Unobservability):**
+    Суммарный трафик всей сети из `N` узлов за `n` тактов при произвольном корректном
+    расписании `sched` вычислительно неотличим от трафика полностью молчащей сети. -/
 public theorem networkTrafficIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : ℕ) (n : ℕ)
     (net : NetworkState N L) (sched : NetworkSchedule N n)
     (hNet : ValidNetwork ck maxCap net)
@@ -481,7 +536,10 @@ public theorem networkTrafficIndistinguishable {N L : ℕ} (ck : List Key) (maxC
     intro rest
     exact compIndistRefl ck _
 
-/-- **Теорема 5 (Receiver Anonymity):** -/
+/-- **Теорема 5 (Receiver Anonymity):**
+    Отправка сообщения от узла `sender` получателю `k_B` вычислительно неотличима
+    от отправки того же сообщения получателю `k_C` для любого наблюдателя, не владеющего
+    ключами от `k_B` и `k_C`. -/
 public theorem receiverAnonymity {N L : ℕ} (ck : List Key) (maxCap : ℕ) (n : ℕ)
     (net : NetworkState N L) (hNet : ValidNetwork ck maxCap net)
     (sender : Fin N) (k_B k_C : Key) (m : Plaintext)
@@ -649,11 +707,14 @@ public theorem adaptiveRequestResponseUnlinkable {N L : ℕ} (ck : List Key) (ma
 -- 8. УСТОЙЧИВОСТЬ К КОМПРОМЕТАЦИИ УЗЛОВ (INSIDER ADVERSARY)
 -- ============================================================================
 
+/-- Наблюдение внутреннего противника на одном такте: помимо самих шифртекстов,
+    противник пытается расшифровать каждый пакет всеми скомпрометированными ключами. -/
 public noncomputable def insiderObserveTick {L : ℕ} (corruptedKeys : List Key)
     (pkts : List (Ciphertext L)) :
     List (Ciphertext L × List (Option Plaintext)) :=
   pkts.map (fun pkt => (pkt, corruptedKeys.map (fun sk => tryDecrypt sk pkt)))
 
+/-- Полная трасса наблюдений внутреннего противника за `n` тактов. -/
 public noncomputable def observeInsiderTrace {N L : ℕ} (maxCap : ℕ) (n : ℕ)
     (net : NetworkState N L) (sched : NetworkSchedule N n)
     (corruptedKeys : List Key) :
@@ -661,7 +722,9 @@ public noncomputable def observeInsiderTrace {N L : ℕ} (maxCap : ℕ) (n : ℕ
   (observeNetworkTrace maxCap n net sched).map
     (fun trace => trace.map (insiderObserveTick corruptedKeys))
 
-/-- **Теорема 7 (Insider Receiver Anonymity):** -/
+/-- **Теорема 7 (Insider Receiver Anonymity):**
+    Даже если противник скомпрометировал часть ключей (`corruptedKeys`), он не может
+    определить, кому из нескомпрометированных получателей (`k_B` или `k_C`) отправлено сообщение. -/
 public theorem insiderReceiverAnonymity {N L : ℕ} (maxCap : ℕ) (n : ℕ)
     (net : NetworkState N L)
     (sender : Fin N) (k_B k_C : Key) (m : Plaintext)
@@ -690,26 +753,33 @@ public theorem insiderReceiverAnonymity {N L : ℕ} (maxCap : ℕ) (n : ℕ)
 -- 9. ЗАВЕРШАЕМОСТЬ FLOODING-РАССЫЛКИ И ОТСУТСТВИЕ БЕСКОНЕЧНЫХ ПЕТЕЛЬ
 -- ============================================================================
 
+/-- Состояние волны flooding-рассылки: множество уже посещённых узлов (`visited`)
+    и активный фронт распространения (`frontier`). -/
 public structure FloodState (N : ℕ) where
   visited : Finset (Fin N)
   frontier : Finset (Fin N)
 
+/-- Один шаг распространения волны flooding по всем соседям активного фронта `frontier`
+    с отсечением ранее посещённых узлов (`visited`). -/
 public def floodStep {N : ℕ} (G : NetworkGraph N) (st : FloodState N) : FloodState N :=
   let neighbors := st.frontier.biUnion (fun u => (G u).toFinset)
   let newNodes := neighbors \ st.visited
   { visited := st.visited ∪ newNodes
     frontier := newNodes }
 
+/-- Итеративный запуск `t` шагов flooding-рассылки от узла-источника `origin`. -/
 public def runFlood {N : ℕ} (G : NetworkGraph N) (origin : Fin N) : ℕ → FloodState N
   | 0 => { visited := {origin}, frontier := {origin} }
   | t + 1 => floodStep G (runFlood G origin t)
 
+/-- Лемма: множество посещённых узлов монотонно не убывает на каждом шаге flooding. -/
 public lemma floodVisitedMono {N : ℕ} (G : NetworkGraph N) (st : FloodState N) :
     st.visited ⊆ (floodStep G st).visited := by
   intro x hx
   simp only [floodStep, Finset.mem_union]
   exact Or.inl hx
 
+/-- Лемма: если активный фронт стал пустым, дальнейшие шаги flooding не меняют состояние. -/
 public lemma floodFixpoint {N : ℕ} (G : NetworkGraph N) (st : FloodState N)
     (hEmpty : st.frontier = ∅) :
     floodStep G st = st := by
@@ -717,7 +787,10 @@ public lemma floodFixpoint {N : ℕ} (G : NetworkGraph N) (st : FloodState N)
   subst hEmpty
   simp [floodStep]
 
-/-- **Теорема 8 (Flooding Termination):** -/
+/-- **Теорема 8 (Flooding Termination):**
+    В любой сети из `N` узлов с произвольным графом связности `G` (включая циклы)
+    волна flooding-рассылки с детерминированной дедупликацией (`visited`)
+    гарантированно затухает не более чем за `N` хопов (фронт `frontier` становится пустым). -/
 public theorem floodingTerminates {N : ℕ} (G : NetworkGraph N) (origin : Fin N) :
     (runFlood G origin N).frontier = ∅ := by
   by_contra hNotEmpty
@@ -753,23 +826,27 @@ public theorem floodingTerminates {N : ℕ} (G : NetworkGraph N) (origin : Fin N
       have hm : m < N := Nat.lt_of_succ_le ht
       have hPrev := ih (Nat.le_of_lt hm)
       have hGrow := hStepGrow m hm
-      omega
+      exact Nat.succ_le_of_lt (Nat.lt_of_le_of_lt hPrev hGrow)
   have hOver : N + 1 ≤ (runFlood G origin N).visited.card := hCardLower N (Nat.le_refl N)
   have hUpper : (runFlood G origin N).visited.card ≤ N := by
     calc (runFlood G origin N).visited.card
       _ ≤ Fintype.card (Fin N) := Finset.card_le_univ _
       _ = N := Fintype.card_fin N
-  omega
+  exact Nat.not_succ_le_self N (Nat.le_trans hOver hUpper)
 
 -- ============================================================================
 -- 10. ГАРАНТИРОВАННАЯ ДОСТАВКА И УСЛОВИЕ ОТСУТСТВИЯ ПЕРЕПОЛНЕНИЯ ОЧЕРЕДЕЙ
 -- ============================================================================
 
+/-- Индуктивный предикат существования ориентированного пути длины `k`
+    от узла `u` к узлу `v` в графе связности `G`. -/
 public inductive IsPath {N : ℕ} (G : NetworkGraph N) (u : Fin N) : Fin N → ℕ → Prop where
   | refl : IsPath G u u 0
   | step {w v : Fin N} {k : ℕ} (hPath : IsPath G u w k) (hEdge : v ∈ G w) :
       IsPath G u v (k + 1)
 
+/-- Лемма: если узел `w` уже посещён волной flooding на шаге `t`, а узел `v` является
+    его соседом в графе `G`, то `v` гарантированно будет посещён не позднее шага `t + 1`. -/
 public lemma floodNeighborVisited {N : ℕ} (G : NetworkGraph N) (origin w v : Fin N) (t : ℕ)
     (hw : w ∈ (runFlood G origin t).visited) (hEdge : v ∈ G w) :
     v ∈ (runFlood G origin (t + 1)).visited := by
@@ -804,7 +881,9 @@ public lemma floodNeighborVisited {N : ℕ} (G : NetworkGraph N) (origin w v : F
   rw [hd]
   exact hMono d hvAtS1
 
-/-- **Теорема 9 (Path Reachability):** -/
+/-- **Теорема 9 (Path Reachability):**
+    Если от узла `origin` до узла `target` существует путь длины `k`,
+    то волна flooding достигнет `target` не позднее чем за `k` шагов. -/
 public theorem floodingReachesPath {N : ℕ} (G : NetworkGraph N) (origin target : Fin N) (k : ℕ)
     (hPath : IsPath G origin target k) :
     target ∈ (runFlood G origin k).visited := by
@@ -812,7 +891,10 @@ public theorem floodingReachesPath {N : ℕ} (G : NetworkGraph N) (origin target
   | refl => simp [runFlood]
   | @step w v m _ hEdge ih => exact floodNeighborVisited G origin w v m ih hEdge
 
-/-- **Теорема 10a (Guaranteed Delivery & Decryption):** -/
+/-- **Теорема 10a (Guaranteed Delivery & Decryption):**
+    При наличии пути длины `k ≤ N` от отправителя `origin` до получателя `target`
+    пакет гарантированно доставляется за `N` хопов flooding-рассылки
+    и корректно расшифровывается парным ключом `sk_target`. -/
 public theorem guaranteedDelivery {N L : ℕ} (G : NetworkGraph N) (origin target : Fin N)
     (k : ℕ) (hk : k ≤ N) (hPath : IsPath G origin target k)
     (pk_target sk_target : Key) (hKeyPair : IsKeyPair pk_target sk_target)
@@ -846,33 +928,28 @@ public theorem boundedQueueAdmission {L : ℕ} (maxCap : ℕ) (state : ProbNodeS
   exact ⟨trivial, Nat.succ_le_of_lt hNoOverflow⟩
 
 -- ============================================================================
--- 11. СКВОЗНАЯ РЕТРАНСЛЯЦИЯ: ДЕДУПЛИКАЦИЯ КОНКРЕТНЫХ ПАКЕТОВ И QB-ОЧЕРЕДИ
+-- 11. СКВОЗНАЯ РЕТРАНСЛЯЦИЯ: ДЕДУПЛИКАЦИЯ КОНКРЕТНЫХ ПАКЕТОВ (БЕЗ QB-ОЧЕРЕДИ)
 -- ============================================================================
 
-/-- Обработка конкретного входящего пакета `pkt : Ciphertext L` узлом `node`:
+/-- Обработка конкретного входящего пакета `pkt : Ciphertext L` узлом `node`
+    в соответствии с архитектурой ретрансляторов `hidden-lake`:
     1) Если `pkt ∈ node.seen` (дубликат), пакет отбрасывается (`node` не меняется).
-    2) Если пакет новый, он добавляется в `node.seen`, а его вырожденное распределение
-       `PMF.pure pkt` ставится в QB-очередь (при наличии свободного места `< maxCap`). -/
-public noncomputable def receiveAndEnqueuePacket {L : ℕ} (maxCap : ℕ)
-    (node : NetNodeState L) (pkt : Ciphertext L) : NetNodeState L :=
+    2) Если пакет новый, он записывается в `node.seen` (`fKVDatavase`) и передаётся
+       дальше по сети напрямую через адаптеры, НЕ затрагивая локальную QB-очередь `node.qb`. -/
+public def receiveAndRelayPacket {L : ℕ}
+    (node : NetNodeState L) (pkt : Ciphertext L) : NetNodeState L × Bool :=
   if pkt ∈ node.seen then
-    node
+    (node, false)
   else
-    let newSeen := pkt :: node.seen
-    let newQueue :=
-      if node.qb.queue.length < maxCap then
-        node.qb.queue ++ [PMF.pure pkt]
-      else
-        node.qb.queue
-    { qb := { queue := newQueue }, seen := newSeen }
+    ({ node with seen := pkt :: node.seen }, true)
 
 /-- Сетевой шаг со сквозной flooding-ретрансляцией и дедупликацией:
     1) Каждый узел `u` генерирует собственный пакет (или шум) из своей QB-очереди
        в виде **конкретного реализованного шифртекста** `emitted[u] : Ciphertext L`.
     2) Этот **один и тот же конкретный шифртекст** `emitted[u]` рассылается всем соседям
        узла `u` в графе `G`.
-    3) Каждый принимающий узел фильтрует входящие шифртексты через `seen` и ставит
-       только уникальные пакеты в свою QB-очередь. -/
+    3) Каждый принимающий узел фильтрует входящие шифртексты через `seen` напрямую,
+       не помещая транзитные пакеты обратно в локальную QB-очередь. -/
 public noncomputable def networkDedupRelayTick {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
     (net : NetworkState N L) (actions : Fin N → AppAction) :
     PMF (List (Ciphertext L) × NetworkState N L) :=
@@ -896,10 +973,11 @@ public noncomputable def networkDedupRelayTick {N L : ℕ} (G : NetworkGraph N) 
     let relayedNet : NetworkState N L := fun v =>
       let incomingPkts := (pairs.filter (fun p => v ∈ G p.1)).map Prod.snd
       incomingPkts.foldl
-        (fun st pkt => receiveAndEnqueuePacket maxCap st pkt)
+        (fun st pkt => (receiveAndRelayPacket st pkt).1)
         (afterLocalNet v)
     (tickList, relayedNet))
 
+/-- Вспомогательная лемма коммутации `map Prod.snd` с монадной свёрткой по списку. -/
 private lemma foldrPairsMapSnd {α β : Type} (l : List α) (f : α → PMF β) :
     (l.foldr
       (fun u acc => do
@@ -992,27 +1070,31 @@ public def emptySymNetworkState (N : ℕ) : SymNetworkState N :=
 /-- Среда пакетов: сопоставляет каждому `PacketId` независимое распределение шифртекста. -/
 public abbrev PacketEnv (L : ℕ) := PacketId → PMF (Ciphertext L)
 
-/-- Начальная шумовая среда: каждый идентификатор по умолчанию соответствует `uniformCipher`. -/
+/-- Начальная шумовая среда: каждый идентификатор по умолчанию соответствует `uniformPoWCipher`. -/
 public noncomputable def uniformPacketEnv (L : ℕ) : PacketEnv L :=
-  fun _ => uniformCipher
+  fun _ => uniformPoWCipher
 
 /-- Инвариант корректности среды: каждый пакет в среде вычислительно неотличим
-    от равномерного шума `uniformCipher`. -/
+    от эталонного PoW-шума `uniformPoWCipher`. -/
 public def ValidEnv {L : ℕ} (ck : List Key) (env : PacketEnv L) : Prop :=
-  ∀ id : PacketId, CompIndist ck (env id) uniformCipher
+  ∀ id : PacketId, CompIndist ck (env id) uniformPoWCipher
 
+/-- Лемма: начальная шумовая среда `uniformPacketEnv` удовлетворяет инварианту `ValidEnv`. -/
 public lemma validEnvUniform {L : ℕ} (ck : List Key) :
     ValidEnv ck (uniformPacketEnv L) := by
   intro _
   exact compIndistRefl ck _
 
+/-- Выделение нового пакета с идентификатором `newId` и распределением `dist` в среде `env`. -/
 public noncomputable def allocPacket {L : ℕ} (env : PacketEnv L) (newId : PacketId)
     (dist : PMF (Ciphertext L)) : PacketEnv L :=
   fun id => if id = newId then dist else env id
 
+/-- Лемма: добавление в среду пакета, неотличимого от `uniformPoWCipher`,
+    сохраняет инвариант `ValidEnv`. -/
 public lemma validEnvAlloc {L : ℕ} (ck : List Key) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (newId : PacketId) (dist : PMF (Ciphertext L))
-    (hDist : CompIndist ck dist uniformCipher) :
+    (hDist : CompIndist ck dist uniformPoWCipher) :
     ValidEnv ck (allocPacket env newId dist) := by
   intro id
   unfold allocPacket
@@ -1022,7 +1104,7 @@ public lemma validEnvAlloc {L : ℕ} (ck : List Key) (env : PacketEnv L)
 
 /-- Приём входящего идентификатора `id` узлом с дедупликацией по `seen`
     и постановкой в QB-очередь при наличии свободного места (`< maxCap`)
-    (сохранено для совместимости с последующими разделами). -/
+    (используется для моделирования инъекций в разделе 13). -/
 public def receiveAndEnqueueId (maxCap : ℕ) (node : SymNodeState) (id : PacketId) :
     SymNodeState :=
   if id ∈ node.seen then
@@ -1050,14 +1132,15 @@ public noncomputable def appStepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNode
     SymNodeState × PacketId × PacketEnv L :=
   match act with
   | none =>
-    (node, nextId + 1, allocPacket env nextId uniformCipher)
+    (node, nextId + 1, allocPacket env nextId uniformPoWCipher)
   | some (k, m) =>
     if node.queue.length < maxCap then
       let newNode := { node with queue := node.queue ++ [nextId] }
       (newNode, nextId + 1, allocPacket env nextId (probEncrypt k m))
     else
-      (node, nextId + 1, allocPacket env nextId uniformCipher)
+      (node, nextId + 1, allocPacket env nextId uniformPoWCipher)
 
+/-- Лемма: шаг приложения `appStepSymNode` сохраняет инвариант среды `ValidEnv`. -/
 public lemma appStepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
     (node : SymNodeState) (act : AppAction) (nextId : PacketId) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (hAct : ValidAction ck act) :
@@ -1065,7 +1148,7 @@ public lemma appStepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
   unfold appStepSymNode
   cases act with
   | none =>
-    exact validEnvAlloc ck env hEnv nextId uniformCipher (compIndistRefl ck _)
+    exact validEnvAlloc ck env hEnv nextId uniformPoWCipher (compIndistRefl ck _)
   | some km =>
     simp only [ValidAction] at hAct
     by_cases hlt : node.queue.length < maxCap
@@ -1073,7 +1156,7 @@ public lemma appStepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
       exact validEnvAlloc ck env hEnv nextId (probEncrypt km.1 km.2)
         (encryptIndistinguishable ck km.1 km.2 hAct)
     · simp only [hlt, ↓reduceIte]
-      exact validEnvAlloc ck env hEnv nextId uniformCipher (compIndistRefl ck _)
+      exact validEnvAlloc ck env hEnv nextId uniformPoWCipher (compIndistRefl ck _)
 
 /-- Такт локального QB-генератора узла (`DequeueMessage` + `produceMessage`):
     - Извлекает 1 реальный пакет из `queue` или генерирует 1 шумовой пакет;
@@ -1085,11 +1168,12 @@ public noncomputable def stepSymNode {L : ℕ} (maxCap : ℕ) (node : SymNodeSta
   match nodeAfterApp.queue with
   | [] =>
     let noiseNode := { nodeAfterApp with seen := nextId' :: nodeAfterApp.seen }
-    (nextId', noiseNode, nextId' + 1, allocPacket env' nextId' uniformCipher)
+    (nextId', noiseNode, nextId' + 1, allocPacket env' nextId' uniformPoWCipher)
   | id :: rest =>
     let nextNode := { queue := rest, seen := id :: nodeAfterApp.seen }
     (id, nextNode, nextId', env')
 
+/-- Лемма: полный локальный такт узла `stepSymNode` сохраняет инвариант `ValidEnv`. -/
 public lemma stepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
     (node : SymNodeState) (act : AppAction) (nextId : PacketId) (env : PacketEnv L)
     (hEnv : ValidEnv ck env) (hAct : ValidAction ck act) :
@@ -1098,7 +1182,7 @@ public lemma stepSymNodeValidEnv {L : ℕ} (ck : List Key) (maxCap : ℕ)
   dsimp only [stepSymNode]
   cases hq : (appStepSymNode maxCap node act nextId env).1.queue with
   | nil =>
-    exact validEnvAlloc ck _ hEnv1 _ uniformCipher (compIndistRefl ck _)
+    exact validEnvAlloc ck _ hEnv1 _ uniformPoWCipher (compIndistRefl ck _)
   | cons hd tl =>
     exact hEnv1
 
@@ -1267,7 +1351,7 @@ public noncomputable def observeGlobalAsyncFlooding {N : ℕ} (L : ℕ) (G : Net
     traceWire.map (fun tick => tick.map (fun edge => (edge.1, edge.2.1, assign edge.2.2))))
 
 /-- Эталонная шумовая реализация той же топологии и таймингов асинхронного flooding,
-    где все шифртексты заменены на равномерно случайные векторы `uniformCipher`. -/
+    где все шифртексты заменены на валидный PoW-шум `uniformPoWCipher`. -/
 public noncomputable def observeGlobalAsyncFloodingIdeal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
     (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
     (sched : NetworkSchedule N n) :
@@ -1302,8 +1386,8 @@ public theorem globalFloodingIndistinguishable {N : ℕ} (L : ℕ) (G : NetworkG
     (fun assign =>
       traceWire.map (fun tick => tick.map (fun edge => (edge.1, edge.2.1, assign edge.2.2))))
 
-/-- Символический шаг узла (идентификатор пакета, состояние очередей и счётчик `nextId`)
-    не зависит от конкретного содержимого `PacketEnv L`. -/
+/-- Лемма: символический шаг узла (идентификатор пакета, состояние очередей и счётчик `nextId`)
+    не зависит от конкретного содержимого криптографической среды `PacketEnv L`. -/
 public lemma stepSymNodeSymEq {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
     (act : AppAction) (id : PacketId) (envA envB : PacketEnv L) :
     (stepSymNode maxCap node act id envA).1 =
@@ -1323,7 +1407,7 @@ public lemma stepSymNodeSymEq {L : ℕ} (maxCap : ℕ) (node : SymNodeState)
     · simp only [hlt, ↓reduceIte]
       cases hq : node.queue <;> exact ⟨rfl, rfl, rfl⟩
 
-/-- Символический сетевой такт не зависит от среды пакетов `PacketEnv L`. -/
+/-- Лемма: один символический такт сети с асинхронным flooding не зависит от среды `PacketEnv L`. -/
 public lemma stepSymNetworkAsyncEnvIrrel {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
     (net : SymNetworkState N) (id : PacketId) (envA envB : PacketEnv L)
     (acts : Fin N → AppAction) :
@@ -1367,8 +1451,8 @@ public lemma stepSymNetworkAsyncEnvIrrel {N L : ℕ} (G : NetworkGraph N) (maxCa
     rw [hp, hn, hi]
     exact ih _ _ _ _ _
 
-/-- Символическая трасса рёбер при многотактовом асинхронном flooding зависит только
-    от начального состояния очередей/seen и счётчика, но не от криптографической среды. -/
+/-- Лемма: многотактовая символическая трасса рёбер зависит только от начального состояния
+    очередей/seen и счётчика, но не от криптографической среды `PacketEnv L`. -/
 public lemma runSymNetworkAsyncEnvIrrel {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (k : ℕ)
     (net₁ net₂ : SymNetworkState N) (id₁ id₂ : PacketId)
     (e₁ e₂ : PacketEnv L) (sc : NetworkSchedule N k)
@@ -1527,13 +1611,17 @@ public theorem globalFloodingReceiverAnonymity {N : ℕ} (L : ℕ) (G : NetworkG
 -- 13. АКТИВНЫЙ ПРОТИВНИК (MITM: ЗАДЕРЖКИ, ОТБРАСЫВАНИЕ, ИНЪЕКЦИЯ ПАКЕТОВ)
 -- ============================================================================
 
-/-- Действия активного сетевого противника на одном такте. -/
+/-- Действия активного сетевого противника на одном такте:
+    - `passIndices`: индексы пакетов текущего такта, которые противник пропускает по сети;
+    - `deliverDelayed`: ранее задержанные пакеты из буфера, доставляемые на этом такте;
+    - `inject`: произвольные пакеты, инжектируемые противником в очереди целевых узлов. -/
 public structure ActiveAdversaryAction (N L : ℕ) where
   passIndices : List ℕ
   deliverDelayed : List (Fin N × PacketId)
   inject : List (Fin N × PMF (Ciphertext L))
 
-/-- Адаптивная стратегия активного противника. -/
+/-- Адаптивная стратегия активного противника, зависящая от истории трафика
+    и текущего пула перехваченных пакетов `advPool`. -/
 public abbrev ActiveAdversary (N L n : ℕ) :=
   List (List PacketId) → List PacketId → Fin n → ActiveAdversaryAction N L
 
@@ -1543,18 +1631,21 @@ public structure ActiveSimState (N L : ℕ) extends SimState N L where
 
 /-- Инвариант корректности среды с учётом инъекций противника (`ValidAdvEnv`):
     1) Для всех `id` распределения в реальной и идеальной средах неотличимы.
-    2) Все ещё не выделенные идентификаторы (`id ≥ nextId`) в обеих средах равны `uniformCipher`. -/
+    2) Все ещё не выделенные идентификаторы
+        (`id ≥ nextId`) в обеих средах равны `uniformPoWCipher`. -/
 public def ValidAdvEnv {L : ℕ} (ck : List Key) (nextId : PacketId)
     (envReal envIdeal : PacketEnv L) : Prop :=
   (∀ id : PacketId, CompIndist ck (envReal id) (envIdeal id)) ∧
-  (∀ id : PacketId, nextId ≤ id → envReal id = uniformCipher ∧ envIdeal id = uniformCipher)
+  (∀ id : PacketId, nextId ≤ id →
+    envReal id = uniformPoWCipher ∧ envIdeal id = uniformPoWCipher)
 
-/-- Начальные одинаковые среды удовлетворяют `ValidAdvEnv`. -/
+/-- Лемма: начальные одинаковые среды `uniformPacketEnv` удовлетворяют `ValidAdvEnv`. -/
 public lemma validAdvEnvInit {L : ℕ} (ck : List Key) :
     ValidAdvEnv ck 0 (uniformPacketEnv L) (uniformPacketEnv L) := by
   refine ⟨fun _ => compIndistRefl ck _, fun _ _ => ⟨rfl, rfl⟩⟩
 
-/-- Синхронное выделение нового `PacketId` в реальной и идеальной средах. -/
+/-- Лемма: синхронное выделение нового `PacketId` в реальной и идеальной средах
+    с неотличимыми распределениями сохраняет инвариант `ValidAdvEnv`. -/
 public lemma validAdvEnvAlloc {L : ℕ} (ck : List Key) (nextId : PacketId)
     (envReal envIdeal : PacketEnv L)
     (hEnv : ValidAdvEnv ck nextId envReal envIdeal)
@@ -1592,7 +1683,7 @@ public noncomputable def applyAdvInjections {N L : ℕ} (maxCap : ℕ)
        allocPacket curIdeal curId advDist))
     (net, nextId, envReal, envIdeal)
 
-/-- Инъекции противника сохраняют инвариант `ValidAdvEnv`. -/
+/-- Лемма: инъекции противника сохраняют инвариант `ValidAdvEnv`. -/
 public lemma applyAdvInjectionsValid {N L : ℕ} (ck : List Key) (maxCap : ℕ)
     (net : SymNetworkState N) (nextId : PacketId)
     (envReal envIdeal : PacketEnv L)
@@ -1687,7 +1778,7 @@ public noncomputable def runActiveNetwork {N L : ℕ} (G : NetworkGraph N) (maxC
         nextReal nextIdeal (fun i => sched i.succ) (fun h p i => adv h p i.succ)
     (tickIds :: restTrace, finId, finReal, finIdeal)
 
-/-- На одном такте активного противника инвариант `ValidAdvEnv` сохраняется. -/
+/-- Лемма: на одном такте активного противника инвариант `ValidAdvEnv` сохраняется. -/
 public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
     (maxCap : ℕ) (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
     (envReal envIdeal : PacketEnv L)
@@ -1727,11 +1818,11 @@ public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : L
     cases hu : actions u with
     | none =>
       have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
-        uniformCipher uniformCipher (compIndistRefl ck _)
+        uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
       cases hq : (init.2.1 u).queue with
       | nil =>
         exact validAdvEnvAlloc ck _ _ _ hAlloc1
-          uniformCipher uniformCipher (compIndistRefl ck _)
+          uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
       | cons hd tl =>
         exact hAlloc1
     | some km =>
@@ -1739,7 +1830,7 @@ public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : L
       by_cases hlt : (init.2.1 u).queue.length < maxCap
       · simp only [hlt, ↓reduceIte]
         have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
-          (probEncrypt km.1 km.2) uniformCipher
+          (probEncrypt km.1 km.2) uniformPoWCipher
           (encryptIndistinguishable ck km.1 km.2 hAct)
         cases hq : (init.2.1 u).queue ++ [init.2.2.1] with
         | nil => simp at hq
@@ -1772,11 +1863,11 @@ public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : L
             exact hAlloc1
       · simp only [hlt, ↓reduceIte]
         have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
-          uniformCipher uniformCipher (compIndistRefl ck _)
+          uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
         cases hq : (init.2.1 u).queue with
         | nil =>
           exact validAdvEnvAlloc ck _ _ _ hAlloc1
-            uniformCipher uniformCipher (compIndistRefl ck _)
+            uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
         | cons hd tl =>
           exact hAlloc1
 
@@ -1802,6 +1893,7 @@ public theorem runActiveNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : L
     exact ih _ _ _ _ _ _ (fun i => sched i.succ) (fun h p i => adv h p i.succ)
       hStep (fun i u => hSched i.succ u)
 
+/-- Наблюдаемое распределение трафика в реальном сценарии при активном MITM-противнике. -/
 public noncomputable def observeActiveAdversaryReal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
     (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
     (sched : NetworkSchedule N n) (adv : ActiveAdversary N L n) :
@@ -1813,6 +1905,7 @@ public noncomputable def observeActiveAdversaryReal {N : ℕ} (L : ℕ) (G : Net
   (samplePool finReal maxBound).map (fun assign =>
     traceIds.map (fun tick => tick.map assign))
 
+/-- Эталонное шумовое распределение при тех же действиях активного MITM-противника. -/
 public noncomputable def observeActiveAdversaryIdeal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
     (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
     (sched : NetworkSchedule N n) (adv : ActiveAdversary N L n) :
@@ -1824,6 +1917,7 @@ public noncomputable def observeActiveAdversaryIdeal {N : ℕ} (L : ℕ) (G : Ne
   (samplePool finIdeal maxBound).map (fun assign =>
     traceIds.map (fun tick => tick.map assign))
 
+/-- Лемма: при выполнении `ValidAdvEnv` сэмплирование реального и идеального пулов неотличимо. -/
 public lemma samplePoolAdvIndistinguishable {L : ℕ} (ck : List Key) (nextId : PacketId)
     (envReal envIdeal : PacketEnv L)
     (hEnv : ValidAdvEnv ck nextId envReal envIdeal) (m : ℕ) :
@@ -1838,7 +1932,10 @@ public lemma samplePoolAdvIndistinguishable {L : ℕ} (ck : List Key) (nextId : 
     intro pkt
     exact compIndistRefl ck _
 
-/-- **Теорема 13 (Active MITM & Packet Injection Unobservability):** -/
+/-- **Теорема 13 (Active MITM & Packet Injection Unobservability):**
+    Даже если активный противник задерживает, отбрасывает или дублирует пакеты,
+    а также инжектирует собственный трафик в очереди узлов, он не может отличить
+    реальный трафик честных узлов от эталонного PoW-шума. -/
 public theorem activeAdversaryUnobservable {N : ℕ} (L : ℕ) (G : NetworkGraph N)
     (ck : List Key) (maxCap : ℕ) (n : ℕ)
     (initNet : SymNetworkState N)
@@ -1961,7 +2058,7 @@ public lemma timedTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : �
           | none => (net u).qb
           | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m)).1
         (stepProb (emptyNetworkState N L u).qb).1 := by
-      have hEmptyPkt : (stepProb (emptyNetworkState N L u).qb).1 = uniformCipher := rfl
+      have hEmptyPkt : (stepProb (emptyNetworkState N L u).qb).1 = uniformPoWCipher := rfl
       rw [hEmptyPkt]
       cases hq : (match actions u with
            | none => (net u).qb
@@ -1985,7 +2082,7 @@ public lemma timedTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : �
     Если аппаратный/программный джиттер узла не зависит от наличия реальных сообщений
     в очереди (`NetworkTimingProfile`), то пассивный наблюдатель, фиксирующий точные
     временные метки каждого пакета (`TimedPacket`), не может отличить реальный трафик
-    от чистого шума. -/
+    от эталонного PoW-шума. -/
 public theorem timedNetworkUnobservable {N L : ℕ} (ck : List Key) (maxCap : ℕ)
     (timing : NetworkTimingProfile N) (startTick n : ℕ)
     (net : NetworkState N L) (sched : NetworkSchedule N n)
@@ -2015,6 +2112,411 @@ public theorem timedNetworkUnobservable {N L : ℕ} (ck : List Key) (maxCap : �
     exact compIndistRefl ck _
 
 end TimingModel
+
+-- ============================================================================
+-- 15. МОДЕЛЬ ВЫЧИСЛИТЕЛЬНОГО БЮДЖЕТА PoW И ИСТОЩЕНИЯ ПУЛА ШУМА (fRandPool)
+-- ============================================================================
+
+section TimedPoW
+
+/-- Расширенное состояние узла с явным буфером предвычисленного шума (`fRandPool`),
+    лимитами ёмкостей `[mainCap, randCap]` и выходом `Option (Ciphertext L)`
+    (`none` моделирует блокировку тикера `DequeueMessage` при пустых пулах). -/
+public structure TimedNodeState (L : ℕ) where
+  mainQueue : List (PMF (Ciphertext L))
+  randPool : List (PMF (Ciphertext L))
+
+/-- Инвариант корректности узла с пулом шума:
+    все пакеты в основной очереди и в пуле шума неотличимы от `uniformPoWCipher`,
+    а размеры очередей не превышают заданные лимиты. -/
+public def ValidTimedNode {L : ℕ} (ck : List Key) (maxMainCap maxRandCap : ℕ)
+    (st : TimedNodeState L) : Prop :=
+  ValidQueue ck st.mainQueue ∧
+  ValidQueue ck st.randPool ∧
+  st.mainQueue.length ≤ maxMainCap ∧
+  st.randPool.length ≤ maxRandCap
+
+/-- Постановка зашифрованного сообщения в `mainQueue` (аналог `EnqueueMessage`). -/
+public noncomputable def tryEnqueueTimed {L : ℕ} (maxMainCap : ℕ)
+    (st : TimedNodeState L) (k : Key) (m : Plaintext) : TimedNodeState L :=
+  if st.mainQueue.length < maxMainCap then
+    { st with mainQueue := st.mainQueue ++ [probEncrypt k m] }
+  else
+    st
+
+/-- Один такт работы узла с учётом вычислительного бюджета PoW (`powGen` пакетов за такт):
+    1) Фоновый воркер (`runRandPoolFiller`) пополняет `randPool` на `powGen` пакетов
+       в пределах лимита `maxRandCap`.
+    2) Тикер (`DequeueMessage`) сначала проверяет `mainQueue`, затем `randPool`.
+    3) Если оба пула пусты (`powGen = 0` и очереди пусты), возвращается `none`
+       (наблюдаемая задержка по времени). -/
+public noncomputable def stepTimedNode {L : ℕ} (maxRandCap powGen : ℕ)
+    (st : TimedNodeState L) :
+    PMF (Option (Ciphertext L)) × TimedNodeState L :=
+  let addedNoise := List.replicate powGen (@uniformPoWCipher L)
+  let refilledRand := (st.randPool ++ addedNoise).take maxRandCap
+  match st.mainQueue with
+  | msg :: restMain =>
+    (msg.map some, { mainQueue := restMain, randPool := refilledRand })
+  | [] =>
+    match refilledRand with
+    | noise :: restRand =>
+      (noise.map some, { mainQueue := [], randPool := restRand })
+    | [] =>
+      (PMF.pure none, { mainQueue := [], randPool := [] })
+
+/-- Симуляция `n` тактов узла с наблюдаемыми задержками (`Option (Ciphertext L)`). -/
+public noncomputable def observeTimedTrace {L : ℕ} (maxMainCap maxRandCap : ℕ) (n : ℕ)
+    (st : TimedNodeState L) (sched : Schedule n) (powBudget : Fin n → ℕ) :
+    PMF (List (Option (Ciphertext L))) :=
+  match n with
+  | 0 => PMF.pure []
+  | k + 1 =>
+    let afterApp :=
+      match sched 0 with
+      | none => st
+      | some (key, msg) => tryEnqueueTimed maxMainCap st key msg
+    let (pktOptDist, nextSt) := stepTimedNode maxRandCap (powBudget 0) afterApp
+    do
+      let pktOpt ← pktOptDist
+      let rest ← observeTimedTrace maxMainCap maxRandCap k nextSt
+        (fun i => sched i.succ) (fun i => powBudget i.succ)
+      PMF.pure (pktOpt :: rest)
+
+/-- Эталонный поток без пауз (`some uniformPoWCipher` на каждом такте). -/
+public noncomputable def idealTimedNoiseTrace (L n : ℕ) :
+    PMF (List (Option (Ciphertext L))) :=
+  match n with
+  | 0 => PMF.pure []
+  | k + 1 => do
+    let pkt ← (@uniformPoWCipher L).map some
+    let rest ← idealTimedNoiseTrace L k
+    PMF.pure (pkt :: rest)
+
+/-- Вспомогательная лемма: список из `k` копий `uniformPoWCipher` удовлетворяет `ValidQueue`. -/
+private lemma validQueueReplicateUniform {L : ℕ} (ck : List Key) (k : ℕ) :
+    ValidQueue ck (List.replicate k (@uniformPoWCipher L)) := by
+  intro c hc
+  rw [List.mem_replicate] at hc
+  rw [hc.2]
+  exact compIndistRefl ck _
+
+/-- Вспомогательная лемма: префикс `q.take k` корректной очереди остаётся корректным. -/
+private lemma validQueueTake {L : ℕ} (ck : List Key) (k : ℕ)
+    (q : List (PMF (Ciphertext L))) (h : ValidQueue ck q) :
+    ValidQueue ck (q.take k) := by
+  intro c hc
+  exact h c (List.mem_of_mem_take hc)
+
+/-- Вспомогательная лемма: конкатенация двух корректных очередей сохраняет `ValidQueue`. -/
+private lemma validQueueAppend {L : ℕ} (ck : List Key)
+    (q₁ q₂ : List (PMF (Ciphertext L)))
+    (h₁ : ValidQueue ck q₁) (h₂ : ValidQueue ck q₂) :
+    ValidQueue ck (q₁ ++ q₂) := by
+  intro c hc
+  rw [List.mem_append] at hc
+  rcases hc with h | h
+  · exact h₁ c h
+  · exact h₂ c h
+
+/-- Вспомогательная лемма: постановка сообщения в `mainQueue` сохраняет `ValidTimedNode`. -/
+private lemma validTimedTryEnqueue {L : ℕ} (ck : List Key) (maxMainCap maxRandCap : ℕ)
+    (st : TimedNodeState L) (k : Key) (m : Plaintext)
+    (h : ValidTimedNode ck maxMainCap maxRandCap st) (hUncomp : Uncompromised k ck) :
+    ValidTimedNode ck maxMainCap maxRandCap (tryEnqueueTimed maxMainCap st k m) := by
+  unfold tryEnqueueTimed
+  split
+  · case isTrue hlt =>
+    refine ⟨?_, h.2.1, ?_, h.2.2.2⟩
+    · intro c hc
+      simp only [List.mem_append, List.mem_singleton] at hc
+      rcases hc with hc | rfl
+      · exact h.1 c hc
+      · exact encryptIndistinguishable ck k m hUncomp
+    · simp only [List.length_append, List.length_singleton]
+      exact Nat.succ_le_of_lt hlt
+  · case isFalse _ =>
+    exact h
+
+/-- Вспомогательная лемма: один такт работы узла с пулом шума сохраняет `ValidTimedNode`. -/
+private lemma validTimedStep {L : ℕ} (ck : List Key) (maxMainCap maxRandCap powGen : ℕ)
+    (st : TimedNodeState L) (h : ValidTimedNode ck maxMainCap maxRandCap st) :
+    ValidTimedNode ck maxMainCap maxRandCap (stepTimedNode maxRandCap powGen st).2 := by
+  simp only [stepTimedNode]
+  set refilled := (st.randPool ++ List.replicate powGen (@uniformPoWCipher L)).take maxRandCap
+  have hRefill : ValidQueue ck refilled :=
+    validQueueTake ck maxRandCap _
+      (validQueueAppend ck _ _ h.2.1 (validQueueReplicateUniform ck powGen))
+  have hRefillLen : refilled.length ≤ maxRandCap :=
+    List.length_take_le _ _
+  cases hm : st.mainQueue with
+  | cons hd tl =>
+    refine ⟨?_, hRefill, ?_, hRefillLen⟩
+    · intro c hc
+      apply h.1
+      simp [hm, hc]
+    · have hlen : (hd :: tl).length ≤ maxMainCap := hm ▸ h.2.2.1
+      exact Nat.le_of_succ_le hlen
+  | nil =>
+    cases hr : refilled with
+    | nil =>
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro _ hc; cases hc
+      · intro _ hc; cases hc
+      · exact Nat.zero_le maxMainCap
+      · exact Nat.zero_le maxRandCap
+    | cons rhd rtl =>
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · intro _ hc; cases hc
+      · intro c hc
+        apply hRefill
+        rw [hr]
+        exact List.mem_cons_of_mem rhd hc
+      · exact Nat.zero_le maxMainCap
+      · have hlen : (rhd :: rtl).length ≤ maxRandCap := hr ▸ hRefillLen
+        exact Nat.le_of_succ_le hlen
+
+/-- **Теорема 15 (PoW Throughput & Non-Degradation Anonymity):**
+    Если на каждом такте выполняется условие производительности CPU (`powBudget t ≥ 1`)
+    и буфер шума ненулевой (`maxRandCap ≥ 1`), то `fRandPool` никогда не истощается,
+    паузы (`none`) не возникают, а наблюдаемый поток неотличим от эталонного PoW-шума. -/
+public theorem timedNodeIndistinguishableWhenProvisioned {L : ℕ} (ck : List Key)
+    (maxMainCap maxRandCap n : ℕ) (hCap : 1 ≤ maxRandCap)
+    (st : TimedNodeState L) (sched : Schedule n) (powBudget : Fin n → ℕ)
+    (hValid : ValidTimedNode ck maxMainCap maxRandCap st)
+    (hSched : ValidSchedule ck sched)
+    (hThroughput : ∀ t : Fin n, 1 ≤ powBudget t) :
+    CompIndist ck
+      (observeTimedTrace maxMainCap maxRandCap n st sched powBudget)
+      (idealTimedNoiseTrace L n) := by
+  induction n generalizing st with
+  | zero => exact compIndistRefl ck _
+  | succ k ih =>
+    simp only [observeTimedTrace, idealTimedNoiseTrace]
+    let afterApp :=
+      match sched 0 with
+      | none => st
+      | some (key, msg) => tryEnqueueTimed maxMainCap st key msg
+    have hAppValid : ValidTimedNode ck maxMainCap maxRandCap afterApp := by
+      dsimp only [afterApp]
+      have hAct := hSched 0
+      cases h0 : sched 0 with
+      | none => exact hValid
+      | some km =>
+        simp only [h0, ValidAction] at hAct
+        exact validTimedTryEnqueue ck maxMainCap maxRandCap st km.1 km.2 hValid hAct
+    have hPow0 : 1 ≤ powBudget 0 := hThroughput 0
+    have hPkt : CompIndist ck (stepTimedNode maxRandCap (powBudget 0) afterApp).1
+        ((@uniformPoWCipher L).map some) := by
+      simp only [stepTimedNode]
+      set refilled :=
+        (afterApp.randPool ++ List.replicate (powBudget 0) (@uniformPoWCipher L)).take maxRandCap
+      cases hm : afterApp.mainQueue with
+      | cons hd tl =>
+        have hHd : CompIndist ck hd uniformPoWCipher := hAppValid.1 hd (by simp [hm])
+        simp only [PMF.map]
+        exact compIndistBind hHd (fun x => compIndistRefl ck _)
+      | nil =>
+        have hNonEmpty : refilled.length ≥ 1 := by
+          dsimp only [refilled]
+          rw [List.length_take, List.length_append, List.length_replicate]
+          omega
+        cases hr : refilled with
+        | nil =>
+          simp [hr] at hNonEmpty
+        | cons rhd rtl =>
+          have hRhd : CompIndist ck rhd uniformPoWCipher := by
+            have hValidRef : ValidQueue ck refilled :=
+              validQueueTake ck maxRandCap _
+                (validQueueAppend ck _ _ hAppValid.2.1
+                  (validQueueReplicateUniform ck (powBudget 0)))
+            apply hValidRef
+            rw [hr]
+            exact List.mem_cons_self
+          simp only [PMF.map]
+          exact compIndistBind hRhd (fun x => compIndistRefl ck _)
+    have hNextValid := validTimedStep ck maxMainCap maxRandCap (powBudget 0) afterApp hAppValid
+    apply compIndistBind hPkt
+    intro pktOpt
+    apply compIndistBind
+      (ih (stepTimedNode maxRandCap (powBudget 0) afterApp).2
+        (fun i => sched i.succ) (fun i => powBudget i.succ)
+        hNextValid (fun i => hSched i.succ) (fun i => hThroughput i.succ))
+    intro rest
+    exact compIndistRefl ck _
+
+end TimedPoW
+
+-- ============================================================================
+-- 16. МОДЕЛЬ ПОТЕРИ ПАКЕТОВ ПРИ ПЕРЕПОЛНЕНИИ БУФЕРОВ АДАПТЕРОВ (DropOracle)
+-- ============================================================================
+
+section LossyAdapters
+
+/-- Оракул пропускной способности каналов адаптеров (`fNetMsgChan` / `RateLimiter`):
+    возвращает `true`, если узел `v` принял пакет `pktId` от соседа `u`,
+    и `false`, если пакет был отброшен из-за переполнения очереди канала. -/
+public abbrev ChannelCapacityOracle (N : ℕ) :=
+  Fin N → Fin N → PacketId → Bool
+
+/-- Асинхронный хоп flooding-рассылки с учётом переполнения буферов адаптеров:
+    если `canDeliver u v pktId = false`, пакет не попадает в `seen` соседа `v`
+    и не распространяется дальше через `v`. -/
+public def lossyFloodHop {N : ℕ} (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (pktId : PacketId) (net : SymNetworkState N) (frontier : List (Fin N)) :
+    SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId) :=
+  frontier.foldl
+    (fun (acc : SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId)) u =>
+      (G u).foldl
+        (fun (acc2 : SymNetworkState N × List (Fin N) × List (Fin N × Fin N × PacketId)) v =>
+          let (curNet, nextFront, wireTransmissions) := acc2
+          let wire' := wireTransmissions ++ [(u, v, pktId)]
+          if pktId ∈ (curNet v).seen ∨ ¬ canDeliver u v pktId then
+            (curNet, nextFront, wire')
+          else
+            let updatedNet : SymNetworkState N := fun w =>
+              if w = v then { (curNet v) with seen := pktId :: (curNet v).seen } else curNet w
+            (updatedNet, nextFront ++ [v], wire'))
+        acc)
+    (net, [], [])
+
+/-- Полный каскад ретрансляции пакета `pktId` от `origin` при наличии потерь в адаптерах. -/
+public def propagateLossyFlood {N : ℕ} (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (origin : Fin N) (pktId : PacketId) (net : SymNetworkState N) :
+    SymNetworkState N × List (Fin N × Fin N × PacketId) :=
+  let rec go : ℕ → SymNetworkState N → List (Fin N) → List (Fin N × Fin N × PacketId) →
+      SymNetworkState N × List (Fin N × Fin N × PacketId)
+    | 0, curNet, _, accWire => (curNet, accWire)
+    | k + 1, curNet, front, accWire =>
+      let (nextNet, nextFront, stepWire) := lossyFloodHop G canDeliver pktId curNet front
+      go k nextNet nextFront (accWire ++ stepWire)
+  go N net [origin] []
+
+/-- Один такт сети с учётом переполнения каналов адаптеров. -/
+public noncomputable def stepSymNetworkLossy {N L : ℕ} (G : NetworkGraph N)
+    (canDeliver : ChannelCapacityOracle N) (maxCap : ℕ)
+    (st : SimState N L) (actions : Fin N → AppAction) :
+    List (Fin N × Fin N × PacketId) × SimState N L :=
+  let stepNodes := (List.finRange N).foldl
+    (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId × PacketEnv L) u =>
+      let (emitted, curNet, curId, curEnv) := acc
+      let (pktId, nextNode, nextId', nextEnv) :=
+        stepSymNode maxCap (curNet u) (actions u) curId curEnv
+      let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+      (emitted ++ [(u, pktId)], updatedNet, nextId', nextEnv))
+    ([], st.net, st.nextId, st.env)
+  let (emittedPairs, afterLocalNet, finalId, finalEnv) := stepNodes
+  let (finalNet, allWireTransmissions) := emittedPairs.foldl
+    (fun (acc : SymNetworkState N × List (Fin N × Fin N × PacketId)) pair =>
+      let (curNet, accWire) := acc
+      let (nextNet, floodWire) := propagateLossyFlood G canDeliver pair.1 pair.2 curNet
+      (nextNet, accWire ++ floodWire))
+    (afterLocalNet, [])
+  (allWireTransmissions, { net := finalNet, nextId := finalId, env := finalEnv })
+
+/-- Предикат существования ненагруженного пути (пути, на каждом ребре которого
+    буферы адаптеров не переполнены для данного `pktId`). -/
+public inductive IsUncongestedPath {N : ℕ} (G : NetworkGraph N)
+    (canDeliver : ChannelCapacityOracle N) (pktId : PacketId) (u : Fin N) :
+    Fin N → ℕ → Prop where
+  | refl : IsUncongestedPath G canDeliver pktId u u 0
+  | step {w v : Fin N} {k : ℕ}
+      (hPath : IsUncongestedPath G canDeliver pktId u w k)
+      (hEdge : v ∈ G w)
+      (hFree : canDeliver w v pktId = true) :
+      IsUncongestedPath G canDeliver pktId u v (k + 1)
+
+/-- **Теорема 16a (Anonymity Invariance under Buffer Overflows):**
+    Переполнение буферов адаптеров (`canDeliver = false`) НЕ нарушает криптографическую
+    неотличимость среды пакетов `ValidEnv`: любой пакет, попавший в эфир, остаётся
+    вычислительно неотличимым от `uniformPoWCipher`. -/
+public theorem lossyNetworkPreservesValidEnv {N L : ℕ} (G : NetworkGraph N)
+    (canDeliver : ChannelCapacityOracle N) (ck : List Key) (maxCap : ℕ)
+    (st : SimState N L) (actions : Fin N → AppAction)
+    (hEnv : ValidEnv ck st.env) (hActs : ∀ u : Fin N, ValidAction ck (actions u)) :
+    ValidEnv ck (stepSymNetworkLossy G canDeliver maxCap st actions).2.env := by
+  exact stepSymNetworkAsyncValidEnv G ck maxCap st actions hEnv hActs
+
+/-- **Теорема 16b (Conditional Delivery along Uncongested Paths):**
+    В сети с конечными буферами адаптеров доставка и расшифровка пакета у получателя `target`
+    гарантируется, если в графе существует хотя бы один путь длины `k ≤ N`, на всех рёбрах
+    которого `canDeliver` возвращает `true` (отсутствует переполнение буфера `fNetMsgChan`). -/
+public theorem conditionalDeliveryUncongested {N L : ℕ} (G : NetworkGraph N)
+    (canDeliver : ChannelCapacityOracle N) (origin target : Fin N)
+    (pktId : PacketId) (k : ℕ) (hk : k ≤ N)
+    (hUncongPath : IsUncongestedPath G canDeliver pktId origin target k)
+    (pk_target sk_target : Key) (hKeyPair : IsKeyPair pk_target sk_target)
+    (m : Plaintext) (r : Randomness L) :
+    let effectiveG : NetworkGraph N := fun w => (G w).filter (fun v => canDeliver w v pktId)
+    let c := detEncrypt pk_target m r
+    target ∈ (runFlood effectiveG origin N).visited ∧ tryDecrypt sk_target c = some m := by
+  intro effectiveG c
+  have hEffPath : IsPath effectiveG origin target k := by
+    revert hk
+    induction hUncongPath with
+    | refl =>
+      intro _
+      exact IsPath.refl
+    | @step w v j _ hEdge hFree ih =>
+      intro hSucc
+      apply IsPath.step (ih (Nat.le_of_succ_le hSucc))
+      simp only [effectiveG, List.mem_filter]
+      exact ⟨hEdge, hFree⟩
+  exact guaranteedDelivery effectiveG origin target k hk hEffPath
+    pk_target sk_target hKeyPair m r
+
+end LossyAdapters
+
+-- ============================================================================
+-- 17. ТРАНСПОРТНЫЙ УРОВЕНЬ И МЕТАДАННЫЕ HLA=HTTP (WireFrame)
+-- ============================================================================
+
+section TransportMetadata
+
+/-- Структура транспортного кадра, передаваемого между адаптерами (`hla-http`):
+  включает статические параметры протокола (метод, путь, фиксированный размер)
+  и нагрузку `Ciphertext L`. -/
+public structure WireFrame (L : ℕ) where
+  srcNode : Nat
+  dstNode : Nat
+  httpMethod : String
+  httpPath : String
+  frameSize : ℕ
+  payload : Ciphertext L
+
+/-- Публичная детерминированная упаковка шифртекста в транспортный пакет HTTP/TLS
+    на ребре `(u, v)`. Все заголовки и длина кадра зависят только от топологии `(u, v)`
+    и глобальной константы `L`, но НЕ от ключа получателя или содержимого сообщения. -/
+public def wrapTransport {N L : ℕ} (u v : Fin N) (c : Ciphertext L) : WireFrame L :=
+  { srcNode := u.val
+    dstNode := v.val
+    httpMethod := "POST"
+    httpPath := "/adapter/produce"
+    frameSize := L
+    payload := c }
+
+/-- **Теорема 17a (Transport-Layer Metadata Indistinguishability):**
+    Оборачивание зашифрованного пакета в HTTP/TLS-кадр (`wrapTransport u v`)
+    не нарушает вычислительную неотличимость: для внешнего наблюдателя на ребре `(u, v)`
+    реальный трафик с заголовками `POST /adapter/produce` неотличим от упакованного
+    эталонного PoW-шума `uniformPoWCipher` (использует лемму `compIndistMap` из раздела 12). -/
+public theorem transportFrameIndistinguishable {N L : ℕ} (ck : List Key)
+    (u v : Fin N) (k : Key) (m : Plaintext) (hUncomp : Uncompromised k ck) :
+    CompIndist ck
+      ((@probEncrypt L k m).map (wrapTransport u v))
+      ((@uniformPoWCipher L).map (wrapTransport u v)) := by
+  exact compIndistMap (encryptIndistinguishable ck k m hUncomp) (wrapTransport u v)
+
+/-- **Теорема 17b (Transport PoW Validity):**
+    Любой реальный зашифрованный пакет, упакованный в транспортный кадр `WireFrame`,
+    удовлетворяет проверке Proof-of-Work (`hasValidPoW`). -/
+public theorem transportFramePreservesPoW {N L : ℕ} (u v : Fin N)
+    (k : Key) (m : Plaintext) (r : Randomness L) :
+    hasValidPoW (wrapTransport u v (detEncrypt k m r)).payload := by
+  simp only [wrapTransport]
+  exact encryptValidPoW k m r
+
+end TransportMetadata
 
 end
 
