@@ -2353,7 +2353,7 @@ end TimedPoW
 
 section LossyAdapters
 
-/-- Оракул пропускной способности каналов адаптеров (`fNetMsgChan` / `RateLimiter`):
+/-- Оракул пропускной способности каналов адаптеров (`fNetMsgChan`):
     возвращает `true`, если узел `v` принял пакет `pktId` от соседа `u`,
     и `false`, если пакет был отброшен из-за переполнения очереди канала. -/
 public abbrev ChannelCapacityOracle (N : ℕ) :=
