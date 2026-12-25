@@ -1290,7 +1290,7 @@ public noncomputable def runSymNetworkAsync {N L : ℕ} (G : NetworkGraph N) (ma
     (tickWire :: restTrace, finalEnv)
 
 /-- Инвариант `ValidEnv` сохраняется после произвольного числа `n` тактов. -/
-public theorem runSymNetworkAsyncValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+public lemma runSymNetworkAsyncValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
     (maxCap : ℕ) (n : ℕ) (st : SimState N L) (sched : NetworkSchedule N n)
     (hEnv : ValidEnv ck st.env) (hSched : ValidNetworkSchedule ck sched) :
     ValidEnv ck (runSymNetworkAsync G maxCap n st sched).2 := by
@@ -1873,7 +1873,7 @@ public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : L
 
 /-- Инвариант `ValidAdvEnv` сохраняется на протяжении всех `n` тактов атаки
     активного MITM-противника. -/
-public theorem runActiveNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+public lemma runActiveNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
     (maxCap : ℕ) (n : ℕ)
     (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
     (hist : List (List PacketId))
@@ -2858,7 +2858,7 @@ public lemma stepCombinedActiveInvariant {N L : ℕ}
           exact hAlloc1
 
 /-- Многотактовое сохранение `ValidAdvEnv` при комбинированной атаке. -/
-public theorem runCombinedActiveValidEnv {N L : ℕ}
+public lemma runCombinedActiveValidEnv {N L : ℕ}
     (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N) (ck : List Key)
     (maxCap : ℕ) (n : ℕ)
     (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
