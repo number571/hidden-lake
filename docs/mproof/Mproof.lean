@@ -1,41 +1,52 @@
 import Mproof.QBnet
 
--- Раздел 3: Постоянство объёма трафика
+-- 1. Постоянство трафика (Constant Rate)
 #print axioms QBnet.constantTrafficVolume
 
--- Раздел 4: Анонимность отправителя (базовая модель)
+-- 2. Анонимность отправителя на уровне одного узла
 #print axioms QBnet.trafficIndistinguishableFromNoise
 
--- Раздел 5: Адаптивный планировщик и ненаблюдаемость переполнения очередей
+-- 3. Адаптивная анонимность и ненаблюдаемость переполнения очереди
 #print axioms QBnet.adaptiveTrafficIndistinguishable
 
--- Раздел 6: Глобальная ненаблюдаемость сети и анонимность получателя
+-- 4. Глобальная ненаблюдаемость сетевого трафика
 #print axioms QBnet.networkTrafficIndistinguishable
+
+-- 5. Анонимность получателя (Receiver Anonymity)
 #print axioms QBnet.receiverAnonymity
 
--- Раздел 7: Адаптивная несвязываемость запросов и ответов (Payload64)
+-- 6a. Адаптивная ненаблюдаемость сети (событийно-зависимый планировщик)
 #print axioms QBnet.adaptiveNetworkUnobservable
+
+-- 6b. Несвязываемость адаптивных запросов и ответов (Request-Response Unlinkability)
 #print axioms QBnet.adaptiveRequestResponseUnlinkable
 
--- Раздел 8: Устойчивость к компрометации узлов (инсайдерский противник)
+-- 7. Устойчивость анонимности получателя к компрометации узлов (Insider Adversary)
 #print axioms QBnet.insiderReceiverAnonymity
 
--- Раздел 9: Завершаемость flooding-рассылки
+-- 8. Завершаемость flooding-рассылки за N шагов
 #print axioms QBnet.floodingTerminates
 
--- Раздел 10: Достижимость пути, гарантированная доставка и приём в очередь
+-- 9. Достижимость любого пути при flooding-рассылке
 #print axioms QBnet.floodingReachesPath
+
+-- 10a. Гарантированная доставка и расшифровка сообщения
 #print axioms QBnet.guaranteedDelivery
+
+-- 10b. Гарантия приёма пакета при отсутствии переполнения очереди
 #print axioms QBnet.boundedQueueAdmission
 
--- Раздел 11: Однотактовая flooding-ретрансляция с дедупликацией
+-- 11. Однотактовая ненаблюдаемость при ретрансляции с дедупликацией (seen)
 #print axioms QBnet.dedupRelayTickUnobservable
 
--- Раздел 12: Многотактовая flooding-ретрансляция и глобальный наблюдатель
-#print axioms QBnet.runSymNetworkValidEnv
+-- 12a. Многотактовая глобальная ненаблюдаемость при flooding-ретрансляции
 #print axioms QBnet.globalFloodingIndistinguishable
+
+-- 12b. Многотактовая анонимность получателя при flooding-ретрансляции
 #print axioms QBnet.globalFloodingReceiverAnonymity
 
--- Раздел 13: Активный MITM-противник (задержки, блокировки, инъекции)
-#print axioms QBnet.runActiveNetworkValidEnv
+-- 13. Ненаблюдаемость при активном MITM-противнике (задержки, дропы, инъекции)
 #print axioms QBnet.activeAdversaryUnobservable
+
+-- 14. Устойчивость к timing-атакам и сетевому/системному джиттеру
+#print axioms QBnet.timedNetworkUnobservable

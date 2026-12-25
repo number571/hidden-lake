@@ -1869,6 +1869,163 @@ public theorem activeAdversaryUnobservable {N : ℕ} (L : ℕ) (G : NetworkGraph
   intro assign
   exact compIndistRefl ck _
 
+-- ============================================================================
+-- 14. МОДЕЛЬ ДЖИТТЕРА (JITTER) И УСТОЙЧИВОСТЬ К TIMING-АТАКАМ
+-- ============================================================================
+
+section TimingModel
+
+/-- Метка времени в микросекундах (или наносекундах). -/
+public abbrev Timestamp := ℕ
+
+/-- Событие в канале связи, видимое глобальному наблюдателю:
+    конкретный шифртекст и точное время его появления в сети. -/
+public structure TimedPacket (L : ℕ) where
+  pkt : Ciphertext L
+  time : Timestamp
+
+/-- Профиль джиттера узла: вероятность случайного отклонения (в мкс)
+    от идеального расписания такта `T_tick` (включает OS scheduling + сетевую задержку). -/
+public abbrev JitterDist := PMF ℕ
+
+/-- Условие независимости джиттера (Constant-Time / Data-Independent Jitter):
+    распределение задержек узла зависит только от номера такта и топологии,
+    но НЕ зависит от того, отправляет узел реальное сообщение или фиктивный шум. -/
+public structure NetworkTimingProfile (N : ℕ) where
+  tickPeriod : ℕ
+  nodeJitter : Fin N → ℕ → JitterDist
+
+/-- Симуляция одного такта с учётом случайного джиттера каждого узла `u`.
+    Наблюдатель фиксирует пару `(pkt, t * tickPeriod + jitter)`. -/
+public noncomputable def timedNetworkTick {N L : ℕ} (maxCap : ℕ)
+    (timing : NetworkTimingProfile N) (tickIdx : ℕ)
+    (net : NetworkState N L) (actions : Fin N → AppAction) :
+    PMF (List (TimedPacket L)) × NetworkState N L :=
+  let stepFor (u : Fin N) :=
+    let afterApp :=
+      match actions u with
+      | none => (net u).qb
+      | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m
+    stepProb afterApp
+  let timedEmissionsDist : PMF (List (TimedPacket L)) :=
+    (List.finRange N).foldr
+      (fun u acc => do
+        let pkt ← (stepFor u).1
+        let jitter ← timing.nodeJitter u tickIdx
+        let rest ← acc
+        let ts : Timestamp := tickIdx * timing.tickPeriod + jitter
+        PMF.pure ({ pkt := pkt, time := ts } :: rest))
+      (PMF.pure [])
+  let nextNet : NetworkState N L := fun u =>
+    { (net u) with qb := (stepFor u).2 }
+  (timedEmissionsDist, nextNet)
+
+/-- Наблюдаемая трасса сети с временными метками за `n` тактов. -/
+public noncomputable def observeTimedNetworkTrace {N L : ℕ} (maxCap : ℕ)
+    (timing : NetworkTimingProfile N) (startTick n : ℕ)
+    (net : NetworkState N L) (sched : NetworkSchedule N n) :
+    PMF (List (List (TimedPacket L))) :=
+  match n with
+  | 0 => PMF.pure []
+  | k + 1 =>
+    let (tickDist, nextNet) := timedNetworkTick maxCap timing startTick net (sched 0)
+    do
+      let tickPkts ← tickDist
+      let rest ← observeTimedNetworkTrace maxCap timing (startTick + 1) k
+        nextNet (fun i => sched i.succ)
+      PMF.pure (tickPkts :: rest)
+
+/-- Эталонная шумовая трасса с тем же профилем джиттера. -/
+public noncomputable def silentTimedNetworkTrace (N : ℕ) {L : ℕ} (maxCap : ℕ)
+    (timing : NetworkTimingProfile N) (n : ℕ) :
+    PMF (List (List (TimedPacket L))) :=
+  observeTimedNetworkTrace maxCap timing 0 n (emptyNetworkState N L) (fun _ _ => none)
+
+/-- Лемма: на одном такте распределение пакетов вместе с их временными метками
+    неотличимо от молчащей сети при одинаковом профиле джиттера. -/
+public lemma timedTickIndistinguishable {N L : ℕ} (ck : List Key) (maxCap : ℕ)
+    (timing : NetworkTimingProfile N) (tickIdx : ℕ)
+    (net : NetworkState N L) (actions : Fin N → AppAction)
+    (hNet : ValidNetwork ck maxCap net)
+    (hActs : ∀ u : Fin N, ValidAction ck (actions u)) :
+    CompIndist ck
+      (timedNetworkTick maxCap timing tickIdx net actions).1
+      (timedNetworkTick maxCap timing tickIdx (emptyNetworkState N L) (fun _ => none)).1 := by
+  simp only [timedNetworkTick]
+  induction (List.finRange N) with
+  | nil => exact compIndistRefl ck _
+  | cons u us ih =>
+    simp only [List.foldr_cons]
+    have hApp : ValidBoundedQueue ck maxCap
+        (match actions u with
+         | none => (net u).qb
+         | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m).queue := by
+      have hAct := hActs u
+      cases hu : actions u with
+      | none => exact hNet u
+      | some km =>
+        simp only [hu, ValidAction] at hAct
+        exact validQueueTryEnqueue ck maxCap (net u).qb km.1 km.2 (hNet u) hAct
+    have hPkt : CompIndist ck
+        (stepProb (match actions u with
+          | none => (net u).qb
+          | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m)).1
+        (stepProb (emptyNetworkState N L u).qb).1 := by
+      have hEmptyPkt : (stepProb (emptyNetworkState N L u).qb).1 = uniformCipher := rfl
+      rw [hEmptyPkt]
+      cases hq : (match actions u with
+           | none => (net u).qb
+           | some (k, m) => tryEnqueueMessage maxCap (net u).qb k m).queue with
+      | nil =>
+        simp only [stepProb, hq]
+        exact compIndistRefl ck _
+      | cons hd tl =>
+        simp only [stepProb, hq]
+        apply hApp.1
+        simp [hq]
+    apply compIndistBind hPkt
+    intro pkt
+    apply compIndistBind (compIndistRefl ck (timing.nodeJitter u tickIdx))
+    intro jitter
+    apply compIndistBind ih
+    intro rest
+    exact compIndistRefl ck _
+
+/-- **Теорема 14 (Timing-Attack & Jitter Unobservability):**
+    Если аппаратный/программный джиттер узла не зависит от наличия реальных сообщений
+    в очереди (`NetworkTimingProfile`), то пассивный наблюдатель, фиксирующий точные
+    временные метки каждого пакета (`TimedPacket`), не может отличить реальный трафик
+    от чистого шума. -/
+public theorem timedNetworkUnobservable {N L : ℕ} (ck : List Key) (maxCap : ℕ)
+    (timing : NetworkTimingProfile N) (startTick n : ℕ)
+    (net : NetworkState N L) (sched : NetworkSchedule N n)
+    (hNet : ValidNetwork ck maxCap net)
+    (hSched : ValidNetworkSchedule ck sched) :
+    CompIndist ck
+      (observeTimedNetworkTrace maxCap timing startTick n net sched)
+      (observeTimedNetworkTrace maxCap timing startTick n
+        (emptyNetworkState N L) (fun _ _ => none)) := by
+  induction n generalizing startTick net with
+  | zero => exact compIndistRefl ck _
+  | succ k ih =>
+    simp only [observeTimedNetworkTrace]
+    apply compIndistBind
+      (timedTickIndistinguishable ck maxCap timing startTick net (sched 0) hNet (hSched 0))
+    intro tickPkts
+    have hNext : ValidNetwork ck maxCap
+        (timedNetworkTick maxCap timing startTick net (sched 0)).2 :=
+      validNetworkStep ck maxCap net (sched 0) hNet (hSched 0)
+    apply compIndistBind
+      (ih (startTick + 1)
+        (timedNetworkTick maxCap timing startTick net (sched 0)).2
+        (fun i => sched i.succ)
+        hNext
+        (fun i u => hSched i.succ u))
+    intro rest
+    exact compIndistRefl ck _
+
+end TimingModel
+
 end
 
 end QBnet
