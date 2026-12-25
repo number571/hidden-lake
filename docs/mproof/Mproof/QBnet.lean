@@ -1533,6 +1533,342 @@ public theorem globalFloodingReceiverAnonymity {N : ℕ} (L : ℕ) (G : NetworkG
   rw [hIdealEq] at h1
   exact compIndistTrans h1 (compIndistSymm h2)
 
+-- ============================================================================
+-- 13. АКТИВНЫЙ ПРОТИВНИК (MITM: ЗАДЕРЖКИ, ОТБРАСЫВАНИЕ, ИНЪЕКЦИЯ ПАКЕТОВ)
+-- ============================================================================
+
+/-- Действия активного сетевого противника на одном такте. -/
+public structure ActiveAdversaryAction (N L : ℕ) where
+  passIndices : List ℕ
+  deliverDelayed : List (Fin N × PacketId)
+  inject : List (Fin N × PMF (Ciphertext L))
+
+/-- Адаптивная стратегия активного противника. -/
+public abbrev ActiveAdversary (N L n : ℕ) :=
+  List (List PacketId) → List PacketId → Fin n → ActiveAdversaryAction N L
+
+/-- Состояние симуляции под контролем активного противника с буфером `advPool`. -/
+public structure ActiveSimState (N L : ℕ) extends SimState N L where
+  advPool : List PacketId
+
+/-- Инвариант корректности среды с учётом инъекций противника (`ValidAdvEnv`):
+    1) Для всех `id` распределения в реальной и идеальной средах неотличимы.
+    2) Все ещё не выделенные идентификаторы (`id ≥ nextId`) в обеих средах равны `uniformCipher`. -/
+public def ValidAdvEnv {L : ℕ} (ck : List Key) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L) : Prop :=
+  (∀ id : PacketId, CompIndist ck (envReal id) (envIdeal id)) ∧
+  (∀ id : PacketId, nextId ≤ id → envReal id = uniformCipher ∧ envIdeal id = uniformCipher)
+
+/-- Начальные одинаковые среды удовлетворяют `ValidAdvEnv`. -/
+public lemma validAdvEnvInit {L : ℕ} (ck : List Key) :
+    ValidAdvEnv ck 0 (uniformPacketEnv L) (uniformPacketEnv L) := by
+  refine ⟨fun _ => compIndistRefl ck _, fun _ _ => ⟨rfl, rfl⟩⟩
+
+/-- Синхронное выделение нового `PacketId` в реальной и идеальной средах. -/
+public lemma validAdvEnvAlloc {L : ℕ} (ck : List Key) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal)
+    (distReal distIdeal : PMF (Ciphertext L))
+    (hDist : CompIndist ck distReal distIdeal) :
+    ValidAdvEnv ck (nextId + 1)
+      (allocPacket envReal nextId distReal) (allocPacket envIdeal nextId distIdeal) := by
+  refine ⟨?_, ?_⟩
+  · intro id
+    unfold allocPacket
+    split
+    · exact hDist
+    · exact hEnv.1 id
+  · intro id hid
+    have hNeq : id ≠ nextId := Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.lt_succ_self nextId) hid)
+    simp only [allocPacket, hNeq, ↓reduceIte]
+    exact hEnv.2 id (Nat.le_of_succ_le hid)
+
+/-- Применение списка инъекций противника к сети:
+    каждый вброшенный пакет получает новый `PacketId`, записывается в обе среды
+    с одинаковым распределением `advDist` и проходит дедупликацию `seen`. -/
+public noncomputable def applyAdvInjections {N L : ℕ} (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injections : List (Fin N × PMF (Ciphertext L))) :
+    SymNetworkState N × PacketId × PacketEnv L × PacketEnv L :=
+  injections.foldl
+    (fun acc inj =>
+      let (curNet, curId, curReal, curIdeal) := acc
+      let (target, advDist) := inj
+      let updatedNode := receiveAndEnqueueId maxCap (curNet target) curId
+      let nextNet : SymNetworkState N := fun w => if w = target then updatedNode else curNet w
+      (nextNet, curId + 1,
+       allocPacket curReal curId advDist,
+       allocPacket curIdeal curId advDist))
+    (net, nextId, envReal, envIdeal)
+
+/-- Инъекции противника сохраняют инвариант `ValidAdvEnv`. -/
+public lemma applyAdvInjectionsValid {N L : ℕ} (ck : List Key) (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injections : List (Fin N × PMF (Ciphertext L)))
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) :
+    let res := applyAdvInjections maxCap net nextId envReal envIdeal injections
+    ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 := by
+  simp only [applyAdvInjections]
+  suffices hFold : ∀ (injs : List (Fin N × PMF (Ciphertext L)))
+      (init : SymNetworkState N × PacketId × PacketEnv L × PacketEnv L),
+      ValidAdvEnv ck init.2.1 init.2.2.1 init.2.2.2 →
+      let r := injs.foldl
+        (fun acc inj =>
+          let (curNet, curId, curReal, curIdeal) := acc
+          let (target, advDist) := inj
+          let updatedNode := receiveAndEnqueueId maxCap (curNet target) curId
+          let nextNet : SymNetworkState N := fun w => if w = target then updatedNode else curNet w
+          (nextNet, curId + 1,
+           allocPacket curReal curId advDist,
+           allocPacket curIdeal curId advDist))
+        init
+      ValidAdvEnv ck r.2.1 r.2.2.1 r.2.2.2 by
+    exact hFold injections (net, nextId, envReal, envIdeal) hEnv
+  intro injs
+  induction injs with
+  | nil => intro init h; exact h
+  | cons inj rest ih =>
+    intro init h
+    simp only [List.foldl_cons]
+    apply ih
+    exact validAdvEnvAlloc ck init.2.1 init.2.2.1 init.2.2.2 h inj.2 inj.2
+      (compIndistRefl ck _)
+
+/-- Один такт работы сети под контролем активного MITM-противника:
+    1) Честные узлы выполняют локальный шаг QB-протокола и эмитируют пакеты.
+    2) Противник перехватывает все эмитированные пакеты в свой буфер `advPool`.
+    3) Противник решает, какие из новых пакетов пропустить по рёбрам графа `G`.
+    4) Противник доставляет ранее задержанные пакеты из `advPool`.
+    5) Противник инжектирует произвольные новые пакеты в очереди узлов. -/
+public noncomputable def stepActiveNetwork {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (actions : Fin N → AppAction)
+    (advAct : ActiveAdversaryAction N L) :
+    List PacketId × SymNetworkState N × PacketId × List PacketId × PacketEnv L × PacketEnv L :=
+  let stepNodes := (List.finRange N).foldl
+    (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId ×
+        PacketEnv L × PacketEnv L) u =>
+      let (emitted, curNet, curId, curReal, curIdeal) := acc
+      let (pktId, nextNode, nextId', nextReal) :=
+        stepSymNode maxCap (curNet u) (actions u) curId curReal
+      let (_, _, _, nextIdeal) :=
+        stepSymNode maxCap (curNet u) none curId curIdeal
+      let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+      (emitted ++ [(u, pktId)], updatedNet, nextId', nextReal, nextIdeal))
+    ([], net, nextId, envReal, envIdeal)
+  let (emittedPairs, afterLocalNet, idAfterNodes, realAfterNodes, idealAfterNodes) := stepNodes
+  let tickIds := emittedPairs.map Prod.snd
+  let newPool := advPool ++ tickIds
+  let passedPairs := (emittedPairs.zipIdx).filterMap (fun (pair, idx) =>
+    if idx ∈ advAct.passIndices then some pair else none)
+  let afterFloodNet : SymNetworkState N := fun v =>
+    let incomingIds := (passedPairs.filter (fun p => v ∈ G p.1)).map Prod.snd
+    incomingIds.foldl (fun nodeSt id => receiveAndEnqueueId maxCap nodeSt id) (afterLocalNet v)
+  let validDelivers := advAct.deliverDelayed.filter (fun (_, id) => id ∈ newPool)
+  let afterDelayNet : SymNetworkState N :=
+    validDelivers.foldl
+      (fun curNet (target, id) =>
+        fun w => if w = target then receiveAndEnqueueId maxCap (curNet target) id else curNet w)
+      afterFloodNet
+  let (finalNet, finalId, finalReal, finalIdeal) :=
+    applyAdvInjections maxCap afterDelayNet idAfterNodes
+      realAfterNodes idealAfterNodes advAct.inject
+  (tickIds, finalNet, finalId, newPool, finalReal, finalIdeal)
+
+/-- Прогон `n` тактов сети с активным адаптивным противником. -/
+public noncomputable def runActiveNetwork {N L : ℕ} (G : NetworkGraph N) (maxCap : ℕ) (n : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (hist : List (List PacketId))
+    (envReal envIdeal : PacketEnv L)
+    (sched : NetworkSchedule N n)
+    (adv : ActiveAdversary N L n) :
+    List (List PacketId) × PacketId × PacketEnv L × PacketEnv L :=
+  match n with
+  | 0 => ([], nextId, envReal, envIdeal)
+  | k + 1 =>
+    let advAct := adv hist advPool 0
+    let (tickIds, nextNet, nextId', nextPool, nextReal, nextIdeal) :=
+      stepActiveNetwork G maxCap net nextId advPool envReal envIdeal (sched 0) advAct
+    let (restTrace, finId, finReal, finIdeal) :=
+      runActiveNetwork G maxCap k nextNet nextId' nextPool (hist ++ [tickIds])
+        nextReal nextIdeal (fun i => sched i.succ) (fun h p i => adv h p i.succ)
+    (tickIds :: restTrace, finId, finReal, finIdeal)
+
+/-- На одном такте активного противника инвариант `ValidAdvEnv` сохраняется. -/
+public lemma stepActiveNetworkInvariant {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+    (maxCap : ℕ) (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (actions : Fin N → AppAction)
+    (hActs : ∀ u : Fin N, ValidAction ck (actions u))
+    (advAct : ActiveAdversaryAction N L)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) :
+    let res := stepActiveNetwork G maxCap net nextId advPool envReal envIdeal actions advAct
+    ValidAdvEnv ck res.2.2.1 res.2.2.2.2.1 res.2.2.2.2.2 := by
+  simp only [stepActiveNetwork]
+  suffices hFold : ∀ (us : List (Fin N))
+      (init : List (Fin N × PacketId) × SymNetworkState N × PacketId ×
+        PacketEnv L × PacketEnv L),
+      ValidAdvEnv ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 →
+      let r := us.foldl
+        (fun acc u =>
+          let (emitted, curNet, curId, curReal, curIdeal) := acc
+          let (pktId, nextNode, nextId', nextReal) :=
+            stepSymNode maxCap (curNet u) (actions u) curId curReal
+          let (_, _, _, nextIdeal) :=
+            stepSymNode maxCap (curNet u) none curId curIdeal
+          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+          (emitted ++ [(u, pktId)], updatedNet, nextId', nextReal, nextIdeal))
+        init
+      ValidAdvEnv ck r.2.2.1 r.2.2.2.1 r.2.2.2.2 by
+    have hNodes := hFold (List.finRange N) ([], net, nextId, envReal, envIdeal) hEnv
+    exact applyAdvInjectionsValid ck maxCap _ _ _ _ advAct.inject hNodes
+  intro us
+  induction us with
+  | nil => intro init h; exact h
+  | cons u rest ih =>
+    intro init h
+    simp only [List.foldl_cons]
+    apply ih
+    have hAct := hActs u
+    dsimp only [stepSymNode, appStepSymNode]
+    cases hu : actions u with
+    | none =>
+      have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+        uniformCipher uniformCipher (compIndistRefl ck _)
+      cases hq : (init.2.1 u).queue with
+      | nil =>
+        exact validAdvEnvAlloc ck _ _ _ hAlloc1
+          uniformCipher uniformCipher (compIndistRefl ck _)
+      | cons hd tl =>
+        exact hAlloc1
+    | some km =>
+      simp only [hu, ValidAction] at hAct
+      by_cases hlt : (init.2.1 u).queue.length < maxCap
+      · simp only [hlt, ↓reduceIte]
+        have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+          (probEncrypt km.1 km.2) uniformCipher
+          (encryptIndistinguishable ck km.1 km.2 hAct)
+        cases hq : (init.2.1 u).queue ++ [init.2.2.1] with
+        | nil => simp at hq
+        | cons hd tl =>
+          cases hqOrig : (init.2.1 u).queue with
+          | nil =>
+            dsimp only
+            refine ⟨?_, ?_⟩
+            · intro id
+              unfold allocPacket
+              by_cases hId : id = init.2.2.1 + 1
+              · rw [hId]
+                simp only [↓reduceIte]
+                have hNeq : init.2.2.1 + 1 ≠ init.2.2.1 := Nat.succ_ne_self _
+                simp only [hNeq, ↓reduceIte]
+                rw [(h.2 (init.2.2.1 + 1) (Nat.le_succ _)).1]
+                exact compIndistRefl ck _
+              · simp only [hId, ↓reduceIte]
+                exact hAlloc1.1 id
+            · intro id hid
+              have hLe1 : init.2.2.1 ≤ id := Nat.le_of_succ_le hid
+              have hNeq1 : id ≠ init.2.2.1 :=
+                Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hid)
+              unfold allocPacket
+              simp only [hNeq1, ↓reduceIte]
+              split
+              · exact ⟨(h.2 id hLe1).1, rfl⟩
+              · exact h.2 id hLe1
+          | cons hd0 tl0 =>
+            exact hAlloc1
+      · simp only [hlt, ↓reduceIte]
+        have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+          uniformCipher uniformCipher (compIndistRefl ck _)
+        cases hq : (init.2.1 u).queue with
+        | nil =>
+          exact validAdvEnvAlloc ck _ _ _ hAlloc1
+            uniformCipher uniformCipher (compIndistRefl ck _)
+        | cons hd tl =>
+          exact hAlloc1
+
+/-- Инвариант `ValidAdvEnv` сохраняется на протяжении всех `n` тактов атаки
+    активного MITM-противника. -/
+public theorem runActiveNetworkValidEnv {N L : ℕ} (G : NetworkGraph N) (ck : List Key)
+    (maxCap : ℕ) (n : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (hist : List (List PacketId))
+    (envReal envIdeal : PacketEnv L)
+    (sched : NetworkSchedule N n)
+    (adv : ActiveAdversary N L n)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal)
+    (hSched : ValidNetworkSchedule ck sched) :
+    let res := runActiveNetwork G maxCap n net nextId advPool hist envReal envIdeal sched adv
+    ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 := by
+  induction n generalizing net nextId advPool hist envReal envIdeal with
+  | zero => exact hEnv
+  | succ k ih =>
+    simp only [runActiveNetwork]
+    have hStep := stepActiveNetworkInvariant G ck maxCap net nextId advPool envReal envIdeal
+      (sched 0) (hSched 0) (adv hist advPool 0) hEnv
+    exact ih _ _ _ _ _ _ (fun i => sched i.succ) (fun h p i => adv h p i.succ)
+      hStep (fun i u => hSched i.succ u)
+
+public noncomputable def observeActiveAdversaryReal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) (adv : ActiveAdversary N L n) :
+    PMF (List (List (Ciphertext L))) :=
+  let (traceIds, _, finReal, _) :=
+    runActiveNetwork G maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  let maxBound := (traceIds.flatten.foldr max 0) + 1
+  (samplePool finReal maxBound).map (fun assign =>
+    traceIds.map (fun tick => tick.map assign))
+
+public noncomputable def observeActiveAdversaryIdeal {N : ℕ} (L : ℕ) (G : NetworkGraph N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) (adv : ActiveAdversary N L n) :
+    PMF (List (List (Ciphertext L))) :=
+  let (traceIds, _, _, finIdeal) :=
+    runActiveNetwork G maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  let maxBound := (traceIds.flatten.foldr max 0) + 1
+  (samplePool finIdeal maxBound).map (fun assign =>
+    traceIds.map (fun tick => tick.map assign))
+
+public lemma samplePoolAdvIndistinguishable {L : ℕ} (ck : List Key) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) (m : ℕ) :
+    CompIndist ck (samplePool envReal m) (samplePool envIdeal m) := by
+  induction m with
+  | zero => exact compIndistRefl ck _
+  | succ k ih =>
+    simp only [samplePool]
+    apply compIndistBind ih
+    intro assign
+    apply compIndistBind (hEnv.1 k)
+    intro pkt
+    exact compIndistRefl ck _
+
+/-- **Теорема 13 (Active MITM & Packet Injection Unobservability):** -/
+public theorem activeAdversaryUnobservable {N : ℕ} (L : ℕ) (G : NetworkGraph N)
+    (ck : List Key) (maxCap : ℕ) (n : ℕ)
+    (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n)
+    (hSched : ValidNetworkSchedule ck sched)
+    (adv : ActiveAdversary N L n) :
+    CompIndist ck
+      (observeActiveAdversaryReal L G maxCap n initNet sched adv)
+      (observeActiveAdversaryIdeal L G maxCap n initNet sched adv) := by
+  simp only [observeActiveAdversaryReal, observeActiveAdversaryIdeal, PMF.map]
+  set res := runActiveNetwork G maxCap n initNet 0 [] []
+    (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  have hValid : ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 :=
+    runActiveNetworkValidEnv G ck maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv (validAdvEnvInit ck) hSched
+  set bound := (res.1.flatten.foldr max 0) + 1
+  apply compIndistBind (samplePoolAdvIndistinguishable ck res.2.1 res.2.2.1 res.2.2.2 hValid bound)
+  intro assign
+  exact compIndistRefl ck _
+
 end
 
 end QBnet

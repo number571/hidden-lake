@@ -20,17 +20,18 @@
 4. **Скрытая адаптивная связка «запрос–ответ» (`Payload64`):** корреляция запросов (`isResponse = false`, `headAction`) и адаптивных ответов (`isResponse = true`) скрыта внутри зашифрованной полезной нагрузки.
 
 ### Структура файлов
-* `Mproof/QBnet.lean` — формальная модель узла, вычислительные криптографические примитивы (`IND$-CPA` + `IK-CPA`), сетевой граф, индуктивное определение путей (`IsPath`), символическая многотактовая симуляция ретрансляции (`PacketId`) и доказательства всех 14 теорем.
+* `Mproof/QBnet.lean` — формальная модель узла, вычислительные криптографические примитивы (`IND$-CPA` + `IK-CPA`), сетевой граф, индуктивное определение путей (`IsPath`), символическая многотактовая симуляция ретрансляции и активного MITM-противника (`PacketId`, `ActiveAdversary`), а также доказательства всех 15 теорем.
 * `Mproof.lean` — проверочный скрипт, импортирующий модуль `QBnet` и верифицирующий отсутствие незакрытых заглушек (`sorry`) через `#print axioms`.
 
 ---
 
 ## 2. Модель угроз (Threat Model)
 
-Доказательства построены для **глобального адаптивного/инсайдерского наблюдателя**, обладающего следующими возможностями:
+Доказательства построены для **глобального активного адаптивного/инсайдерского противника**, обладающего следующими возможностями:
 * **Глобальное прослушивание сети:** противник видит все передаваемые по сети пакеты на всех рёбрах графа на каждом такте работы всех $N$ узлов, включая повторяющиеся шифртексты при flooding-рассылке.
 * **Адаптивное управление нагрузкой и ответами:** противник может инициировать произвольные динамические графики отправки сообщений (`Schedule`, `AdaptiveNetworkSchedule`), зависящие от всей предыдущей истории перехваченного трафика, провоцировать всплески активности и переполнения очередей (`maxCap`).
 * **Компрометация части узлов (Insider Adversary):** противник может контролировать произвольное подмножество узлов сети, владеть их приватными ключами (`corruptedKeys`) и пытаться расшифровать каждый перехваченный пакет.
+* **Активное вмешательство в сеть (MITM / Dolev–Yao):** противник может перехватывать, выборочно отбрасывать, произвольно задерживать, повторно воспроизводить и инжектировать поддельные или спам-пакеты в очереди узлов (`ActiveAdversary`), провоцируя переполнения `ErrQueueLimit`.
 * **Произвольная топология сети:** граф соединений между $N$ узлами (`NetworkGraph N`) может содержать произвольные циклы.
 
 ---
@@ -89,6 +90,8 @@
     > Даже при дублировании конкретных шифртекстов по всем исходящим рёбрам графа $G$ и их детерминированной фильтрации через кэш `seen` у соседей, наблюдаемый эфир за такт ретрансляции вычислительно неотличим от полностью молчащей сети.
 14. **`globalFloodingIndistinguishable` и `globalFloodingReceiverAnonymity` (12a и 12b: Многотактовая ненаблюдаемость flooding-рассылки и анонимность получателя)**
     > На протяжении произвольного числа тактов $n$ глобальный пассивный наблюдатель, отслеживающий все повторы конкретных шифртекстов на всех рёбрах графа $G$ с детерминированной дедупликацией `seen`, не может отличить реальный многошаговый трафик от эталонной шумовой flooding-трассы, а также не может определить, общался ли отправитель $A$ с честным получателем $B$ ($k_B$) или $C$ ($k_C$).
+15. **`activeAdversaryUnobservable` (13: Ненаблюдаемость при активной MITM-атаке и инъекции пакетов)**
+    > Даже если активный адаптивный MITM-противник перехватывает, отбрасывает, задерживает, дублирует пакеты на любых рёбрах графа $G$ и инжектирует собственный спам-трафик в очереди узлов (провоцируя переполнение `ErrQueueLimit`), наблюдаемая им картина трафика остаётся вычислительно неотличимой от идеального мира, где все честные узлы передают исключительно случайный шум.
 
 ---
 
@@ -124,4 +127,5 @@ lake env lean Mproof.lean
 'QBnet.dedupRelayTickUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.globalFloodingIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.globalFloodingReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.activeAdversaryUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 ```

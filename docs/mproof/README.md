@@ -19,17 +19,18 @@ The Hidden Lake protocol ensures network participant anonymity and reliable mess
 4. **Hidden Adaptive Request–Response Binding (`Payload64`):** The correlation between requests (`isResponse = false`, `headAction`) and adaptive replies (`isResponse = true`) is concealed inside the encrypted payload.
 
 ### File Structure
-* `Mproof/QBnet.lean` — formal node model, computational cryptographic primitives (`IND$-CPA` + `IK-CPA`), network graph, inductive path definition (`IsPath`), symbolic multi-tick relay simulation (`PacketId`), and proofs of all 14 theorems.
+* `Mproof/QBnet.lean` — formal node model, computational cryptographic primitives (`IND$-CPA` + `IK-CPA`), network graph, inductive path definition (`IsPath`), symbolic multi-tick relay & active MITM simulation (`PacketId`, `ActiveAdversary`), and proofs of all 15 theorems.
 * `Mproof.lean` — verification script that imports the `QBnet` module and verifies the absence of unproven placeholders (`sorry`) via `#print axioms`.
 
 ---
 
 ## 2. Threat Model
 
-The proofs are constructed against a **global adaptive/insider adversary** with the following capabilities:
+The proofs are constructed against a **global active/adaptive/insider adversary** with the following capabilities:
 * **Global Network Eavesdropping:** The adversary observes all packets transmitted across all edges of the network at every tick for all $N$ nodes, including repeated ciphertexts generated during flooding.
 * **Adaptive Workload & Reply Control:** The adversary can trigger arbitrary dynamic application message-sending schedules (`Schedule`, `AdaptiveNetworkSchedule`) dependent on prior intercepted traffic history, inducing activity bursts and queue overflows (`maxCap`).
 * **Node Compromise (Insider Adversary):** The adversary may control an arbitrary subset of network nodes, possess their decryption keys (`corruptedKeys`), and attempt to decrypt every intercepted packet.
+* **Active Network Manipulation (MITM / Dolev–Yao):** The adversary may intercept, selectively drop, arbitrarily delay, replay, and inject forged or spam ciphertexts into node queues (`ActiveAdversary`) to induce `ErrQueueLimit` overflows.
 * **Arbitrary Network Topology:** The connection graph among $N$ nodes (`NetworkGraph N`) may contain arbitrary cycles.
 
 ---
@@ -88,6 +89,8 @@ All proofs have been verified to be free of extraneous axioms (`sorryAx`). Aside
     > Even when identical concrete ciphertexts are duplicated across all outgoing edges of graph $G$ and deterministically filtered via each neighbor's `seen` cache, the single-tick network emission trace is computationally indistinguishable from a silent network.
 14. **`globalFloodingIndistinguishable` & `globalFloodingReceiverAnonymity` (12a & 12b: Multi-Tick Global Flooding Unobservability & Receiver Anonymity)**
     > Across an arbitrary number of ticks $n$, a global passive observer tracking exact repeated ciphertexts across all edges of graph $G$ with deterministic `seen` deduplication cannot distinguish real multi-hop traffic from ideal noise flooding, nor distinguish whether sender $A$ communicated with honest recipient $B$ ($k_B$) or $C$ ($k_C$).
+15. **`activeAdversaryUnobservable` (13: Active MITM & Packet Injection Unobservability)**
+    > Even when an active adaptive MITM adversary intercepts, drops, delays, replays packets across any edges of graph $G$, and injects arbitrary spam traffic into node queues to trigger `ErrQueueLimit` overflows, the observed network trace remains computationally indistinguishable from an ideal world where all honest nodes emit pure noise.
 
 ---
 
@@ -123,4 +126,5 @@ lake env lean Mproof.lean
 'QBnet.dedupRelayTickUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.globalFloodingIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.globalFloodingReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.activeAdversaryUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
 ```
