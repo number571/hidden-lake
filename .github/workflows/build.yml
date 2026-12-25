@@ -1,27 +1,36 @@
-name: build
+name: Hidden Lake
 
 on:
   push:
     branches: ["master", "develop"]
 jobs:
   build:
+    name: Lint & Test Project
     runs-on: ubuntu-22.04
+
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-go@v2
-      with:
-          go-version: 1.26.0
-    - name: Apps installing...
-      run: |
-        sudo apt-get update && sudo apt-get install -y wget
-        PROTOC_VERSION="36.1"
-        wget "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
-        unzip -q "protoc-${PROTOC_VERSION}-linux-x86_64.zip" -d "$HOME/.local"
-        echo "$HOME/.local/bin" >> $GITHUB_PATH
-        echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
-    - name: Hidden-Lake deps installing...
-      run: make install-deps
-    - name: Hidden-Lake check hashsum...
-      run: make check-hashsum
-    - name: Hidden-Lake lint/test running...
-      run: make lint-run test-run
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup golang...
+        uses: actions/setup-go@v2
+        with:
+            go-version: 1.26.0
+          
+      - name: Apps installing...
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget
+          PROTOC_VERSION="36.1"
+          wget "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          unzip -q "protoc-${PROTOC_VERSION}-linux-x86_64.zip" -d "$HOME/.local"
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+      - name: Hidden-Lake deps installing...
+        run: make install-deps
+
+      - name: Hidden-Lake check hashsum...
+        run: make check-hashsum
+        
+      - name: Hidden-Lake lint/test running...
+        run: make lint-run test-run
