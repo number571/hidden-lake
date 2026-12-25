@@ -37,7 +37,7 @@
 | Аксиома | Тип | Смысл в модели |
 | :--- | :--- | :--- |
 | `uniformCipher` | `PMF (Ciphertext L)` | Равномерное распределение вероятностей на множестве шифртекстов фиксированной длины L бит. |
-| `probEncrypt` | `Key → Plaintext → PMF (Ciphertext L)` | Вероятностная функция шифрования (моделирует стек Layer 2: `ML-KEM-768` + `AES-GCM`). |
+| `probEncrypt` | `Key → Plaintext → PMF (Ciphertext L)` | Вероятностная функция шифрования (моделирует стек Layer 2). |
 | `encryptIndistinguishable` | `probEncrypt k m = uniformCipher` | **Аксиома неразличимости:** шифртекст любого сообщения для честного ключа неотличим от равномерного шума. |
 | `tryDecrypt` | `Key → Ciphertext L → Option Plaintext` | Функция попытки локальной расшифровки пакета приватным ключом узла. |
 | `decryptCorrect` | `c ∈ (probEncrypt pk m).support → tryDecrypt sk c = some m` | Корректность асимметричной расшифровки при использовании парных ключей `(pk, sk)`. |
