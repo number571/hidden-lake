@@ -122,7 +122,8 @@ There are a number of dependencies that are separate applications that provide a
 
 > [!WARNING]
 > The QB-problem does not hide your addresses (IP, PK) from other network participants, it hides the fact of your communication with its participants! If one of the subscribers (who was on the friends list) is compromised, the global observer will have information about your addresses and message history with this subscriber.
->
+
+> [!WARNING]
 > If a friend is compromised, the global observer will also have the opportunity to carry out active observations, which will be related to measuring the size of your queue and identifying additional connections with other network participants. To avoid this, it is recommended to set the `qbp_consumers` parameter in `hlk.yml`, which will be `>=` the number of friends.
 
 The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
@@ -151,7 +152,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 </table>
 
 > [!NOTE]
-> More information about Hidden Lake and QB-problem in research paper: [hidden_lake_anonymous_network.pdf](docs/hidden_lake_anonymous_network.pdf)
+> More information about Hidden Lake and QB-problem in white paper: [hidden_lake_anonymous_network.pdf](docs/hidden_lake_anonymous_network.pdf)
 
 ## List of applications
 
@@ -173,7 +174,7 @@ The Hidden Lake assigns the task of anonymity to the `QB-problem` (queue based).
 	* [HLA=udpdht](cmd/hla/hla-udpdht) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 	* [HLA=http](cmd/hla/hla-http) - adapts HL traffic over HTTP protocol
 	* [HLA=https](cmd/hla/hla-https) - adapts HL traffic over HTTPS protocol
-	* [HLA=meshtastic](cmd/hla/hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa protocol
+	* [HLA=meshtastic](cmd/hla/hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa radio communication
 
 ## Build and run
 

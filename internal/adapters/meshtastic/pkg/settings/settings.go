@@ -23,7 +23,7 @@ const (
 
 const (
 	CAppAdapterName = "meshtastic"
-	CAppDescription = "adapts HL traffic over Meshtastic/LoRa protocol"
+	CAppDescription = "adapts HL traffic over Meshtastic/LoRa radio communication"
 )
 
 const (

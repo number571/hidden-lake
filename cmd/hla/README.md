@@ -11,7 +11,7 @@
 1. [HLA=tcp](hla-tcp) - adapts HL traffic over TCP protocol
 2. [HLA=http](hla-http) - adapts HL traffic over HTTP protocol
 3. [HLA=https](hla-https) - adapts HL traffic over HTTPS protocol
-4. [HLA=meshtastic](hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa protocol
+4. [HLA=meshtastic](hla-meshtastic) - adapts HL traffic over Meshtastic/LoRa radio communication
 5. [HLA=udpdht](hla-udpdht) - adapts HL traffic over Bittorrent/DHT protocol & UDP hole punching method
 6. [HLA=tor](hla-tor) - adapts HL traffic over Tor network
 
