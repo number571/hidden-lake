@@ -2,7 +2,9 @@
 
 [![Lean 4 Formal Verification](https://github.com/number571/hidden-lake/actions/workflows/lean-verify.yml/badge.svg)](https://github.com/number571/hidden-lake/actions/workflows/lean-verify.yml)
 
-**Language:** English | [Русский](README_RU.md)
+<p align="left">
+	<strong>English</strong> | <a href="README_RU.md">Русский</a>
+</p>
 
 Machine-checked formal proof of anonymity, traffic indistinguishability, broadcast termination, and guaranteed delivery properties for the **QB-net / Hidden Lake** protocol (*Queue-Based Problem*), implemented in the **Lean 4** interactive theorem prover using the **Mathlib** library.
 

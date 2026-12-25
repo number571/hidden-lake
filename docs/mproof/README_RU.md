@@ -2,7 +2,9 @@
 
 [![Lean 4 Formal Verification](https://github.com/number571/hidden-lake/actions/workflows/lean-verify.yml/badge.svg)](https://github.com/number571/hidden-lake/actions/workflows/lean-verify.yml)
 
-**Language:** Русский | [English](README.md)
+<p align="left">
+	<a href="README.md">English</a> | <strong>Русский</strong>
+</p>
 
 Машинно-проверяемое формальное доказательство свойств анонимности, неразличимости трафика, завершаемости рассылки и гарантированной доставки для протокола **QB-net / Hidden Lake** (*Queue-Based Problem*), выполненное в интерактивном доказателе теорем **Lean 4** с использованием библиотеки **Mathlib**.
 
