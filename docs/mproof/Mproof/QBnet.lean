@@ -417,8 +417,8 @@ public theorem networkTrafficIndistinguishable {N L : ℕ} (maxCap : ℕ) (n : �
 
 /-- **Теорема 5 (Receiver Anonymity / Неразличимость получателя):**
     Пусть узел `sender` отправляет сообщение `m` в такт `0`:
-    - В сценарии 1 (`schedB`) пакет шифруется публичным ключом получателя `k_B`.
-    - В сценарии 2 (`schedC`) пакет шифруется публичным ключом получателя `k_C`.
+    - В сценарии 1 (`schedB`) пакет шифруется ключом получателя `k_B`.
+    - В сценарии 2 (`schedC`) пакет шифруется ключом получателя `k_C`.
     Для глобального наблюдателя сети распределения трафика в обоих сценариях
     абсолютно идентичны (преимущество противника = 0). -/
 public theorem receiverAnonymity {N L : ℕ} (maxCap : ℕ) (n : ℕ)
@@ -491,7 +491,7 @@ public axiom tryDecrypt {L : ℕ} : Key → Ciphertext L → Option Plaintext
 
 /-- Инсайдерское представление сети (Insider View):
     противник видит все пакеты в сети, а также пытается расшифровать каждый пакет
-    приватными ключами всех скомпрометированных узлов `corruptedKeys`. -/
+    ключами всех скомпрометированных узлов `corruptedKeys`. -/
 public noncomputable def insiderObserveTick {L : ℕ} (corruptedKeys : List Key)
     (pkts : List (Ciphertext L)) :
     List (Ciphertext L × List (Option Plaintext)) :=
@@ -506,7 +506,7 @@ public noncomputable def observeInsiderTrace {N L : ℕ} (maxCap : ℕ) (n : ℕ
     (fun trace => trace.map (insiderObserveTick corruptedKeys))
 
 /-- **Теорема 7 (Insider Receiver Anonymity):**
-    Даже если противник контролирует произвольный набор узлов со списком приватных
+    Даже если противник контролирует произвольный набор узлов со списком
     ключей `corruptedKeys` и пытается расшифровать ими каждый перехваченный пакет,
     сценарии «`sender` пишет `bob` (`k_B`)» и «`sender` пишет `carol` (`k_C`)»
     остаются абсолютно неразличимыми при условии `k_B, k_C ∉ corrupted`. -/
@@ -700,9 +700,9 @@ public axiom decryptCorrect {L : ℕ} (pk sk : Key) (m : Plaintext) (c : Ciphert
 
 /-- **Теорема 10 (Guaranteed Delivery & Decryption / Гарантированная доставка):**
     Если в сети из `N` узлов существует путь длины `k ≤ N` от отправителя `origin`
-    к получателю `target`, а пакет `c` зашифрован публичным ключом получателя `pk_target`,
+    к получателю `target`, а пакет `c` зашифрован ключом получателя `pk_target`,
     то не более чем за `N` тактов ретрансляции пакет гарантированно достигнет `target`
-    и будет успешно расшифрован его приватным ключом `sk_target`. -/
+    и будет успешно расшифрован его ключом `sk_target`. -/
 public theorem guaranteedDelivery {N L : ℕ} (G : NetworkGraph N) (origin target : Fin N)
     (k : ℕ) (hk : k ≤ N) (hPath : IsPath G origin target k)
     (pk_target sk_target : Key) (m : Plaintext) (c : Ciphertext L)
