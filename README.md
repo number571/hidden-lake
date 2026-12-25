@@ -72,6 +72,10 @@
 	About project
 </h2>
 
+<p align="left">
+	<strong>English</strong> | <a href="README_RU.md">Русский</a>
+</p>
+
 > [!IMPORTANT]
 > The project is being actively developed, the implementation of some details may change over time. More information about the changes can be obtained from the [CHANGELOG.md](CHANGELOG.md) file.
 
