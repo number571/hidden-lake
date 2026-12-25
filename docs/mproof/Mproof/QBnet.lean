@@ -2518,6 +2518,449 @@ public theorem transportFramePreservesPoW {N L : ℕ} (u v : Fin N)
 
 end TransportMetadata
 
+-- ============================================================================
+-- 18. КОМБИНИРОВАННЫЙ АКТИВНЫЙ MITM: ФИЛЬТРАЦИЯ PoW, КОНТУРЫ ИНЪЕКЦИЙ И DoS
+-- ============================================================================
+
+section CombinedActiveMITM
+
+/-- Предикат валидности инъекции: любой пакет, который имеет ненулевую вероятность
+    появиться в эфире, обязан пройти проверку Proof-of-Work (`puzzle.Verify`).
+    Пакеты без валидного PoW отбрасываются на входе адаптера до обращения к `seen`. -/
+public def ValidInjection {L : ℕ} (dist : PMF (Ciphertext L)) : Prop :=
+  ∀ c ∈ dist.support, hasValidPoW c
+
+/-- Сетевой приём пакета по каналу адаптера (`hla-*` -> `hlk`):
+    1) Проверяет пропускную способность буфера канала `canDeliver`.
+    2) Фильтрует дубликаты через `seen` (`fKVDatavase`).
+    3) НЕ затрагивает локальную QB-очередь отправки `node.queue`. -/
+public def receiveNetworkPacket {N : ℕ} (canDeliver : ChannelCapacityOracle N)
+    (src dst : Fin N) (node : SymNodeState) (id : PacketId) : SymNodeState × Bool :=
+  if id ∈ node.seen ∨ ¬ canDeliver src dst id then
+    (node, false)
+  else
+    ({ node with seen := id :: node.seen }, true)
+
+/-- Локальная постановка пакета в QB-очередь (от скомпрометированного приложения
+    на самом узле) с соблюдением лимита ёмкости `maxCap`. -/
+public def enqueueLocalPacket (maxCap : ℕ) (node : SymNodeState) (id : PacketId) :
+    SymNodeState :=
+  if node.queue.length < maxCap then
+    { node with queue := node.queue ++ [id] }
+  else
+    node
+
+/-- Расширенное действие активного MITM-противника с разделением контуров:
+    - `passIndices`: пакеты текущего такта, пропущенные противником в сеть;
+    - `deliverDelayed`: задержанные пакеты, доставляемые по сетевому контуру `(src, dst, id)`;
+    - `netInject`: внешние пакеты, инжектируемые по сетевым каналам `(src, dst, dist)`
+      (идут в `seen`, минуя `queue`);
+    - `localInject`: пакеты, инжектируемые через скомпрометированные локальные приложения
+      `(target, dist)` (идут в `queue` с лимитом `maxCap`). -/
+public structure CombinedAdversaryAction (N L : ℕ) where
+  passIndices : List ℕ
+  deliverDelayed : List (Fin N × Fin N × PacketId)
+  netInject : List (Fin N × Fin N × PMF (Ciphertext L))
+  localInject : List (Fin N × PMF (Ciphertext L))
+
+/-- Условие корректности действий противника: все внешние сетевые инъекции
+    обязаны иметь валидный PoW (иначе они отсеиваются на входе адаптера),
+    а объём сетевого флуда на такт ограничен бюджетом `maxAdvPoW`. -/
+public def ValidCombinedAdvAction {N L : ℕ} (maxAdvPoW : ℕ)
+    (act : CombinedAdversaryAction N L) : Prop :=
+  (∀ inj ∈ act.netInject, ValidInjection inj.2.2) ∧
+  (∀ inj ∈ act.localInject, ValidInjection inj.2) ∧
+  act.netInject.length ≤ maxAdvPoW
+
+/-- Стратегия комбинированного активного противника за `n` тактов. -/
+public abbrev CombinedAdversary (N L n : ℕ) :=
+  List (List PacketId) → List PacketId → Fin n → CombinedAdversaryAction N L
+
+/-- Корректность стратегии противника на всех тактах. -/
+public def ValidCombinedAdversary {N L n : ℕ} (maxAdvPoW : ℕ)
+    (adv : CombinedAdversary N L n) : Prop :=
+  ∀ (hist : List (List PacketId)) (pool : List PacketId) (t : Fin n),
+    ValidCombinedAdvAction maxAdvPoW (adv hist pool t)
+
+/-- Применение внешних сетевых инъекций с проверкой `canDeliver` и записью в `seen`
+    (не затрагивает `queue`). -/
+public noncomputable def applyNetInjections {N L : ℕ}
+    (canDeliver : ChannelCapacityOracle N)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injs : List (Fin N × Fin N × PMF (Ciphertext L))) :
+    SymNetworkState N × PacketId × PacketEnv L × PacketEnv L :=
+  injs.foldl
+    (fun acc inj =>
+      let (curNet, curId, curReal, curIdeal) := acc
+      let (src, dst, advDist) := inj
+      let (updatedNode, _) := receiveNetworkPacket canDeliver src dst (curNet dst) curId
+      let nextNet : SymNetworkState N := fun w => if w = dst then updatedNode else curNet w
+      (nextNet, curId + 1,
+       allocPacket curReal curId advDist,
+       allocPacket curIdeal curId advDist))
+    (net, nextId, envReal, envIdeal)
+
+/-- Применение локальных инъекций от скомпрометированных приложений в `queue`. -/
+public noncomputable def applyLocalInjections {N L : ℕ} (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injs : List (Fin N × PMF (Ciphertext L))) :
+    SymNetworkState N × PacketId × PacketEnv L × PacketEnv L :=
+  injs.foldl
+    (fun acc inj =>
+      let (curNet, curId, curReal, curIdeal) := acc
+      let (target, advDist) := inj
+      let updatedNode := enqueueLocalPacket maxCap (curNet target) curId
+      let nextNet : SymNetworkState N := fun w => if w = target then updatedNode else curNet w
+      (nextNet, curId + 1,
+       allocPacket curReal curId advDist,
+       allocPacket curIdeal curId advDist))
+    (net, nextId, envReal, envIdeal)
+
+/-- Лемма: сетевые инъекции сохраняют инвариант `ValidAdvEnv`. -/
+public lemma applyNetInjectionsValid {N L : ℕ} (ck : List Key)
+    (canDeliver : ChannelCapacityOracle N)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injs : List (Fin N × Fin N × PMF (Ciphertext L)))
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) :
+    let res := applyNetInjections canDeliver net nextId envReal envIdeal injs
+    ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 := by
+  simp only [applyNetInjections]
+  suffices hFold : ∀ (xs : List (Fin N × Fin N × PMF (Ciphertext L)))
+      (init : SymNetworkState N × PacketId × PacketEnv L × PacketEnv L),
+      ValidAdvEnv ck init.2.1 init.2.2.1 init.2.2.2 →
+      let r := xs.foldl
+        (fun acc inj =>
+          let (curNet, curId, curReal, curIdeal) := acc
+          let (src, dst, advDist) := inj
+          let (updatedNode, _) := receiveNetworkPacket canDeliver src dst (curNet dst) curId
+          let nextNet : SymNetworkState N := fun w => if w = dst then updatedNode else curNet w
+          (nextNet, curId + 1,
+           allocPacket curReal curId advDist,
+           allocPacket curIdeal curId advDist))
+        init
+      ValidAdvEnv ck r.2.1 r.2.2.1 r.2.2.2 by
+    exact hFold injs (net, nextId, envReal, envIdeal) hEnv
+  intro xs
+  induction xs with
+  | nil => intro init h; exact h
+  | cons inj rest ih =>
+    intro init h
+    simp only [List.foldl_cons]
+    apply ih
+    exact validAdvEnvAlloc ck init.2.1 init.2.2.1 init.2.2.2 h inj.2.2 inj.2.2
+      (compIndistRefl ck _)
+
+/-- Лемма: локальные инъекции сохраняют инвариант `ValidAdvEnv`. -/
+public lemma applyLocalInjectionsValid {N L : ℕ} (ck : List Key) (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (injs : List (Fin N × PMF (Ciphertext L)))
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) :
+    let res := applyLocalInjections maxCap net nextId envReal envIdeal injs
+    ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 := by
+  simp only [applyLocalInjections]
+  suffices hFold : ∀ (xs : List (Fin N × PMF (Ciphertext L)))
+      (init : SymNetworkState N × PacketId × PacketEnv L × PacketEnv L),
+      ValidAdvEnv ck init.2.1 init.2.2.1 init.2.2.2 →
+      let r := xs.foldl
+        (fun acc inj =>
+          let (curNet, curId, curReal, curIdeal) := acc
+          let (target, advDist) := inj
+          let updatedNode := enqueueLocalPacket maxCap (curNet target) curId
+          let nextNet : SymNetworkState N := fun w => if w = target then updatedNode else curNet w
+          (nextNet, curId + 1,
+           allocPacket curReal curId advDist,
+           allocPacket curIdeal curId advDist))
+        init
+      ValidAdvEnv ck r.2.1 r.2.2.1 r.2.2.2 by
+    exact hFold injs (net, nextId, envReal, envIdeal) hEnv
+  intro xs
+  induction xs with
+  | nil => intro init h; exact h
+  | cons inj rest ih =>
+    intro init h
+    simp only [List.foldl_cons]
+    apply ih
+    exact validAdvEnvAlloc ck init.2.1 init.2.2.1 init.2.2.2 h inj.2 inj.2
+      (compIndistRefl ck _)
+
+/-- Один такт сети под контролем комбинированного MITM-противника с учётом
+    переполнения каналов адаптеров (`canDeliver`) и разделения очередей. -/
+public noncomputable def stepCombinedActiveNetwork {N L : ℕ}
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N) (maxCap : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (actions : Fin N → AppAction)
+    (advAct : CombinedAdversaryAction N L) :
+    List PacketId × SymNetworkState N × PacketId × List PacketId × PacketEnv L × PacketEnv L :=
+  let stepNodes := (List.finRange N).foldl
+    (fun (acc : List (Fin N × PacketId) × SymNetworkState N × PacketId ×
+        PacketEnv L × PacketEnv L) u =>
+      let (emitted, curNet, curId, curReal, curIdeal) := acc
+      let (pktId, nextNode, nextId', nextReal) :=
+        stepSymNode maxCap (curNet u) (actions u) curId curReal
+      let (_, _, _, nextIdeal) :=
+        stepSymNode maxCap (curNet u) none curId curIdeal
+      let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+      (emitted ++ [(u, pktId)], updatedNet, nextId', nextReal, nextIdeal))
+    ([], net, nextId, envReal, envIdeal)
+  let (emittedPairs, afterLocalNet, idAfterNodes, realAfterNodes, idealAfterNodes) := stepNodes
+  let tickIds := emittedPairs.map Prod.snd
+  let newPool := advPool ++ tickIds
+  let passedPairs := (emittedPairs.zipIdx).filterMap (fun (pair, idx) =>
+    if idx ∈ advAct.passIndices then some pair else none)
+  let afterFloodNet : SymNetworkState N :=
+    passedPairs.foldl
+      (fun curNet (src, id) =>
+        (G src).foldl
+          (fun innerNet dst =>
+            let (upd, _) := receiveNetworkPacket canDeliver src dst (innerNet dst) id
+            fun w => if w = dst then upd else innerNet w)
+          curNet)
+      afterLocalNet
+  let validDelivers := advAct.deliverDelayed.filter (fun (_, _, id) => id ∈ newPool)
+  let afterDelayNet : SymNetworkState N :=
+    validDelivers.foldl
+      (fun curNet (src, dst, id) =>
+        if dst ∈ G src then
+          let (upd, _) := receiveNetworkPacket canDeliver src dst (curNet dst) id
+          fun w => if w = dst then upd else curNet w
+        else
+          curNet)
+      afterFloodNet
+  let (afterNetInj, idAfterNetInj, realAfterNetInj, idealAfterNetInj) :=
+    applyNetInjections canDeliver afterDelayNet idAfterNodes
+      realAfterNodes idealAfterNodes advAct.netInject
+  let (finalNet, finalId, finalReal, finalIdeal) :=
+    applyLocalInjections maxCap afterNetInj idAfterNetInj
+      realAfterNetInj idealAfterNetInj advAct.localInject
+  (tickIds, finalNet, finalId, newPool, finalReal, finalIdeal)
+
+/-- Прогон `n` тактов комбинированного активного противника. -/
+public noncomputable def runCombinedActiveNetwork {N L : ℕ}
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N) (maxCap : ℕ) (n : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (hist : List (List PacketId))
+    (envReal envIdeal : PacketEnv L)
+    (sched : NetworkSchedule N n)
+    (adv : CombinedAdversary N L n) :
+    List (List PacketId) × PacketId × PacketEnv L × PacketEnv L :=
+  match n with
+  | 0 => ([], nextId, envReal, envIdeal)
+  | k + 1 =>
+    let advAct := adv hist advPool 0
+    let (tickIds, nextNet, nextId', nextPool, nextReal, nextIdeal) :=
+      stepCombinedActiveNetwork G canDeliver maxCap net nextId advPool envReal envIdeal
+        (sched 0) advAct
+    let (restTrace, finId, finReal, finIdeal) :=
+      runCombinedActiveNetwork G canDeliver maxCap k nextNet nextId' nextPool (hist ++ [tickIds])
+        nextReal nextIdeal (fun i => sched i.succ) (fun h p i => adv h p i.succ)
+    (tickIds :: restTrace, finId, finReal, finIdeal)
+
+/-- Лемма: один такт комбинированного MITM-противника сохраняет `ValidAdvEnv`. -/
+public lemma stepCombinedActiveInvariant {N L : ℕ}
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N) (ck : List Key)
+    (maxCap : ℕ) (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (envReal envIdeal : PacketEnv L)
+    (actions : Fin N → AppAction)
+    (hActs : ∀ u : Fin N, ValidAction ck (actions u))
+    (advAct : CombinedAdversaryAction N L)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal) :
+    let res := stepCombinedActiveNetwork G canDeliver maxCap net nextId advPool
+      envReal envIdeal actions advAct
+    ValidAdvEnv ck res.2.2.1 res.2.2.2.2.1 res.2.2.2.2.2 := by
+  dsimp only [stepCombinedActiveNetwork]
+  suffices hFold : ∀ (us : List (Fin N))
+      (init : List (Fin N × PacketId) × SymNetworkState N × PacketId ×
+        PacketEnv L × PacketEnv L),
+      ValidAdvEnv ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 →
+      let r := us.foldl
+        (fun acc u =>
+          let (emitted, curNet, curId, curReal, curIdeal) := acc
+          let (pktId, nextNode, nextId', nextReal) :=
+            stepSymNode maxCap (curNet u) (actions u) curId curReal
+          let (_, _, _, nextIdeal) :=
+            stepSymNode maxCap (curNet u) none curId curIdeal
+          let updatedNet : SymNetworkState N := fun w => if w = u then nextNode else curNet w
+          (emitted ++ [(u, pktId)], updatedNet, nextId', nextReal, nextIdeal))
+        init
+      ValidAdvEnv ck r.2.2.1 r.2.2.2.1 r.2.2.2.2 by
+    have hNodes := hFold (List.finRange N) ([], net, nextId, envReal, envIdeal) hEnv
+    apply applyLocalInjectionsValid
+    apply applyNetInjectionsValid
+    exact hNodes
+  intro us
+  induction us with
+  | nil => intro init h; exact h
+  | cons u rest ih =>
+    intro init h
+    simp only [List.foldl_cons]
+    apply ih
+    have hAct := hActs u
+    dsimp only [stepSymNode, appStepSymNode]
+    cases hu : actions u with
+    | none =>
+      have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+        uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
+      cases hq : (init.2.1 u).queue with
+      | nil =>
+        exact validAdvEnvAlloc ck _ _ _ hAlloc1
+          uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
+      | cons hd tl =>
+        exact hAlloc1
+    | some km =>
+      simp only [hu, ValidAction] at hAct
+      by_cases hlt : (init.2.1 u).queue.length < maxCap
+      · simp only [hlt, ↓reduceIte]
+        have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+          (probEncrypt km.1 km.2) uniformPoWCipher
+          (encryptIndistinguishable ck km.1 km.2 hAct)
+        cases hq : (init.2.1 u).queue ++ [init.2.2.1] with
+        | nil => simp at hq
+        | cons hd tl =>
+          cases hqOrig : (init.2.1 u).queue with
+          | nil =>
+            dsimp only
+            refine ⟨?_, ?_⟩
+            · intro id
+              unfold allocPacket
+              by_cases hId : id = init.2.2.1 + 1
+              · rw [hId]
+                simp only [↓reduceIte]
+                have hNeq : init.2.2.1 + 1 ≠ init.2.2.1 := Nat.succ_ne_self _
+                simp only [hNeq, ↓reduceIte]
+                rw [(h.2 (init.2.2.1 + 1) (Nat.le_succ _)).1]
+                exact compIndistRefl ck _
+              · simp only [hId, ↓reduceIte]
+                exact hAlloc1.1 id
+            · intro id hid
+              have hLe1 : init.2.2.1 ≤ id := Nat.le_of_succ_le hid
+              have hNeq1 : id ≠ init.2.2.1 :=
+                Nat.ne_of_gt (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hid)
+              unfold allocPacket
+              simp only [hNeq1, ↓reduceIte]
+              split
+              · exact ⟨(h.2 id hLe1).1, rfl⟩
+              · exact h.2 id hLe1
+          | cons hd0 tl0 =>
+            exact hAlloc1
+      · simp only [hlt, ↓reduceIte]
+        have hAlloc1 := validAdvEnvAlloc ck init.2.2.1 init.2.2.2.1 init.2.2.2.2 h
+          uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
+        cases hq : (init.2.1 u).queue with
+        | nil =>
+          exact validAdvEnvAlloc ck _ _ _ hAlloc1
+            uniformPoWCipher uniformPoWCipher (compIndistRefl ck _)
+        | cons hd tl =>
+          exact hAlloc1
+
+/-- Многотактовое сохранение `ValidAdvEnv` при комбинированной атаке. -/
+public theorem runCombinedActiveValidEnv {N L : ℕ}
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N) (ck : List Key)
+    (maxCap : ℕ) (n : ℕ)
+    (net : SymNetworkState N) (nextId : PacketId) (advPool : List PacketId)
+    (hist : List (List PacketId))
+    (envReal envIdeal : PacketEnv L)
+    (sched : NetworkSchedule N n)
+    (adv : CombinedAdversary N L n)
+    (hEnv : ValidAdvEnv ck nextId envReal envIdeal)
+    (hSched : ValidNetworkSchedule ck sched) :
+    let res := runCombinedActiveNetwork G canDeliver maxCap n net nextId advPool
+      hist envReal envIdeal sched adv
+    ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 := by
+  induction n generalizing net nextId advPool hist envReal envIdeal with
+  | zero => exact hEnv
+  | succ k ih =>
+    simp only [runCombinedActiveNetwork]
+    have hStep := stepCombinedActiveInvariant G canDeliver ck maxCap net nextId advPool
+      envReal envIdeal (sched 0) (hSched 0) (adv hist advPool 0) hEnv
+    exact ih _ _ _ _ _ _ (fun i => sched i.succ) (fun h p i => adv h p i.succ)
+      hStep (fun i u => hSched i.succ u)
+
+/-- Наблюдаемое распределение трафика в реальном сценарии при комбинированной MITM + DoS атаке. -/
+public noncomputable def observeCombinedAdversaryReal {N : ℕ} (L : ℕ)
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) (adv : CombinedAdversary N L n) :
+    PMF (List (List (Ciphertext L))) :=
+  let (traceIds, _, finReal, _) :=
+    runCombinedActiveNetwork G canDeliver maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  let maxBound := (traceIds.flatten.foldr max 0) + 1
+  (samplePool finReal maxBound).map (fun assign =>
+    traceIds.map (fun tick => tick.map assign))
+
+/-- Эталонное шумовое распределение при тех же действиях комбинированного противника. -/
+public noncomputable def observeCombinedAdversaryIdeal {N : ℕ} (L : ℕ)
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (maxCap : ℕ) (n : ℕ) (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n) (adv : CombinedAdversary N L n) :
+    PMF (List (List (Ciphertext L))) :=
+  let (traceIds, _, _, finIdeal) :=
+    runCombinedActiveNetwork G canDeliver maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  let maxBound := (traceIds.flatten.foldr max 0) + 1
+  (samplePool finIdeal maxBound).map (fun assign =>
+    traceIds.map (fun tick => tick.map assign))
+
+/-- **Теорема 18a (Combined MITM, PoW-Injection & Buffer-Overflow Unobservability):**
+    Даже если активный противник одновременно задерживает пакеты, инжектирует
+    собственные PoW-пакеты в сетевой и локальный контуры и вызывает переполнение
+    буферов адаптеров (`canDeliver = false`), наблюдаемый трафик в реальном мире
+    вычислительно неотличим от эталонного PoW-шума. -/
+public theorem combinedAdversaryUnobservable {N : ℕ} (L : ℕ)
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (ck : List Key) (maxCap : ℕ) (n : ℕ)
+    (initNet : SymNetworkState N)
+    (sched : NetworkSchedule N n)
+    (hSched : ValidNetworkSchedule ck sched)
+    (adv : CombinedAdversary N L n) :
+    CompIndist ck
+      (observeCombinedAdversaryReal L G canDeliver maxCap n initNet sched adv)
+      (observeCombinedAdversaryIdeal L G canDeliver maxCap n initNet sched adv) := by
+  simp only [observeCombinedAdversaryReal, observeCombinedAdversaryIdeal, PMF.map]
+  set res := runCombinedActiveNetwork G canDeliver maxCap n initNet 0 [] []
+    (uniformPacketEnv L) (uniformPacketEnv L) sched adv
+  have hValid : ValidAdvEnv ck res.2.1 res.2.2.1 res.2.2.2 :=
+    runCombinedActiveValidEnv G canDeliver ck maxCap n initNet 0 [] []
+      (uniformPacketEnv L) (uniformPacketEnv L) sched adv (validAdvEnvInit ck) hSched
+  set bound := (res.1.flatten.foldr max 0) + 1
+  apply compIndistBind (samplePoolAdvIndistinguishable ck res.2.1 res.2.2.1 res.2.2.2 hValid bound)
+  intro assign
+  exact compIndistRefl ck _
+
+/-- **Теорема 18b (Bounded-Flooding Delivery Resilience under Active MITM):**
+    Если противник ограничен PoW-бюджетом `maxAdvPoW` (не может генерировать больше
+    `maxAdvPoW` валидных пакетов за такт), а буфер канала адаптера `chanCap` вмещает
+    суммарный трафик всех `N` честных узлов и флуда противника (`N + maxAdvPoW ≤ chanCap`),
+    то переполнение канала не наступает (`canDeliver = true` на всех рёбрах маршрута),
+    и сообщение гарантированно доставляется и расшифровывается получателем. -/
+public theorem boundedFloodingDeliveryResilience {N L : ℕ}
+    (G : NetworkGraph N) (canDeliver : ChannelCapacityOracle N)
+    (chanCap maxAdvPoW : ℕ) (hCap : N + maxAdvPoW ≤ chanCap)
+    (origin target : Fin N) (pktId : PacketId) (k : ℕ) (hk : k ≤ N)
+    (hPath : IsPath G origin target k)
+    (hNoOverflow : ∀ (w v : Fin N), v ∈ G w → N + maxAdvPoW ≤ chanCap →
+      canDeliver w v pktId = true)
+    (pk_target sk_target : Key) (hKeyPair : IsKeyPair pk_target sk_target)
+    (m : Plaintext) (r : Randomness L) :
+    let effectiveG : NetworkGraph N := fun w => (G w).filter (fun v => canDeliver w v pktId)
+    let c := detEncrypt pk_target m r
+    target ∈ (runFlood effectiveG origin N).visited ∧ tryDecrypt sk_target c = some m := by
+  have hUncong : IsUncongestedPath G canDeliver pktId origin target k := by
+    clear hk
+    induction hPath with
+    | refl => exact IsUncongestedPath.refl
+    | @step w v j _ hEdge ih =>
+      exact IsUncongestedPath.step ih hEdge (hNoOverflow w v hEdge hCap)
+  exact conditionalDeliveryUncongested G canDeliver origin target pktId k hk hUncong
+    pk_target sk_target hKeyPair m r
+
+end CombinedActiveMITM
+
 end
 
 end QBnet

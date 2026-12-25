@@ -6,20 +6,21 @@
 	<strong>English</strong> | <a href="README_RU.md">Русский</a>
 </p>
 
-Machine-checked formal proof of computational anonymity, traffic indistinguishability, broadcast termination, deduplicated multi-tick relay security, and guaranteed delivery for the **QB-net / Hidden Lake** protocol (*Queue-Based Problem*), implemented in the **Lean 4** interactive theorem prover using the **Mathlib** library.
+Machine-checked formal proof of computational anonymity, traffic indistinguishability, broadcast termination, deduplicated multi-tick relay security, PoW throughput resilience, transport-layer metadata privacy, and guaranteed delivery under bounded DoS for the **QB-net / Hidden Lake** protocol (*Queue-Based Problem*), implemented in the **Lean 4** interactive theorem prover using the **Mathlib** library.
 
 ---
 
 ## 1. Overview and Project Architecture
 
-The Hidden Lake protocol ensures network participant anonymity and reliable message delivery through a combination of four mechanisms:
-1. **Constant-Rate Traffic:** At every tick $T$, a node transmits exactly one packet of fixed length $L$ bits — either a real message from its queue or cryptographic noise.
+The Hidden Lake protocol ensures network participant anonymity and reliable message delivery through a combination of five mechanisms:
+1. **Constant-Rate Traffic & PoW Noise Pool (`fRandPool`):** At every tick $T$, a node transmits one packet of fixed length $L$ bits satisfying Proof-of-Work (`hasValidPoW`) — either a real message from `mainQueue` or precomputed PoW noise from `randPool`.
 2. **Bounded Queue with Overflow Dropping (`ErrQueueLimit`):** When the maximum queue capacity `maxCap` is reached, new messages are dropped locally without altering external network behavior.
-3. **Blind Broadcast with Deduplication (`seen`):** Packets contain no plaintext recipient identifiers, are broadcast to all neighbors in the network graph, and are cached (`seen`) to prevent infinite routing loops and filter duplicate relays.
+3. **Blind Broadcast with Deduplication (`seen`):** Packets contain no plaintext recipient identifiers, are broadcast directly across all edges in the network graph (bypassing transit QB-queues), and are cached (`seen`) to prevent infinite routing loops and filter duplicate relays.
 4. **Hidden Adaptive Request–Response Binding (`Payload64`):** The correlation between requests (`isResponse = false`, `headAction`) and adaptive replies (`isResponse = true`) is concealed inside the encrypted payload.
+5. **Transport-Layer Framing & Edge Filtering (`WireFrame` / `puzzle.Verify`):** Packets are wrapped in static HTTP/TLS transport frames (`POST /adapter/produce`) and filtered by PoW validity and channel buffer capacity (`canDeliver`) at adapter boundaries.
 
 ### File Structure
-* `Mproof/QBnet.lean` — formal node model, computational cryptographic primitives (`IND$-CPA` + `IK-CPA`), network graph, inductive path definition (`IsPath`), symbolic multi-tick relay & active MITM simulation (`PacketId`, `ActiveAdversary`), asynchronous jitter & timing model (`TimedPacket`, `NetworkTimingProfile`), and proofs of all 16 theorem groups (17 theorems in total).
+* `Mproof/QBnet.lean` — formal node model, computational cryptographic primitives (`IND$-CPA` + `IK-CPA` + `hasValidPoW`), network graph, inductive path definitions (`IsPath`, `IsUncongestedPath`), symbolic multi-tick relay & combined active MITM/DoS simulation (`PacketId`, `ActiveAdversary`, `CombinedAdversary`), asynchronous jitter & timing model (`TimedPacket`, `NetworkTimingProfile`), PoW throughput budget (`TimedNodeState`), transport framing (`WireFrame`), and proofs of all **18 theorem groups (24 theorems in total)**.
 * `Mproof.lean` — verification script that imports the `QBnet` module and verifies the absence of unproven placeholders (`sorry`) via `#print axioms`.
 
 ---
@@ -27,10 +28,10 @@ The Hidden Lake protocol ensures network participant anonymity and reliable mess
 ## 2. Threat Model
 
 The proofs are constructed against a **global active/adaptive/insider adversary** with the following capabilities:
-* **Global Network Eavesdropping:** The adversary observes all packets transmitted across all edges of the network at every tick for all $N$ nodes, including repeated ciphertexts generated during flooding.
+* **Global Network Eavesdropping:** The adversary observes all packets transmitted across all edges of the network at every tick for all $N$ nodes, including repeated ciphertexts generated during flooding and static transport headers (`WireFrame`).
 * **Adaptive Workload & Reply Control:** The adversary can trigger arbitrary dynamic application message-sending schedules (`Schedule`, `AdaptiveNetworkSchedule`) dependent on prior intercepted traffic history, inducing activity bursts and queue overflows (`maxCap`).
 * **Node Compromise (Insider Adversary):** The adversary may control an arbitrary subset of network nodes, possess their decryption keys (`corruptedKeys`), and attempt to decrypt every intercepted packet.
-* **Active Network Manipulation (MITM / Dolev–Yao):** The adversary may intercept, selectively drop, arbitrarily delay, replay, and inject forged or spam ciphertexts into node queues (`ActiveAdversary`) to induce `ErrQueueLimit` overflows.
+* **Combined Active Network Manipulation & DoS (MITM / Dolev–Yao):** The adversary may intercept, selectively drop, arbitrarily delay, replay, and inject forged PoW-valid spam ciphertexts into both external network adapters and compromised local applications (`ActiveAdversary`, `CombinedAdversary`) to induce `ErrQueueLimit` or adapter channel buffer overflows (`canDeliver`).
 * **Arbitrary Network Topology:** The connection graph among $N$ nodes (`NetworkGraph N`) may contain arbitrary cycles.
 * **Timing Side-Channels & Network/OS Jitter:** The adversary records exact microsecond/nanosecond arrival timestamps (`TimedPacket`) for every transmitted packet across all nodes, attempting to correlate random network latency or OS scheduling jitter (`NetworkTimingProfile`) with message origination.
 
@@ -42,14 +43,17 @@ All proofs have been verified to be free of extraneous axioms (`sorryAx`). Aside
 
 | Axiom | Type | Meaning in the Model |
 | :--- | :--- | :--- |
-| `uniformCipher` | `PMF (Ciphertext L)` | Uniform probability distribution over the set of ciphertexts of fixed length $L$ bits. |
+| `hasValidPoW` | `Ciphertext L → Prop` | Proof-of-Work validity predicate (`pkg/crypto/puzzle`): packet hash meets network target difficulty. |
+| `uniformPoWCipher` | `PMF (Ciphertext L)` | Uniform probability distribution over valid-PoW ciphertexts of fixed length $L$ bits. |
+| `uniformPoWCipherValid` | `c ∈ uniformPoWCipher.support → hasValidPoW c` | Every sample from reference noise satisfies Proof-of-Work verification. |
 | `uniformRand` | `PMF (Randomness L)` | Uniform probability distribution over cryptographic nonces/IVs of length $L$ bits. |
 | `detEncrypt` | `Key → Plaintext → Randomness L → Ciphertext L` | Deterministic encryption algorithm parameterized by a nonce `r`. |
 | `tryDecrypt` | `Key → Ciphertext L → Option Plaintext` | Deterministic local decryption attempt using a node's key. |
-| `IsKeyPair` | `Key → Key → Prop` | Relation linking encryption and decryption keys (symmetric or asymmetric mode). |
+| `IsKeyPair` | `Key → Key → Prop` | Relation linking encryption and decryption keys (symmetric or hybrid mode). |
 | `decryptCorrect` | `IsKeyPair pk sk → tryDecrypt sk (detEncrypt pk m r) = some m` | Correctness of decryption with a matching key pair. |
+| `encryptValidPoW` | `hasValidPoW (detEncrypt k m r)` | Every encrypted packet satisfies Proof-of-Work verification. |
 | `CompIndist` | `List Key → PMF α → PMF α → Prop` | Computational indistinguishability relation relative to an adversary holding `corruptedKeys` (with reflexivity, symmetry, transitivity, and monadic bind closure `compIndistBind`). |
-| `encryptIndistinguishable` | `Uncompromised k ck → CompIndist ck (probEncrypt k m) uniformCipher` | **IND$-CPA + IK-CPA Axiom:** Encryption under any uncompromised key `k` is computationally indistinguishable from uniform noise, hiding both plaintext `m` and recipient key `k`. |
+| `encryptIndistinguishable` | `Uncompromised k ck → CompIndist ck (probEncrypt k m) uniformPoWCipher` | **IND$-CPA + IK-CPA Axiom:** Encryption under any uncompromised key `k` is computationally indistinguishable from valid-PoW uniform noise, hiding both plaintext `m` and recipient key `k`. |
 
 *(Note: Theorems 1, 8, 9, and 10b are proven **unconditionally** and do not depend on any cryptographic axioms).*
 
@@ -94,6 +98,14 @@ All proofs have been verified to be free of extraneous axioms (`sorryAx`). Aside
     > Even when an active adaptive MITM adversary intercepts, drops, delays, replays packets across any edges of graph $G$, and injects arbitrary spam traffic into node queues to trigger `ErrQueueLimit` overflows, the observed network trace remains computationally indistinguishable from an ideal world where all honest nodes emit pure noise.
 16. **`timedNetworkUnobservable` (14: Timing-Attack & Jitter Unobservability)**
     > Even when nodes experience random OS scheduling delays and network propagation jitter (`NetworkTimingProfile`) and a global observer records exact arrival timestamps (`TimedPacket`) for every packet, the joint `(ciphertext, timestamp)` trace remains computationally indistinguishable from a silent network with the same jitter profile, provided jitter is data-independent.
+17. **`timedNodeIndistinguishableWhenProvisioned` (15: PoW Throughput & Non-Degradation Anonymity)**
+    > When a node's CPU PoW generation budget satisfies `powBudget t ≥ 1` per tick and `maxRandCap ≥ 1`, the precomputed noise pool `fRandPool` never depletes, ticker stalls (`none`) never occur, and the output stream remains computationally indistinguishable from ideal continuous PoW noise.
+18. **`lossyNetworkPreservesValidEnv` & `conditionalDeliveryUncongested` (16a & 16b: Anonymity & Conditional Delivery under Adapter Buffer Overflows)**
+    > Packet drops caused by finite adapter channel buffers (`canDeliver = false`) preserve global cryptographic indistinguishability (`ValidEnv`), while delivery and decryption at `target` remain guaranteed whenever at least one uncongested path (`IsUncongestedPath`) of length $k \le N$ exists.
+19. **`transportFrameIndistinguishable` & `transportFramePreservesPoW` (17a & 17b: Transport-Layer Metadata Indistinguishability & PoW Validity)**
+    > Wrapping encrypted packets in static HTTP/TLS transport frames (`WireFrame`, `POST /adapter/produce`) preserves both Proof-of-Work validity (`hasValidPoW`) and computational indistinguishability from framed uniform PoW noise.
+20. **`combinedAdversaryUnobservable` & `boundedFloodingDeliveryResilience` (18a & 18b: Combined MITM + PoW-Flooding Unobservability & Delivery Resilience)**
+    > Against a combined active adversary performing delays, dual-contour PoW injections (network & local), and buffer-overflow DoS, network traffic remains indistinguishable from noise; furthermore, when adapter buffer capacity `chanCap` accommodates honest traffic plus bounded adversarial PoW flood (`N + maxAdvPoW ≤ chanCap`), message delivery and decryption are guaranteed.
 
 ---
 
@@ -115,20 +127,27 @@ lake env lean Mproof.lean
 ### Expected `#print axioms` Output
 ```text
 'QBnet.constantTrafficVolume' depends on axioms: [propext]
-'QBnet.trafficIndistinguishableFromNoise' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.uniformCipher, Quot.sound]
-'QBnet.adaptiveTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.networkTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.receiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.adaptiveNetworkUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.adaptiveRequestResponseUnlinkable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.insiderReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.trafficIndistinguishableFromNoise' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.uniformPoWCipher, Quot.sound]
+'QBnet.adaptiveTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.networkTrafficIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.receiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.adaptiveNetworkUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.adaptiveRequestResponseUnlinkable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.insiderReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.tryDecrypt, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
 'QBnet.floodingTerminates' depends on axioms: [propext, Classical.choice, Quot.sound]
 'QBnet.floodingReachesPath' depends on axioms: [propext, Classical.choice, Quot.sound]
 'QBnet.guaranteedDelivery' depends on axioms: [propext, Classical.choice, QBnet.IsKeyPair, QBnet.decryptCorrect, QBnet.detEncrypt, QBnet.tryDecrypt, Quot.sound]
 'QBnet.boundedQueueAdmission' depends on axioms: [propext]
-'QBnet.dedupRelayTickUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.globalFloodingIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.globalFloodingReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.activeAdversaryUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
-'QBnet.timedNetworkUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.dedupRelayTickUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.globalFloodingIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.globalFloodingReceiverAnonymity' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.compIndistSymm, QBnet.compIndistTrans, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.activeAdversaryUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.timedNetworkUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.timedNodeIndistinguishableWhenProvisioned' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.lossyNetworkPreservesValidEnv' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.conditionalDeliveryUncongested' depends on axioms: [propext, Classical.choice, QBnet.IsKeyPair, QBnet.decryptCorrect, QBnet.detEncrypt, QBnet.tryDecrypt, Quot.sound]
+'QBnet.transportFrameIndistinguishable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.transportFramePreservesPoW' depends on axioms: [propext, QBnet.detEncrypt, QBnet.encryptValidPoW, QBnet.hasValidPoW]
+'QBnet.combinedAdversaryUnobservable' depends on axioms: [propext, Classical.choice, QBnet.CompIndist, QBnet.compIndistBind, QBnet.compIndistRefl, QBnet.detEncrypt, QBnet.encryptIndistinguishable, QBnet.uniformPoWCipher, QBnet.uniformRand, Quot.sound]
+'QBnet.boundedFloodingDeliveryResilience' depends on axioms: [propext, Classical.choice, QBnet.IsKeyPair, QBnet.decryptCorrect, QBnet.detEncrypt, QBnet.tryDecrypt, Quot.sound]
 ```

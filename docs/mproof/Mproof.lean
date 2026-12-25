@@ -50,3 +50,24 @@ import Mproof.QBnet
 
 -- 14. Устойчивость к timing-атакам и сетевому/системному джиттеру
 #print axioms QBnet.timedNetworkUnobservable
+
+-- 15. Неистощаемость пула шума (fRandPool) при достаточном бюджете PoW
+#print axioms QBnet.timedNodeIndistinguishableWhenProvisioned
+
+-- 16a. Инвариантность анонимности при переполнении буферов адаптеров
+#print axioms QBnet.lossyNetworkPreservesValidEnv
+
+-- 16b. Условная доставка вдоль ненагруженных путей при потерях в адаптерах
+#print axioms QBnet.conditionalDeliveryUncongested
+
+-- 17a. Неотличимость метаданных транспортного уровня (WireFrame / hla-http)
+#print axioms QBnet.transportFrameIndistinguishable
+
+-- 17b. Сохранение валидности Proof-of-Work при транспортной упаковке
+#print axioms QBnet.transportFramePreservesPoW
+
+-- 18a. Ненаблюдаемость при комбинированном MITM, PoW-инъекциях и переполнении буферов
+#print axioms QBnet.combinedAdversaryUnobservable
+
+-- 18b. Устойчивость доставки к ограниченному PoW-флуду активного противника
+#print axioms QBnet.boundedFloodingDeliveryResilience
