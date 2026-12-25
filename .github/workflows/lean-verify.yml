@@ -1,0 +1,40 @@
+name: Lean 4 Formal Verification
+
+on:
+  push:
+    branches: ["master", "develop"]
+    paths:
+      - 'docs/mproof/**'
+      - '.github/workflows/lean-verify.yml'
+  pull_request:
+    branches: ["master", "develop"]
+    paths:
+      - 'docs/mproof/**'
+      - '.github/workflows/lean-verify.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    name: Build & Verify QB-net Proofs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Lean, Mathlib cache & Lake build
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: docs/mproof
+          use-mathlib-cache: true
+
+      - name: Check for sorry and verify axioms
+        working-directory: docs/mproof
+        run: |
+          # Check `sorry` plugs
+          if grep -rn "sorry" Mproof/; then
+            echo "❌ Error: Found 'sorry' in proof files!"
+            exit 1
+          fi
+          # Run check Mproof.lean with #print axioms
+          lake env lean Mproof.lean
