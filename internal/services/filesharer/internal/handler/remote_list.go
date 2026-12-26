@@ -8,6 +8,7 @@ import (
 
 	"github.com/number571/go-peer/pkg/encoding"
 	"github.com/number571/go-peer/pkg/logger"
+	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
 	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
@@ -18,6 +19,7 @@ import (
 
 func HandleRemoteListAPI(
 	pCtx context.Context,
+	pCfg config.IConfig,
 	pLogger logger.ILogger,
 	pHlkClient hlk_client.IClient,
 ) http.HandlerFunc {
@@ -48,6 +50,11 @@ func HandleRemoteListAPI(
 				_ = api.Response(pW, http.StatusBadRequest, "failed: incorrect page")
 				return
 			}
+		}
+		if page > pCfg.GetSettings().GetPagesLimit() {
+			pLogger.PushWarn(logBuilder.WithMessage("page_limit"))
+			_ = api.Response(pW, http.StatusBadRequest, "pagelimit", api.WithoutContentType())
+			return
 		}
 
 		isPublic, err := query.GetBoolValueFromQuery(queryParams, "pub")

@@ -17,6 +17,7 @@ const (
 
 const (
 	tcConfigTemplate = `settings:
+  pages_limit: %d
   page_offset: %d
   retry_num: %d
 logging:
@@ -31,6 +32,7 @@ const (
 	tcAddressIncoming   = "address_incoming"
 	tcConnectionService = "connection_service"
 	tcMessageSize       = (1 << 20)
+	tcPagesLimit        = 999
 	tcPageOffset        = 10
 	tcRetryNum          = 2
 )
@@ -48,6 +50,7 @@ func TestError(t *testing.T) {
 func testNewConfigString() string {
 	return fmt.Sprintf(
 		tcConfigTemplate,
+		tcPagesLimit,
 		tcPageOffset,
 		tcRetryNum,
 		"erro",
@@ -59,6 +62,7 @@ func testNewConfigString() string {
 func testNewConfigStringWithInvalidLogging() string {
 	return fmt.Sprintf(
 		tcConfigTemplate,
+		tcPagesLimit,
 		tcPageOffset,
 		tcRetryNum,
 		"erro111",

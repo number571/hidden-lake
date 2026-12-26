@@ -14,6 +14,7 @@ type IConfig interface {
 type IConfigSettings interface {
 	GetRetryNum() uint64
 	GetPageOffset() uint64
+	GetPagesLimit() uint64
 }
 
 type IAddress interface {

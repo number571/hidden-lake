@@ -31,12 +31,13 @@ func TestHandleIncomingListHTTP(t *testing.T) {
 
 	config := &config.SConfig{
 		FSettings: &config.SConfigSettings{
+			FPagesLimit: 999,
 			FPageOffset: 10,
 		},
 	}
 
 	ctx := context.Background()
-	handler := HandleIncomingListHTTP(ctx, httpLogger, config, "./testdata", newTsHLSClient(true))
+	handler := HandleIncomingListHTTP(ctx, config, httpLogger, "./testdata", newTsHLSClient(true))
 
 	if err := incomingListRequestOK(handler); err != nil {
 		t.Fatal(err)

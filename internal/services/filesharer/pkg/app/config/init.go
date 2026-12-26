@@ -18,6 +18,7 @@ func InitConfig(cfgPath string, initCfg *SConfig) (IConfig, error) {
 			FSettings: &SConfigSettings{
 				FRetryNum:   hls_filesharer_settings.CDefaultRetryNum,
 				FPageOffset: hls_filesharer_settings.CDefaultPageOffset,
+				FPagesLimit: hls_filesharer_settings.CDefaultPagesLimit,
 			},
 			FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 			FAddress: &SAddress{

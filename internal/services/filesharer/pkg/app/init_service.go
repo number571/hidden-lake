@@ -25,7 +25,7 @@ func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 
 	mux.HandleFunc(
 		hls_filesharer_settings.CListPath,
-		incoming.HandleIncomingListHTTP(pCtx, p.fHTTPLogger, p.fConfig, p.fPathTo, pHlkClient),
+		incoming.HandleIncomingListHTTP(pCtx, p.fConfig, p.fHTTPLogger, p.fPathTo, pHlkClient),
 	) // GET
 
 	mux.HandleFunc(
@@ -78,7 +78,7 @@ func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 
 	mux.HandleFunc(
 		hls_filesharer_settings.CHandleRemoteListPath,
-		handler.HandleRemoteListAPI(pCtx, p.fHTTPLogger, pHlkClient),
+		handler.HandleRemoteListAPI(pCtx, p.fConfig, p.fHTTPLogger, pHlkClient),
 	) // GET
 
 	mux.HandleFunc(

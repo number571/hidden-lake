@@ -56,6 +56,7 @@ func TestApp(t *testing.T) {
 	// Run application
 	cfg, err := config.BuildConfig(tcPathConfig, &config.SConfig{
 		FSettings: &config.SConfigSettings{
+			FPagesLimit: 999,
 			FPageOffset: 10,
 		},
 		FAddress: &config.SAddress{
@@ -114,6 +115,7 @@ func TestApp(t *testing.T) {
 
 	cfg2, err := config.BuildConfig(tcPathConfig, &config.SConfig{
 		FSettings: &config.SConfigSettings{
+			FPagesLimit: 999,
 			FPageOffset: 10,
 		},
 		FAddress:    &config.SAddress{},

@@ -16,7 +16,7 @@ var (
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
 			WithHost(hls_settings.CAppShortName).
-			WithPath("/list?page=&pub=false").
+			WithPath("/list?page=999&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),
@@ -25,7 +25,7 @@ var (
 		hlk_response.NewResponseBuilder().
 			WithCode(200).
 			WithHead(map[string]string{
-				hls_settings.CHeaderPagesCountOnList: "0",
+				hls_settings.CHeaderPagesCountOnList: "999",
 			}).
 			WithBody([]byte("[]")).
 			Build().

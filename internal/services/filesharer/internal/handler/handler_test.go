@@ -151,7 +151,7 @@ func testInitInternalServiceHTTP(
 
 	mux.HandleFunc(
 		hls_settings.CHandleRemoteListPath,
-		HandleRemoteListAPI(pCtx, pLogger, pHlkClient),
+		HandleRemoteListAPI(pCtx, pConfig, pLogger, pHlkClient),
 	) // GET
 
 	mux.HandleFunc(

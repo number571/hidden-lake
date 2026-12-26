@@ -17,7 +17,7 @@ var (
 		hlk_request.NewRequestBuilder().
 			WithMethod(http.MethodGet).
 			WithHost(hls_settings.CAppShortName).
-			WithPath("/load?name=&chunk=&pub=false").
+			WithPath("/load?name=&chunk=18446744073709551616&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),

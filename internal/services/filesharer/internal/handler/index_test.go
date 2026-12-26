@@ -248,6 +248,7 @@ type tsConfig struct {
 
 func (p *tsConfig) GetSettings() config.IConfigSettings {
 	return &config.SConfigSettings{
+		FPagesLimit: 999,
 		FPageOffset: 10,
 		FRetryNum:   3,
 	}

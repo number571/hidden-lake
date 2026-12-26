@@ -15,6 +15,7 @@ var (
 )
 
 type SConfigSettings struct {
+	FPagesLimit uint64 `json:"pages_limit" yaml:"pages_limit"`
 	FPageOffset uint64 `json:"page_offset" yaml:"page_offset"`
 	FRetryNum   uint64 `json:"retry_num,omitempty" yaml:"retry_num,omitempty"`
 }
@@ -87,10 +88,15 @@ func (p *SConfigSettings) GetPageOffset() uint64 {
 	return p.FPageOffset
 }
 
+func (p *SConfigSettings) GetPagesLimit() uint64 {
+	return p.FPagesLimit
+}
+
 func (p *SConfig) isValid() bool {
 	return true &&
 		p.FConnection != "" &&
-		p.FSettings.FPageOffset != 0
+		p.FSettings.FPageOffset != 0 &&
+		p.FSettings.FPagesLimit != 0
 }
 
 func (p *SConfig) initConfig() error {

@@ -31,7 +31,6 @@ var (
 )
 
 func GetLimitOnPushRequestSize(pCtx context.Context, pHlkClient hlk_client.IClient) (uint64, error) {
-
 	return pldsize.GetLimitBySize(pCtx, pHlkClient, gPushReqSize)
 }
 

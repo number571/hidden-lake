@@ -43,8 +43,9 @@ const (
 )
 
 const (
-	CDefaultPageOffset = 3 // count
-	CDefaultRetryNum   = 2 // count
+	CDefaultPagesLimit = 999 // count
+	CDefaultPageOffset = 3   // count
+	CDefaultRetryNum   = 2   // count
 )
 
 const (

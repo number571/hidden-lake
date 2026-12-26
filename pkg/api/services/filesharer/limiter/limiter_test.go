@@ -22,14 +22,14 @@ func TestLimiter(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	hlkClient := &tsHLKClient{144} // 200 - 56(HEADER)
+	hlkClient := &tsHLKClient{144} // 200(MESSAGE_SIZE) - 56(CRYPTO_HEADER) = 144(SERVICE_PAYLOAD)
 
 	tt := []tsTest{
 		{d: "info_request", f: GetLimitOnInfoRequestSize, r: 76},
 		{d: "info_response", f: GetLimitOnInfoResponseSize, r: 47},
-		{d: "list_request", f: GetLimitOnListRequestSize, r: 76},
-		{d: "list_response", f: GetLimitOnListResponseSize, r: 109},
-		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 69},
+		{d: "list_request", f: GetLimitOnListRequestSize, r: 73},
+		{d: "list_response", f: GetLimitOnListResponseSize, r: 107},
+		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 49},
 		{d: "load_response", f: GetLimitOnLoadResponseSize, r: 96},
 	}
 

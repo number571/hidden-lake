@@ -17,7 +17,7 @@ import (
 
 func HandleLocalListAPI(
 	pCtx context.Context,
-	pConfig config.IConfig,
+	pCfg config.IConfig,
 	pLogger logger.ILogger,
 	pHlkClient hlk_client.IClient,
 	pPathTo string,
@@ -44,9 +44,14 @@ func HandleLocalListAPI(
 				return
 			}
 		}
+		if page > pCfg.GetSettings().GetPagesLimit() {
+			pLogger.PushWarn(logBuilder.WithMessage("page_limit"))
+			_ = api.Response(pW, http.StatusBadRequest, "pagelimit", api.WithoutContentType())
+			return
+		}
 
 		stgPath := utils.GetSharingStoragePath(pPathTo, aliasName, aliasName == "")
-		pagesCount, list, err := utils.GetListFiles(stgPath, page, pConfig.GetSettings().GetPageOffset())
+		pagesCount, list, err := utils.GetListFiles(stgPath, page, pCfg.GetSettings().GetPageOffset())
 		if err != nil {
 			pLogger.PushErro(logBuilder.WithMessage("open storage"))
 			_ = api.Response(pW, http.StatusInternalServerError, "failed: open storage")

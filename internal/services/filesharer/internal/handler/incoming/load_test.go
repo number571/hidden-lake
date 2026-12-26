@@ -431,8 +431,8 @@ func TestIncomingHandlersExtraCoverage(t *testing.T) {
 
 		listHandler := HandleIncomingListHTTP(
 			ctx,
-			httpLogger,
 			&config.SConfig{FSettings: &config.SConfigSettings{FPageOffset: 10}},
+			httpLogger,
 			noPermDirBase,
 			newTsHLSClient(true),
 		)

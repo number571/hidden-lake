@@ -20,8 +20,8 @@ import (
 
 func HandleIncomingListHTTP(
 	pCtx context.Context,
-	pLogger logger.ILogger,
 	pCfg config.IConfig,
+	pLogger logger.ILogger,
 	pPathTo string,
 	pHlkClient hlk_client.IClient,
 ) http.HandlerFunc {
@@ -53,6 +53,11 @@ func HandleIncomingListHTTP(
 				_ = api.Response(pW, http.StatusBadRequest, "page", api.WithoutContentType())
 				return
 			}
+		}
+		if page > pCfg.GetSettings().GetPagesLimit() {
+			pLogger.PushWarn(logBuilder.WithMessage("page_limit"))
+			_ = api.Response(pW, http.StatusBadRequest, "pagelimit", api.WithoutContentType())
+			return
 		}
 
 		aliasName := pR.Header.Get(hlk_settings.CHeaderFriendName)

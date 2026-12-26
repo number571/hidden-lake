@@ -1,4 +1,5 @@
 settings:
+  pages_limit: 999
   page_offset: 3
   retry_num: 2
 logging:

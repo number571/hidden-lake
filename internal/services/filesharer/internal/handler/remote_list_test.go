@@ -28,7 +28,7 @@ func TestHandleRemoteListAPI(t *testing.T) {
 		},
 	)
 
-	handlerX := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(2, true))
+	handlerX := HandleRemoteListAPI(ctx, &tsConfig{}, httpLogger, newTsHLKClient(2, true))
 	if err := remoteListRequestOK(handlerX); err != nil {
 		t.Fatal(err)
 	}
@@ -45,22 +45,22 @@ func TestHandleRemoteListAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	handlerY := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(1, true))
+	handlerY := HandleRemoteListAPI(ctx, &tsConfig{}, httpLogger, newTsHLKClient(1, true))
 	if err := remoteListRequestOK(handlerY); err == nil {
 		t.Fatal("success request with fetch response error")
 	}
 
-	handlerZ := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(-1, true))
+	handlerZ := HandleRemoteListAPI(ctx, &tsConfig{}, httpLogger, newTsHLKClient(-1, true))
 	if err := remoteListRequestOK(handlerZ); err == nil {
 		t.Fatal("success request with invalid status code")
 	}
 
-	handlerA := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(-2, true))
+	handlerA := HandleRemoteListAPI(ctx, &tsConfig{}, httpLogger, newTsHLKClient(-2, true))
 	if err := remoteListRequestInvalidResponse(handlerA); err != nil {
 		t.Fatal(err)
 	}
 
-	handlerB := HandleRemoteListAPI(ctx, httpLogger, newTsHLKClient(-4, true))
+	handlerB := HandleRemoteListAPI(ctx, &tsConfig{}, httpLogger, newTsHLKClient(-4, true))
 	if err := remoteListRequestInvalidResponse(handlerB); err != nil {
 		t.Fatal(err)
 	}
