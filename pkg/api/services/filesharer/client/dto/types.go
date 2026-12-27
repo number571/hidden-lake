@@ -3,7 +3,7 @@ package dto
 import "github.com/number571/go-peer/pkg/types"
 
 const (
-	CTrimHashSize = 40
+	CTrimHashSize = 32
 )
 
 type IFileInfo interface {

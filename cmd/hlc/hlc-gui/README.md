@@ -1,6 +1,6 @@
 # HLC=gui
 
-> Client for anonymous network «Hidden Lake» written in Go &amp; Fyne
+> GUI client for anonymous network «Hidden Lake» written in Go &amp; Fyne
 
 ## Installation
 

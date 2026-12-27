@@ -195,6 +195,8 @@ github.com/number571/go-peer v1.7.21-0.20261227072734-683363173f19 h1:ht5ix3BlIO
 github.com/number571/go-peer v1.7.21-0.20261227072734-683363173f19/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
 github.com/number571/go-peer v1.7.21-0.20261227073601-567dfdabc501 h1:oi2TywWPsMZ89nwQnCgvqDlpe9QlzIkgqCt6pyZRhIM=
 github.com/number571/go-peer v1.7.21-0.20261227073601-567dfdabc501/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261227140843-bc44be2186df h1:ZARcqRUMSO0ww4QrJhGDKE8wgWANOLJOBRVapegbqGM=
+github.com/number571/go-peer v1.7.21-0.20261227140843-bc44be2186df/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
 github.com/onsi/ginkgo v1.6.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/ginkgo v1.7.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/gomega v1.4.3/go.mod h1:ex+gbHU/CVuBBDIJjb2X0qEXbFg53c61hWP/1CpauHY=

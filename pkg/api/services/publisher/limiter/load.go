@@ -17,7 +17,7 @@ var (
 			WithMethod(http.MethodGet).
 			WithHost(hls_settings.CAppShortName).
 			WithPath("/load?uid=0000000000000000000000&pub=false").
-			// OR => WithPath("/load?nid=18446744073709551616&pub=false").
+			// OR => WithPath("/load?nid=18446744073709551615&pub=false").
 			WithBody([]byte{}).
 			Build().
 			ToBytes(),

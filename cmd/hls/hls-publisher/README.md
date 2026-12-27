@@ -79,13 +79,13 @@ $ ARG='"hello, world!"' make request-test-push-remote
 
 ```json
 // header request size = (8 + 71) = 79B
-// body request size can be = (144 - 79) = 65B
+// body request size can be = (116 - 79) = 37B
 // INFORMATION: uid = random chars from [go-peer/pkg/crypto/random/random.go]
 [uint32]{"m":"POST","h":"hls-publisher","p":"/push?uid=0000000000000000000000"}[uint32][body]
 [body]=<bytes>
 
 // header response size = (8 + 9) = 17B
-// body response size can be = (144 - 17 - 20) = 107B
+// body response size can be = (116 - 17 - 20) = 79B
 [uint32]{"c":200}[uint32][body]
 [body]=<numeric-uint64>
 ```
@@ -101,24 +101,24 @@ $ ARG='"hello, world!"' make request-test-push-remote
 
 ```json
 // header request size = (8 + 80) = 88B
-// body request size can be = (144 - 88) = 56B
+// body request size can be = (116 - 88) = 28B
 [uint32]{"m":"GET","h":"hls-publisher","p":"/load?uid=0000000000000000000000&pub=false"}[uint32][body]
 // | OR
 // header request size = (8 + 78) = 86B
-// body request size can be = (144 - 86) = 58B
-[uint32]{"m":"GET","h":"hls-publisher","p":"/load?nid=18446744073709551616&pub=false"}[uint32][body]
-// : min(56B, 58B) = 56B
+// body request size can be = (116 - 86) = 30B
+[uint32]{"m":"GET","h":"hls-publisher","p":"/load?nid=18446744073709551615&pub=false"}[uint32][body]
+// : min(28, 30) = 28B
 
 // header response size = (8 + 54) = 62B
-// body response size can be = (144 - 62) = 82B
-[uint32]{"c":200,"v":{"M-S":"1","M-I":"18446744073709551616"}}[uint32][body]
+// body response size can be = (116 - 62) = 54B
+[uint32]{"c":200,"v":{"M-S":"1","M-I":"18446744073709551615"}}[uint32][body]
 [body]=<bytes>
 // | OR
 // header response size = (8 + 56) = 64B
-// body response size can be = (144 - 64) = 80B
+// body response size can be = (116 - 64) = 52B
 [uint32]{"c":200,"v":{"M-S":"1","M-I":"0000000000000000000000"}}[uint32][body]
 [body]=<bytes>
-// : min(82B, 80B) = 80B
+// : min(54, 52) = 52B
 ```
 
 ### 3. /size
@@ -126,15 +126,16 @@ $ ARG='"hello, world!"' make request-test-push-remote
 - `200` - return count of messages
 - `400` - invalid input params (pub)
 - `405` - invalid method (not GET)
+- `500` - count of messages > max_uint32
 - `502` - get aliasName HLK
 
 ```json
 // header request size = (8 + 53) = 61B
-// body request size can be = (144 - 61) = 83B
+// body request size can be = (116 - 61) = 55B
 [uint32]{"m":"GET","h":"hls-publisher","p":"/size?pub=false"}[uint32][body]
 
 // header response size = (8 + 9) = 17B
-// body response size can be = (144 - 17 - 20) = 107B
+// body response size can be = (116 - 17 - 20) = 79B
 [uint32]{"c":200}[uint32][body]
 [body]=<numeric-uint64>
 ```

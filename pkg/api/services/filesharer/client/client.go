@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/number571/go-peer/pkg/encoding"
 	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
@@ -82,10 +83,7 @@ func (p *sClient) GetRemoteList(pCtx context.Context, pAliasName string, pPage u
 	if err != nil {
 		return 0, nil, errors.Join(ErrBadRequest, err)
 	}
-	var list []string
-	if err := encoding.DeserializeJSON(res, &list); err != nil {
-		return 0, nil, errors.Join(ErrDecodeResponse, err)
-	}
+	list := strings.Split(string(res), "\n")
 	pagesCount, err := strconv.ParseUint(header.Get(hls_settings.CHeaderPagesCount), 10, 64)
 	if err != nil {
 		return 0, nil, errors.Join(ErrDecodeResponse, err)

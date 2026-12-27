@@ -24,7 +24,7 @@ var (
 	gInfoRspSize = uint64(len(
 		hlk_response.NewResponseBuilder().
 			WithCode(200).
-			WithBody([]byte(`{"n":"","s":18446744073709551616,"h":"0000000000000000000000000000000000000000"}`)).
+			WithBody([]byte(`{"n":"","s":18446744073709551615,"h":"00000000000000000000000000000000"}`)).
 			Build().
 			ToBytes(),
 	))

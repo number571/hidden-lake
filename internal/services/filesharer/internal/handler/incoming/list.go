@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 
-	"github.com/number571/go-peer/pkg/encoding"
 	"github.com/number571/go-peer/pkg/logger"
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/utils"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
@@ -78,8 +78,6 @@ func HandleIncomingListHTTP(
 		pW.Header().Set(hls_settings.CHeaderPagesCountOnList, strconv.FormatUint(pagesCount, 10))
 
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
-
-		d, _ := encoding.SerializeJSON(list)
-		_ = api.Response(pW, http.StatusOK, d, api.WithoutContentType())
+		_ = api.Response(pW, http.StatusOK, strings.Join(list, "\n"), api.WithoutContentType())
 	}
 }

@@ -82,18 +82,18 @@ Got response
 
 ```json
 // header request size = (8 + 60) = 68B
-// body request size (with query params) can be = (144 - 68) = 76B
-// INFORMATION: file_name_size<=76B (limit)
-// RECOMMENDATION: file_name_size<=32B
+// body request size (with query params) can be = (116 - 68) = 48B
+// INFORMATION: file_name_size<=48B (limit)
+// RECOMMENDATION: file_name_size<=20B
 [uint32]{"m":"GET","h":"hls-filesharer","p":"/info?name=&pub=false"}[uint32][body]
 
 // header response size = (8 + 9) = 17B
-// body response size (for file name) can be = (144 - 17 - 80) = 47B
-// INFORMATION: hash = trim(sha384) -> size(20B)
-// INFORMATION: file_name_size<=47B (limit)
-// RECOMMENDATION: file_name_size<=32B
+// body response size (for file name) can be = (116 - 17 - 72) = 27B
+// INFORMATION: hash = trim(sha384) -> size(16B)
+// INFORMATION: file_name_size<=27B (limit)
+// RECOMMENDATION: file_name_size<=20B
 [uint32]{"c":200}[uint32][body]
-[body]={"n":"","s":18446744073709551616,"h":"0000000000000000000000000000000000000000"}
+[body]={"n":"","s":18446744073709551615,"h":"00000000000000000000000000000000"}
 ```
 
 ### 2. /list
@@ -106,16 +106,15 @@ Got response
 
 ```json
 // header request size = (8 + 63) = 71B
-// body request size (with query params) can be = (144 - 71) = 73B
+// body request size (with query params) can be = (116 - 71) = 45B
 [uint32]{"m":"GET","h":"hls-filesharer","p":"/list?page=999&pub=false"}[uint32][body]
 
 // header response size = (8 + 27) = 35B
-// body response size (with list of JSON strings) can be = (144 - 35 - 2) = 107B
-//  where '2'=brackets='[]' in the JSON format
+// body response size can be = (116 - 35) = 81B
 // RECOMMENDATION: pages_count<=999 (limit: 3*999=2997 files for one private/public storage)
 // RECOMMENDATION: page_offset=3
-// RECOMMENDATION: file_name_size<=32B
-// : ( [3] * ([32] + 2 + 1) - 1 = 104 < [107] ) where '2'=escapes='""', '1'=comma=',' in the JSON format
+// RECOMMENDATION: file_name_size<=20B
+// : ( [3] * ([20] + 1) - 1 = 62 < [81] ) where '1'='\n'
 [uint32]{"c":200,"v":{"P-C":"999"}}[uint32][body]
 [body]=<list[string]>
 ```
@@ -132,13 +131,13 @@ Got response
 
 ```json
 // header request size = (8 + 87) = 95B
-// body request size (with query params) can be = (144 - 95) = 49B
-// INFORMATION: file_name_size<=49B (limit)
-// RECOMMENDATION: file_name_size<=32B
-[uint32]{"m":"GET","h":"hls-filesharer","p":"/load?name=&chunk=18446744073709551616&pub=false"}[uint32][body]
+// body request size (with query params) can be = (116 - 95) = 21B
+// INFORMATION: file_name_size<=21B (limit)
+// RECOMMENDATION: file_name_size<=20B
+[uint32]{"m":"GET","h":"hls-filesharer","p":"/load?name=&chunk=18446744073709551615&pub=false"}[uint32][body]
 
 // header response size = (8 + 40) = 48B
-// body response size can be = (144 - 48) = 96B
+// body response size can be = (116 - 48) = 68B
 // INFORMATION: hash = trim(sha384) -> size(8B)
 [uint32]{"c":200,"v":{"F-H":"0000000000000000"}}[uint32][body]
 [body]=<bytes>

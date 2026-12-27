@@ -77,15 +77,15 @@ $ make run-node-2
 
 ```json
 // header request size = (8 + 45) = 53B
-// body request size can be = (144 - 53) = 91B
+// body request size can be = (116 - 53) = 63B
 // RECOMMENDATION: empty body is equivalent to a PING request
 [uint32]{"m":"POST","h":"hls-notifier","p":"/notify"}[uint32][body]
 [body]=<bytes>
 
 // header response size = (8 + 9) = 17B
-// body response size can be = (144 - 17) = 127B
+// body response size can be = (116 - 17) = 99B
 [uint32]{"c":200}[uint32][body]
-[body]=<string>
+[body]=<bytes>
 ```
 
 ## HLS API

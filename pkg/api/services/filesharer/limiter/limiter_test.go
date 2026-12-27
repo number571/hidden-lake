@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/number571/hidden-lake/internal/utils/pldsize"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 	hlk_config "github.com/number571/hidden-lake/pkg/api/kernel/config"
 
@@ -22,15 +23,15 @@ func TestLimiter(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	hlkClient := &tsHLKClient{144} // 200(MESSAGE_SIZE) - 56(CRYPTO_HEADER) = 144(SERVICE_PAYLOAD)
+	hlkClient := &tsHLKClient{pldsize.CStdPayloadMinSize}
 
 	tt := []tsTest{
-		{d: "info_request", f: GetLimitOnInfoRequestSize, r: 76},
-		{d: "info_response", f: GetLimitOnInfoResponseSize, r: 47},
-		{d: "list_request", f: GetLimitOnListRequestSize, r: 73},
-		{d: "list_response", f: GetLimitOnListResponseSize, r: 107},
-		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 49},
-		{d: "load_response", f: GetLimitOnLoadResponseSize, r: 96},
+		{d: "info_request", f: GetLimitOnInfoRequestSize, r: 48},
+		{d: "info_response", f: GetLimitOnInfoResponseSize, r: 27},
+		{d: "list_request", f: GetLimitOnListRequestSize, r: 45},
+		{d: "list_response", f: GetLimitOnListResponseSize, r: 81},
+		{d: "load_request", f: GetLimitOnLoadRequestSize, r: 21},
+		{d: "load_response", f: GetLimitOnLoadResponseSize, r: 68},
 	}
 
 	for _, tt := range tt {

@@ -1,6 +1,6 @@
 # HLC=tui
 
-> Client for anonymous network «Hidden Lake» written in Go &amp; Bubbletea
+> TUI client for anonymous network «Hidden Lake» written in Go &amp; Bubbletea
 
 ## Installation
 

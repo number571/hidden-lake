@@ -27,7 +27,7 @@ var (
 			WithHead(map[string]string{
 				hls_settings.CHeaderPagesCountOnList: "999",
 			}).
-			WithBody([]byte("[]")).
+			WithBody([]byte{}).
 			Build().
 			ToBytes(),
 	))

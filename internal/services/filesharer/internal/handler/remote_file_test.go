@@ -18,6 +18,14 @@ import (
 func TestHandleRemoteFileAPI(t *testing.T) {
 	t.Parallel()
 
+	deleteTestFiles := func() {
+		_ = os.Remove("./testdata/hls-filesharer.stg/private/cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7/example.txt.pfalse")
+		_ = os.Remove("./testdata/hls-filesharer.stg/private/cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7/~example.txt.pfalse")
+	}
+
+	deleteTestFiles()
+	defer deleteTestFiles()
+
 	ctx := context.Background()
 	httpLogger := std_logger.NewStdLogger(
 		func() std_logger.ILogging {

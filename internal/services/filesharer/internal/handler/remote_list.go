@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/number571/go-peer/pkg/encoding"
 	"github.com/number571/go-peer/pkg/logger"
+	"github.com/number571/hidden-lake/internal/services/filesharer/internal/utils"
 	"github.com/number571/hidden-lake/internal/services/filesharer/pkg/app/config"
 	hls_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/api"
@@ -85,15 +87,16 @@ func HandleRemoteListAPI(
 			return
 		}
 
-		var list []string
-		if err := encoding.DeserializeJSON(resp.GetBody(), &list); err != nil {
-			pLogger.PushWarn(logBuilder.WithMessage("decode_response"))
-			_ = api.Response(pW, http.StatusTeapot, "failed: decode response")
-			return
+		list := strings.Split(string(resp.GetBody()), "\n")
+		for _, v := range list {
+			if utils.FileNameIsInvalid(v) {
+				pLogger.PushWarn(logBuilder.WithMessage("decode_response"))
+				_ = api.Response(pW, http.StatusTeapot, "failed: decode response")
+				return
+			}
 		}
 
 		pW.Header().Set(hls_settings.CHeaderPagesCount, pagesCountValue)
-
 		pLogger.PushInfo(logBuilder.WithMessage(http_logger.CLogSuccess))
 
 		d, _ := encoding.SerializeJSON(list)
