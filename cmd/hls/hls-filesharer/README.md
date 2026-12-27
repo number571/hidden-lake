@@ -86,6 +86,7 @@ Got response
 // INFORMATION: file_name_size<=48B (limit)
 // RECOMMENDATION: file_name_size<=20B
 [uint32]{"m":"GET","h":"hls-filesharer","p":"/info?name=&pub=false"}[uint32][body]
+[body]=<null>
 
 // header response size = (8 + 9) = 17B
 // body response size (for file name) can be = (116 - 17 - 72) = 27B
@@ -108,6 +109,7 @@ Got response
 // header request size = (8 + 63) = 71B
 // body request size (with query params) can be = (116 - 71) = 45B
 [uint32]{"m":"GET","h":"hls-filesharer","p":"/list?page=999&pub=false"}[uint32][body]
+[body]=<null>
 
 // header response size = (8 + 27) = 35B
 // body response size can be = (116 - 35) = 81B
@@ -135,6 +137,7 @@ Got response
 // INFORMATION: file_name_size<=21B (limit)
 // RECOMMENDATION: file_name_size<=20B
 [uint32]{"m":"GET","h":"hls-filesharer","p":"/load?name=&chunk=18446744073709551615&pub=false"}[uint32][body]
+[body]=<null>
 
 // header response size = (8 + 40) = 48B
 // body response size can be = (116 - 48) = 68B

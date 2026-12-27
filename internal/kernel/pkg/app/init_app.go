@@ -16,6 +16,7 @@ import (
 	"github.com/number571/hidden-lake/internal/utils/flag"
 	"github.com/number571/hidden-lake/internal/utils/keys"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
+	"github.com/number571/hidden-lake/internal/utils/pldsize"
 	schemet "github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 
@@ -55,11 +56,11 @@ func InitApp(pArgs []string, pFlags flag.IFlags) (types.IRunner, error) {
 	})
 
 	cfgMessageSizeBytes := adapterSettings.GetMessageSizeBytes()
-	if cfgMessageSizeBytes <= layer1.CMessageHeadSize {
+	if cfgMessageSizeBytes <= pldsize.CCryptoHeaderSize {
 		return nil, ErrMessageSizeLimit
 	}
 
-	// scheme works only on layer2 (size need adapts also on layer1)
+	// scheme works only on layer2 (static size need adapts also on layer1)
 	msgSize := cfgMessageSizeBytes - layer1.CMessageHeadSize
 
 	var scheme layer2.IScheme
