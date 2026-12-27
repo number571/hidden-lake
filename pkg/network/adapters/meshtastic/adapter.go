@@ -88,7 +88,7 @@ func (p *sMeshtasticAdapter) Run(pCtx context.Context) error {
 }
 
 func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 	msgGotLen := len(pNetMsg.ToBytes())
 
 	logBuilder := anon_logger.NewLogBuilder(p.fShortName)

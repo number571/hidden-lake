@@ -235,7 +235,7 @@ func TestUDPDHTAdapterUnit(t *testing.T) {
 	defer cancel()
 
 	// До запуска Run Produce должен возвращать ErrNotInitialized
-	validMsg := newTestLayer1Message(adapterSettings, 128)
+	validMsg := newTestLayer1Message(adapterSettings, 128-layer1.CMessageHeadSize)
 	if err := adapter.Produce(ctx, validMsg); err != ErrNotInitialized { //nolint:err113,errorlint
 		t.Fatalf("expected ErrNotInitialized, got: %v", err)
 	}
@@ -378,7 +378,7 @@ func TestUDPDHTAdapterLocalExchange(t *testing.T) {
 		t.Fatalf("peers did not discover each other via local DHT (A=%v, B=%v)", nodeA.GetOnlines(), nodeB.GetOnlines())
 	}
 	// Отправляем сообщение от nodeA к nodeB
-	msgFromA := newTestLayer1Message(adapterSettings, msgSize)
+	msgFromA := newTestLayer1Message(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := nodeA.Produce(ctx, msgFromA); err != nil {
 		t.Fatalf("nodeA Produce failed: %v", err)
 	}
@@ -390,7 +390,7 @@ func TestUDPDHTAdapterLocalExchange(t *testing.T) {
 		t.Fatal("message hash mismatch on nodeB")
 	}
 	// Отправляем ответное сообщение от nodeB к nodeA
-	msgFromB := newTestLayer1Message(adapterSettings, msgSize)
+	msgFromB := newTestLayer1Message(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := nodeB.Produce(ctx, msgFromB); err != nil {
 		t.Fatalf("nodeB Produce failed: %v", err)
 	}

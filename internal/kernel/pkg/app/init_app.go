@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2/hybrid"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2/symmetric"
@@ -53,9 +54,15 @@ func InitApp(pArgs []string, pFlags flag.IFlags) (types.IRunner, error) {
 		FMessageSizeBytes: cfg.GetSettings().GetMessageSizeBytes(),
 	})
 
-	var scheme layer2.IScheme
-	msgSize := adapterSettings.GetMessageSizeBytes()
+	cfgMessageSizeBytes := adapterSettings.GetMessageSizeBytes()
+	if cfgMessageSizeBytes <= layer1.CMessageHeadSize {
+		return nil, ErrMessageSizeLimit
+	}
 
+	// scheme works only on layer2 (size need adapts also on layer1)
+	msgSize := cfgMessageSizeBytes - layer1.CMessageHeadSize
+
+	var scheme layer2.IScheme
 	switch cfg.GetSettings().GetCryptoSchemeType() {
 	case schemet.CHybridScheme:
 		scheme, err = getHybridScheme(inputPath, msgSize)

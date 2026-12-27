@@ -218,7 +218,7 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: adapterSettings,
 		}),
-		random.NewRandom().GetBytes(CLimitMessageSizeBytes),
+		random.NewRandom().GetBytes(CLimitMessageSizeBytes-layer1.CMessageHeadSize),
 	)
 
 	if err := prodAdapter.Produce(context.Background(), msg); err != nil {

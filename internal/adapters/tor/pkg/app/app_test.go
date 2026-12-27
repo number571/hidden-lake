@@ -209,7 +209,7 @@ func TestApp(t *testing.T) {
 
 	// 1. Проверяем runIntRelayer: Internal HTTP -> setIntoDB -> ExtAdapter.Produce
 	msg1Bytes := []byte("hello, internal -> external!")
-	msg1Bytes = append(msg1Bytes, random.NewRandom().GetBytes(uint64(8192-len(msg1Bytes)))...) //nolint:gosec
+	msg1Bytes = append(msg1Bytes, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msg1Bytes)))...) //nolint:gosec
 	netMsg1 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1Settings,
@@ -242,7 +242,7 @@ func TestApp(t *testing.T) {
 
 	// 2. Проверяем runExtRelayer: ExtAdapter.Consume -> setIntoDB -> IntAdapter.Produce & ExtAdapter.Produce
 	msg2Bytes := []byte("hello, external -> internal!")
-	msg2Bytes = append(msg2Bytes, random.NewRandom().GetBytes(uint64(8192-len(msg2Bytes)))...) //nolint:gosec
+	msg2Bytes = append(msg2Bytes, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msg2Bytes)))...) //nolint:gosec
 	netMsg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1Settings,

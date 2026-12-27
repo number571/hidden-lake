@@ -3,7 +3,6 @@ package udpdht
 import (
 	"time"
 
-	"github.com/number571/go-peer/pkg/crypto/scheme/layer1"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 )
 
@@ -12,8 +11,8 @@ var (
 )
 
 const (
-	cLimitUDPPacketSizeBytes = 508                                                    // without packet fragmentation
-	CLimitMessageSizeBytes   = cLimitUDPPacketSizeBytes - layer1.CMessageHeadSize - 1 // = 435 (1 byte : p2pMagicByte)
+	cLimitUDPPacketSizeBytes = 508                          // without packet fragmentation
+	CLimitMessageSizeBytes   = cLimitUDPPacketSizeBytes - 1 // = 507 (1 byte : p2pMagicByte)
 )
 
 const (

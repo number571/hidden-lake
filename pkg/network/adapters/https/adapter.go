@@ -148,7 +148,7 @@ func (p *sHTTPSAdapter) Run(pCtx context.Context) error {
 }
 
 func (p *sHTTPSAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 	msgGotLen := len(pNetMsg.ToBytes())
 
 	logBuilder := anon_logger.NewLogBuilder(p.fShortName)
@@ -394,7 +394,7 @@ func (p *sHTTPSAdapter) adapterProduceHandler(_ context.Context) func(w http.Res
 			return
 		}
 
-		msgLen := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
+		msgLen := adapterSettings.GetMessageSizeBytes()
 		msgBytes := make([]byte, msgLen)
 		n, err := io.ReadFull(r.Body, msgBytes)
 		if err != nil || uint64(n) != msgLen { //nolint:gosec

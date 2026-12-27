@@ -245,7 +245,7 @@ func testNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) anonymity.IN
 				FQueuePoolCap: [2]uint64{tcQueueCapacity, tcQueueCapacity},
 			}),
 			func() layer2.IScheme {
-				scheme, _ := hybrid.NewScheme(tgPrivKey1, tcMessageSize)
+				scheme, _ := hybrid.NewScheme(tgPrivKey1, tcMessageSize-layer1.CMessageHeadSize)
 				return scheme
 			}(),
 		),

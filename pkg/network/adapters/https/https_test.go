@@ -158,7 +158,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	go func() { _ = adapter1.Run(ctx) }()
 
 	msgBytes := []byte("hello, world!")
-	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
+	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msgBytes)))...) //nolint:gosec
 	netMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1.NewSettings(&layer1.SSettings{}),
@@ -251,7 +251,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		t.Fatal("success request with invalid body (1)")
 	}
 
-	size := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
+	size := adapterSettings.GetMessageSizeBytes()
 	_, _, err = api.Request(
 		ctx,
 		httpClient,
@@ -265,7 +265,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	}
 
 	msgBytes2 := []byte("hello, world (222)!")
-	msgBytes2 = append(msgBytes2, random.NewRandom().GetBytes(uint64(8192-len(msgBytes2)))...) //nolint:gosec
+	msgBytes2 = append(msgBytes2, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msgBytes2)))...) //nolint:gosec
 	netMsg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1.NewSettings(&layer1.SSettings{}),
@@ -330,7 +330,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	}
 
 	msgBytesY := []byte("hello, world!")
-	msgBytesY = append(msgBytesY, random.NewRandom().GetBytes(uint64(8192-len(msgBytesY)))...) //nolint:gosec
+	msgBytesY = append(msgBytesY, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msgBytesY)))...) //nolint:gosec
 	netMsgY := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1.NewSettings(&layer1.SSettings{}),
@@ -350,7 +350,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	}
 
 	msgBytesZ := []byte("hello, world!")
-	msgBytesZ = append(msgBytesZ, random.NewRandom().GetBytes(uint64(8192-len(msgBytesZ)))...) //nolint:gosec
+	msgBytesZ = append(msgBytesZ, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msgBytesZ)))...) //nolint:gosec
 	netMsgZ := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1.NewSettings(&layer1.SSettings{}),

@@ -80,7 +80,7 @@ func (p *sTCPAdapter) handlerFunc() network.IHandlerF {
 	return func(_ context.Context, _ network.INode, conn conn.IConn, msg layer1.IMessage) error {
 		adapterSettings := p.fSettings.GetAdapterSettings()
 
-		msgLen := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
+		msgLen := adapterSettings.GetMessageSizeBytes()
 		msgGotLen := len(msg.ToBytes())
 
 		logBuilder := anon_logger.NewLogBuilder(p.fShortName).
@@ -143,7 +143,7 @@ func (p *sTCPAdapter) Run(pCtx context.Context) error {
 }
 
 func (p *sTCPAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 	msgGotLen := len(pNetMsg.ToBytes())
 
 	logBuilder := anon_logger.NewLogBuilder(p.fShortName)

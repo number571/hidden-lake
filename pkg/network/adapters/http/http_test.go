@@ -138,7 +138,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	}
 
 	msgBytes := []byte("hello, world!")
-	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
+	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-layer1.CMessageHeadSize-len(msgBytes)))...) //nolint:gosec
 	netMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: layer1.NewSettings(&layer1.SSettings{}),
@@ -251,7 +251,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	sCtx3, cancel3 := context.WithTimeout(ctx, time.Second)
 	defer cancel3()
 
-	size := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
+	size := adapterSettings.GetMessageSizeBytes()
 	req3, err := http.NewRequestWithContext(
 		sCtx3,
 		http.MethodPost,

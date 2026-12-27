@@ -240,7 +240,7 @@ func (p *sTorAdapter) disable(pCancel context.CancelFunc, pWg *sync.WaitGroup) s
 func (p *sTorAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessage) error {
 	shortName, log := p.getLogger()
 
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 	msgGotLen := len(pNetMsg.ToBytes())
 
 	logBuilder := anon_logger.NewLogBuilder(shortName)
@@ -536,7 +536,7 @@ func (p *sTorAdapter) adapterProduceHandler(_ context.Context) func(w http.Respo
 			return
 		}
 
-		msgLen := adapterSettings.GetMessageSizeBytes() + layer1.CMessageHeadSize
+		msgLen := adapterSettings.GetMessageSizeBytes()
 		msgLen <<= 1 // message hex_encoded
 		msgStr := make([]byte, msgLen)
 		n, err := io.ReadFull(r.Body, msgStr)

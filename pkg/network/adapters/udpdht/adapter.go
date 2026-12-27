@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1" //nolint:gosec
 	"errors"
+	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -172,7 +173,7 @@ func (p *sUDPDHTAdapter) disable(pCancel context.CancelFunc, pWg *sync.WaitGroup
 func (p *sUDPDHTAdapter) Produce(_ context.Context, pNetMsg layer1.IMessage) error {
 	msgBytes := pNetMsg.ToBytes()
 
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 	msgGotLen := len(msgBytes)
 
 	logBuilder := anon_logger.NewLogBuilder(p.fShortName)
@@ -184,6 +185,7 @@ func (p *sUDPDHTAdapter) Produce(_ context.Context, pNetMsg layer1.IMessage) err
 		WithConn(settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
+		fmt.Println(msgGotLen, msgLen)
 		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}
@@ -286,7 +288,7 @@ func (p *sUDPDHTAdapter) runPacketListener(pCtx context.Context, pWg *sync.WaitG
 func (p *sUDPDHTAdapter) runMessageReceiver(pCtx context.Context, pWg *sync.WaitGroup, pChErr chan<- error) {
 	defer pWg.Done()
 
-	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes() + layer1.CMessageHeadSize
+	msgLen := p.fSettings.GetAdapterSettings().GetMessageSizeBytes()
 
 	for pkt := range p.fMuxPacketConn.p2pIncoming {
 		logBuilder := anon_logger.NewLogBuilder(p.fShortName)

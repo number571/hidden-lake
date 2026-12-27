@@ -225,7 +225,7 @@ func TestTorAdapterUnitAndEdgeCases(t *testing.T) {
 	}
 
 	// 2. До инициализации fTorDialer -> ErrNotInitialized
-	validMsg := newTestTorMessage(adapterSettings, msgSize)
+	validMsg := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := adapter.Produce(ctx, validMsg); !errors.Is(err, ErrNotInitialized) {
 		t.Fatalf("expected ErrNotInitialized, got: %v", err)
 	}
@@ -432,7 +432,7 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 	if err := impl.fDataBroker.Register("s1"); err != nil {
 		t.Fatal(err)
 	}
-	validMsg := newTestTorMessage(adapterSettings, msgSize)
+	validMsg := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	reqOK, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+hla_http_settings.CHandleAdapterProducePath, strings.NewReader(validMsg.ToString()))
 	resp, err = client.Do(reqOK)
 	if err != nil {
@@ -515,7 +515,7 @@ func TestTorAdapterHTTPHandlers(t *testing.T) {
 	for range netMessageChanSize {
 		impl.pushMessageToChan(validMsg)
 	}
-	overflowMsg := newTestTorMessage(adapterSettings, msgSize)
+	overflowMsg := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	reqOverflow, _ := http.NewRequestWithContext(ctx, http.MethodPost, srv.URL+hla_http_settings.CHandleAdapterProducePath, strings.NewReader(overflowMsg.ToString()))
 	resp, err = client.Do(reqOverflow)
 	if err != nil {
@@ -601,7 +601,7 @@ func TestTorAdapterLocalExchangeViaLocalSocks5(t *testing.T) {
 	go nodeA.runSubscriber(ctx, wg, make(chan error, 1))
 	go nodeB.runSubscriber(ctx, wg, make(chan error, 1))
 	// 1. Produce на nodeA -> доставка на nodeB через локальный SOCKS5 (при этом onionHostDead недоступен)
-	msgFromA := newTestTorMessage(adapterSettings, msgSize)
+	msgFromA := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := nodeA.Produce(ctx, msgFromA); err == nil {
 		t.Fatal("expected partial error due to unreachable onionHostDead")
 	}
@@ -623,7 +623,7 @@ func TestTorAdapterLocalExchangeViaLocalSocks5(t *testing.T) {
 	connsAMu.Unlock()
 	time.Sleep(1200 * time.Millisecond)
 	// 3. Produce на nodeB -> доставка на nodeA через локальный SOCKS5
-	msgFromB := newTestTorMessage(adapterSettings, msgSize)
+	msgFromB := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := nodeB.Produce(ctx, msgFromB); err != nil {
 		t.Fatalf("nodeB Produce failed: %v", err)
 	}
@@ -641,9 +641,9 @@ func TestTorAdapterLocalExchangeViaLocalSocks5(t *testing.T) {
 	connsB = nil
 	connsBMu.Unlock()
 	for range netMessageChanSize {
-		nodeA.pushMessageToChan(newTestTorMessage(adapterSettings, msgSize))
+		nodeA.pushMessageToChan(newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize))
 	}
-	msgOverflow := newTestTorMessage(adapterSettings, msgSize)
+	msgOverflow := newTestTorMessage(adapterSettings, msgSize-layer1.CMessageHeadSize)
 	if err := nodeB.Produce(ctx, msgOverflow); err != nil {
 		t.Fatalf("nodeB Produce overflow msg failed: %v", err)
 	}
