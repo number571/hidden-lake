@@ -266,7 +266,7 @@ func testNewHiddenLakeNodeSymmetricScheme(dbPath string, outMsgChan, inMsgChan c
 	adapterSettings := adapters.NewSettings(&adapters.SSettings{FMessageSizeBytes: 128})
 	scheme, _ := ssymm.NewScheme(adapterSettings.GetMessageSizeBytes())
 	node, _ := testNewHiddenLakeNode(dbPath, outMsgChan, inMsgChan, scheme, adapterSettings)
-	return node, symmetric.NewCipherGCM(key)
+	return node, symmetric.NewCipher(key)
 }
 
 func testNewHiddenLakeNodeCustom(dbPath string, outMsgChan, inMsgChan chan layer1.IMessage) (IHiddenLakeNode, layer2.IParticipantKey) {
@@ -274,7 +274,7 @@ func testNewHiddenLakeNodeCustom(dbPath string, outMsgChan, inMsgChan chan layer
 	adapterSettings := adapters.NewSettings(&adapters.SSettings{FMessageSizeBytes: 128})
 	scheme, _ := ssymm.NewScheme(adapterSettings.GetMessageSizeBytes())
 	node, _ := testNewHiddenLakeNode(dbPath, outMsgChan, inMsgChan, scheme, adapterSettings)
-	return node, symmetric.NewCipherGCM(key)
+	return node, symmetric.NewCipher(key)
 }
 
 func testNewHiddenLakeNodeHybridSchemeInvalidPayloadSize(dbPath string, outMsgChan, inMsgChan chan layer1.IMessage) error {
@@ -394,7 +394,7 @@ func (p *tsNode) GetQBProcessor() queue.IQBProblemProcessor {
 	return queue.NewQBProblemProcessor(
 		queue.NewSettings(&queue.SSettings{
 			FMessageConstructSettings: layer1.NewConstructSettings(&layer1.SConstructSettings{
-				FSettings: layer1.NewSettings(&layer1.SSettings{}),
+				ISettings: layer1.NewSettings(&layer1.SSettings{}),
 			}),
 			FQueuePeriod:  5_000,
 			FConsumersCap: 1,

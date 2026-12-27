@@ -53,7 +53,7 @@ func TestTCPAdapter(t *testing.T) {
 
 	msg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		[]byte("1"),
 	)
@@ -80,7 +80,7 @@ func TestTCPAdapter(t *testing.T) {
 
 	msg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		make([]byte, msgSize),
 	)

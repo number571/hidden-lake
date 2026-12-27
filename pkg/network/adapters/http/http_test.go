@@ -141,7 +141,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
 	netMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		msgBytes,
 	)
@@ -168,12 +168,12 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 			errCh <- err
 			return
 		}
-		if !bytes.Equal(msg1.GetHmac(), msg2.GetHmac()) {
-			errCh <- errors.New("invalid hmac (1)") //nolint: err113
+		if !bytes.Equal(msg1.GetHash(), msg2.GetHash()) {
+			errCh <- errors.New("invalid hash (1)") //nolint: err113
 			return
 		}
-		if !bytes.Equal(msg1.GetHmac(), netMsg.GetHmac()) {
-			errCh <- errors.New("invalid hmac (2)") //nolint: err113
+		if !bytes.Equal(msg1.GetHash(), netMsg.GetHash()) {
+			errCh <- errors.New("invalid hash (2)") //nolint: err113
 			return
 		}
 		errCh <- nil
@@ -183,8 +183,8 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(msg.GetHmac(), netMsg.GetHmac()) {
-		t.Fatal("invalid hmac")
+	if !bytes.Equal(msg.GetHash(), netMsg.GetHash()) {
+		t.Fatal("invalid hash")
 	}
 	if err := <-errCh; err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 
 	netMsg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		[]byte{1},
 	)
@@ -309,7 +309,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 
 	netMsg3 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		[]byte("hello, world!"),
 	)

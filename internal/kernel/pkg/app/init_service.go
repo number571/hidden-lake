@@ -24,7 +24,7 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 	epClients := make([]client.IClient, 0, len(endpoints))
 
 	qbProcessor := p.fNode.GetOriginNode().GetQBProcessor()
-	msgSettings := qbProcessor.GetSettings().GetMessageConstructSettings().GetSettings()
+	msgSettings := qbProcessor.GetSettings().GetMessageConstructSettings()
 
 	for _, ep := range endpoints {
 		epClient := client.NewClient(

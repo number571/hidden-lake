@@ -42,7 +42,7 @@ func LoadParticipantKey(pSchemeType ISchemeType, pFriendKey string) IParticipant
 		if !ok {
 			break
 		}
-		k = symmetric.NewCipherGCM(sk)
+		k = symmetric.NewCipher(sk)
 	}
 	if k == nil {
 		return nil
@@ -82,6 +82,9 @@ func parseSymmetricKey(pFriendKey string) ([]byte, bool) {
 		return key, len(key) == symmetric.CCipherKeySize
 	}
 
-	keyBuilder := keybuilder.NewKeyBuilder(0, []byte(hlk_settings.CAppFullName))
-	return keyBuilder.Build(friendKey, symmetric.CCipherKeySize), true
+	keyBuilder := keybuilder.NewKeyBuilder(keybuilder.PBKDF2).
+		WithIters(1 << 20).
+		WithSalt([]byte(hlk_settings.CAppFullName))
+
+	return keyBuilder.Build([]byte(friendKey), symmetric.CCipherKeySize), true
 }

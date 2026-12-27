@@ -100,7 +100,7 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 	ctx := context.Background()
 	msg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: adapterSettings,
+			ISettings: adapterSettings,
 		}),
 		random.NewRandom().GetBytes(CLimitMessageSizeBytes),
 	)
@@ -110,7 +110,7 @@ func TestMeshtasticAdapterConfiguration(t *testing.T) {
 
 	msg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: adapterSettings,
+			ISettings: adapterSettings,
 		}),
 		[]byte{1},
 	)
@@ -216,7 +216,7 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 
 	msg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: adapterSettings,
+			ISettings: adapterSettings,
 		}),
 		random.NewRandom().GetBytes(CLimitMessageSizeBytes),
 	)
@@ -345,7 +345,7 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 	// 3e. Переполнение канала fNetMsgChan при приёме нового уникального пакета
 	for range netMessageChanSize {
 		m := layer1.NewMessage(
-			layer1.NewConstructSettings(&layer1.SConstructSettings{FSettings: adapterSettings}),
+			layer1.NewConstructSettings(&layer1.SConstructSettings{ISettings: adapterSettings}),
 			random.NewRandom().GetBytes(CLimitMessageSizeBytes),
 		)
 		listenerAdapter.pushMessageToChan(m)

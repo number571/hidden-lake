@@ -135,7 +135,7 @@ func getQueueProcessor(
 
 	qSettings := queue.NewSettings(&queue.SSettings{
 		FMessageConstructSettings: layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: pSettings.GetAdapterSettings(),
+			ISettings: pSettings.GetAdapterSettings(),
 			FParallel: pSettings.GetPowParallel(),
 		}),
 		FQueuePoolCap:             buildSettings.FStorageManager.FQueuePoolCap,

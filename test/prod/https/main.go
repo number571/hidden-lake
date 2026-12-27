@@ -138,7 +138,7 @@ func newNode(networkKey string, name string) (network.IHiddenLakeNode, layer2.IP
 		pKey = privKey.GetPubKey()
 	case scheme.CSymmetricScheme:
 		pScheme, _ = symmetric.NewScheme(adapterSettings.GetMessageSizeBytes())
-		pKey = c_symmetric.NewCipherGCM(cSharedSecret)
+		pKey = c_symmetric.NewCipher(cSharedSecret)
 	default:
 		panic("unknown crypto_scheme_type")
 	}

@@ -236,7 +236,7 @@ func testNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) anonymity.IN
 		queue.NewQBProblemProcessor(
 			queue.NewSettings(&queue.SSettings{
 				FMessageConstructSettings: layer1.NewConstructSettings(&layer1.SConstructSettings{
-					FSettings: layer1.NewSettings(&layer1.SSettings{
+					ISettings: layer1.NewSettings(&layer1.SSettings{
 						FWorkSizeBits: tcWorkSize,
 					}),
 				}),
@@ -427,7 +427,7 @@ func (p *tsNode) GetQBProcessor() queue.IQBProblemProcessor {
 	return queue.NewQBProblemProcessor(
 		queue.NewSettings(&queue.SSettings{
 			FMessageConstructSettings: layer1.NewConstructSettings(&layer1.SConstructSettings{
-				FSettings: layer1.NewSettings(&layer1.SSettings{}),
+				ISettings: layer1.NewSettings(&layer1.SSettings{}),
 			}),
 			FQueuePeriod:  5_000,
 			FConsumersCap: 1,

@@ -405,7 +405,7 @@ func TestUDPDHTAdapterLocalExchange(t *testing.T) {
 func newTestLayer1Message(adapterSettings adapters.ISettings, payloadSize uint64) layer1.IMessage {
 	return layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: adapterSettings,
+			ISettings: adapterSettings,
 		}),
 		random.NewRandom().GetBytes(payloadSize),
 	)

@@ -179,7 +179,7 @@ func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 
 		msg := layer1.NewMessage(
 			layer1.NewConstructSettings(&layer1.SConstructSettings{
-				FSettings: p.fSettings.GetAdapterSettings(),
+				ISettings: p.fSettings.GetAdapterSettings(),
 			}),
 			pldBytes,
 		)

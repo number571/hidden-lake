@@ -161,7 +161,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
 	netMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		msgBytes,
 	)
@@ -170,7 +170,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 
 	netMsgX := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		[]byte("1"),
 	)
@@ -190,8 +190,8 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(msg2.GetHmac(), netMsg.GetHmac()) {
-		t.Fatal("invalid hmac (2)")
+	if !bytes.Equal(msg2.GetHash(), netMsg.GetHash()) {
+		t.Fatal("invalid hash (2)")
 	}
 
 	httpClient := &http.Client{
@@ -268,7 +268,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	msgBytes2 = append(msgBytes2, random.NewRandom().GetBytes(uint64(8192-len(msgBytes2)))...) //nolint:gosec
 	netMsg2 := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		msgBytes2,
 	)
@@ -333,7 +333,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	msgBytesY = append(msgBytesY, random.NewRandom().GetBytes(uint64(8192-len(msgBytesY)))...) //nolint:gosec
 	netMsgY := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		msgBytesY,
 	)
@@ -353,7 +353,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	msgBytesZ = append(msgBytesZ, random.NewRandom().GetBytes(uint64(8192-len(msgBytesZ)))...) //nolint:gosec
 	netMsgZ := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{}),
+			ISettings: layer1.NewSettings(&layer1.SSettings{}),
 		}),
 		msgBytesZ,
 	)

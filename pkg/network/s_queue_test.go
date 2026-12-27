@@ -19,7 +19,7 @@ func TestSilentQueue(t *testing.T) {
 		queue.NewSettings(&queue.SSettings{
 			FMessageConstructSettings: layer1.NewConstructSettings(
 				&layer1.SConstructSettings{
-					FSettings: layer1.NewSettings(&layer1.SSettings{}),
+					ISettings: layer1.NewSettings(&layer1.SSettings{}),
 				},
 			),
 			FQueuePoolCap: [2]uint64{1, 1}, // must be != 0

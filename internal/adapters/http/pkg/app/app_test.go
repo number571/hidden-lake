@@ -154,7 +154,7 @@ func TestApp(t *testing.T) {
 	msgBytes = append(msgBytes, random.NewRandom().GetBytes(uint64(8192-len(msgBytes)))...) //nolint:gosec
 	netMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{
+			ISettings: layer1.NewSettings(&layer1.SSettings{
 				FWorkSizeBits: 10,
 				FNetworkKey:   "_",
 			}),
@@ -181,7 +181,7 @@ func TestApp(t *testing.T) {
 	msg2Bytes = append(msg2Bytes, random.NewRandom().GetBytes(uint64(8192-len(msg2Bytes)))...) //nolint:gosec
 	net2Msg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			FSettings: layer1.NewSettings(&layer1.SSettings{
+			ISettings: layer1.NewSettings(&layer1.SSettings{
 				FWorkSizeBits: 10,
 				FNetworkKey:   "_",
 			}),
