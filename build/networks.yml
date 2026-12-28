@@ -6,7 +6,7 @@ default: &default_network
   fetch_timeout_ms:   60000   # 60s for response
   queue_period_ms:    5000    # 5s per message
 networks:
-  # TCP-TURN: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
+  # TCP-TURN: symmetric configuration: symmetric/qbp/384B/18w/60s/5s
   std-network-tcp-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
@@ -17,7 +17,7 @@ networks:
       # expired=10.08.2027
       - tcp://193.233.18.245:9501
 
-  # Tor: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
+  # Tor: symmetric configuration: symmetric/qbp/384B/18w/60s/5s
   std-network-tor-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
@@ -25,9 +25,9 @@ networks:
     message_size_bytes: 384
     connections: 
       # provider=tor
-      - tor://_ # <- set onion id
+      - tor://00000000000000000000000000000000000000000000000000000000 # <- set onion id
 
-  # UDP-hole-punching: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
+  # UDP-hole-punching: symmetric configuration: symmetric/qbp/384B/18w/60s/5s
   std-network-udpdht-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
@@ -35,7 +35,7 @@ networks:
     message_size_bytes: 384
     connections: 
       # provider=bittorrent
-      - udpdht://_ # <- set some string
+      - udpdht://__hidden_lake__ # <- set some string
 
   # Meshtastic/LoRa: symmetric configuration: symmetric/qbp/200B/0w/900s/240s
   std-network-meshtastic-cfg0:
