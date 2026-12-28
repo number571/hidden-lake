@@ -26,7 +26,7 @@ func TestHiddenLakeNetworks(t *testing.T) {
 		t.Fatal("success validate with invalid message_size_bytes")
 	}
 
-	network.FMessageSizeBytes = 8192
+	network.FMessageSizeBytes = 384
 	if err := network.validate(); err == nil {
 		t.Fatal("success validate with invalid fetch_timeout_ms")
 	}
@@ -74,8 +74,8 @@ func TestHiddenLakeNetworks(t *testing.T) {
 		t.Fatal("not found network _test_network_")
 	}
 
-	if network.FMessageSizeBytes != 8192 {
-		t.Fatal("network.FMessageSizeBytes != 8192")
+	if network.FMessageSizeBytes != 384 {
+		t.Fatal("network.FMessageSizeBytes != 384")
 	}
 
 	networks := GetNetworks()

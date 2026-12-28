@@ -1,6 +1,6 @@
 # settings:
 #   anonymity_alg_type: "" # -> "qbp"
-#   crypto_scheme_type: "" # -> "hybrid"
+#   crypto_scheme_type: "" # -> "symmetric"
 #   message_size_bytes: 0 # -> 8192
 #   work_size_bits: 0
 #   network_key: ""

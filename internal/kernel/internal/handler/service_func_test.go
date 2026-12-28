@@ -16,6 +16,7 @@ import (
 	"github.com/number571/hidden-lake/internal/kernel/pkg/app/config"
 	hlk_settings "github.com/number571/hidden-lake/internal/kernel/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/closer"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/network/adapters/tcp"
 	"github.com/number571/hidden-lake/pkg/network/handler"
 	"github.com/number571/hidden-lake/pkg/network/request"
@@ -180,6 +181,7 @@ func testStartNodeHLS() (anonymity.INode, context.CancelFunc, error) {
 			"test_sender": tgPrivKey1.GetPubKey().ToString(),
 		},
 		FSettings: &config.SConfigSettings{
+			FCryptoSchemeType: scheme.CHybridScheme.String(),
 			FMessageSizeBytes: tcMessageSize,
 			FWorkSizeBits:     tcWorkSize,
 			FQueuePeriodMS:    tcQueuePeriod,

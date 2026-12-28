@@ -19,6 +19,7 @@ import (
 	"github.com/number571/hidden-lake/internal/utils/closer"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
+	"github.com/number571/hidden-lake/pkg/api/kernel/client/scheme"
 	"github.com/number571/hidden-lake/pkg/network/adapters/tcp"
 	"github.com/number571/hidden-lake/pkg/network/handler"
 	"github.com/number571/hidden-lake/pkg/network/request"
@@ -335,6 +336,7 @@ func testAllPushFree(node anonymity.INode, cancel context.CancelFunc, srv *http.
 func testNewPushNode(cfgPath, dbPath string) (anonymity.INode, context.CancelFunc) {
 	rawCFG := &config.SConfig{
 		FSettings: &config.SConfigSettings{
+			FCryptoSchemeType: scheme.CHybridScheme.String(),
 			FMessageSizeBytes: tcMessageSize,
 			FWorkSizeBits:     tcWorkSize,
 			FQueuePeriodMS:    tcQueuePeriod,

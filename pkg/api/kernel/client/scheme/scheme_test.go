@@ -12,8 +12,8 @@ import (
 func TestSchemeType(t *testing.T) {
 	t.Parallel()
 
-	if GetCryptoSchemeType("") != CHybridScheme {
-		t.Fatal("expected CHybridScheme for empty string")
+	if GetCryptoSchemeType("") != CSymmetricScheme {
+		t.Fatal("expected CSymmetricScheme for empty string")
 	}
 	if GetCryptoSchemeType("hybrid") != CHybridScheme {
 		t.Fatal("expected CHybridScheme for 'hybrid'")

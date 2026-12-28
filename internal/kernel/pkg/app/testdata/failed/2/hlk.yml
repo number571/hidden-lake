@@ -1,4 +1,6 @@
-settings: {}
+settings:
+  crypto_scheme_type: hybrid
+  message_size_bytes: 8192
 logging:
 - info
 - warn

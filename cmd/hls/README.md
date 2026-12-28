@@ -21,7 +21,7 @@
 - Each service must successfully work with a raw payload size of 116 bytes*
 
 > [!NOTE]
-> *The minimum possible ciphertext size in HL (by standart) is 200 bytes. Of these 200 bytes, 84 bytes are allocated to header data in a symmetric encryption scheme. This leaves 116 raw bytes available for applications. Of these 116 bytes, some amount is allocated for the HLS/HLK API headers bytes (method, host, path, head). The exact size of the header data should be considered on a service-by-service basis.
+> *The minimum possible packet size in HL (by standart) is 200 bytes. Of these 200 bytes, 84 bytes are allocated to header data in a symmetric encryption scheme. This leaves 116 raw bytes available for applications. Of these 116 bytes, some amount is allocated for the HLS/HLK API headers bytes (method, host, path, head). The exact size of the header data should be considered on a service-by-service basis.
 
 ## Installation
 

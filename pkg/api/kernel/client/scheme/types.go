@@ -34,10 +34,10 @@ func (p ISchemeType) String() string {
 
 func GetCryptoSchemeType(v string) ISchemeType {
 	switch v {
-	case "", "hybrid":
-		return CHybridScheme
-	case "symmetric":
+	case "", "symmetric":
 		return CSymmetricScheme
+	case "hybrid":
+		return CHybridScheme
 	}
 	return CUnknownScheme
 }
