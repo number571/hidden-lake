@@ -44,11 +44,8 @@ func NewMeshtasticAdapter(
 	pCache cache.ICache,
 ) IMeshtasticAdapter {
 	adapterSettings := pSettings.GetAdapterSettings()
-	switch {
-	case adapterSettings.GetMessageSizeBytes() > CLimitMessageSizeBytes:
-		panic("message_size_bytes > 200")
-	case adapterSettings.GetWorkSizeBits() != 0:
-		panic("work_size_bits != 0")
+	if adapterSettings.GetMessageSizeBytes() > CLimitMessageSizeBytes {
+		panic("message_size_bytes > (max_meshtastic)")
 	}
 	logger := logger.NewLogger(
 		logger.NewSettings(&logger.SSettings{}),
@@ -123,7 +120,7 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 	case <-timer.C:
 	}
 
-	if err := p.fSerialRadio.send(p.fChannel, pNetMsg.GetBody()); err != nil {
+	if err := p.fSerialRadio.send(p.fChannel, pNetMsg.ToBytes()); err != nil {
 		p.fLogger.PushWarn(logBuilder)
 		return ErrBroadcastMessage
 	}
@@ -177,12 +174,10 @@ func (p *sMeshtasticAdapter) runSerialListener(pCtx context.Context) error {
 			continue
 		}
 
-		msg := layer1.NewMessage(
-			layer1.NewConstructSettings(&layer1.SConstructSettings{
-				ISettings: p.fSettings.GetAdapterSettings(),
-			}),
-			pldBytes,
-		)
+		msg, err := layer1.LoadMessage(p.fSettings.GetAdapterSettings(), pldBytes)
+		if err != nil {
+			continue
+		}
 
 		logBuilder.
 			WithHash(msg.GetHash()).

@@ -76,12 +76,8 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 // Post-validate config
 func validateConfig(pCfg IConfig) (IConfig, error) {
-	switch {
 	// Meshtastic/LoRa has limit packet size = 200B
-	case pCfg.GetSettings().GetMessageSizeBytes() > meshtastic.CLimitMessageSizeBytes:
-		return nil, ErrInvalidConfig
-	// HLA=meshtastic allow only work_size_bits=0
-	case pCfg.GetSettings().GetWorkSizeBits() != 0:
+	if pCfg.GetSettings().GetMessageSizeBytes() > meshtastic.CLimitMessageSizeBytes {
 		return nil, ErrInvalidConfig
 	}
 	return pCfg, nil

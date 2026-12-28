@@ -79,6 +79,7 @@ func rebuildConfig(pCfg IConfig, pUseNetwork string) (IConfig, error) {
 
 // Post-validate config
 func validateConfig(pCfg IConfig) (IConfig, error) {
+	// UDP MTU has limit packet size = 508-1 (1 byte : p2pMagicByte)
 	if pCfg.GetSettings().GetMessageSizeBytes() > udpdht.CLimitMessageSizeBytes {
 		return nil, ErrInvalidConfig
 	}

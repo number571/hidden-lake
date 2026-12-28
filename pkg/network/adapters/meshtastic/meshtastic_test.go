@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"sync"
 	"testing"
@@ -19,150 +20,55 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func TestPanicMeshtasticAdapter(t *testing.T) {
-	t.Parallel()
-
-	for i := 0; i < 2; i++ {
-		testPanicMeshtasticAdapter(t, i)
-	}
-}
-
-func testPanicMeshtasticAdapter(t *testing.T, n int) {
-	defer func() {
-		if r := recover(); r == nil {
-			t.Fatal("nothing panics")
-		}
-	}()
-	switch n {
-	case 0:
-		_ = NewMeshtasticAdapter(
-			NewSettings(&SSettings{
-				FAdapterSettings: adapters.NewSettings(&adapters.SSettings{
-					FMessageSizeBytes: 4096,
-				}),
-			}),
-			cache.NewLRUCache(16),
-		)
-	case 1:
-		_ = NewMeshtasticAdapter(
-			NewSettings(&SSettings{
-				FAdapterSettings: adapters.NewSettings(&adapters.SSettings{
-					FMessageSizeBytes: CLimitMessageSizeBytes,
-					FWorkSizeBits:     1,
-				}),
-			}),
-			cache.NewLRUCache(16),
-		)
-	}
-}
-
 func TestError(t *testing.T) {
 	t.Parallel()
 
 	str := "value"
 	err := &SError{str}
 	if err.Error() != errPrefix+str {
-		t.Fatal("incorrect err.Error()")
+		t.Fatalf("incorrect err.Error(): got %q, want %q", err.Error(), errPrefix+str)
 	}
 }
 
-func TestMeshtasticAdapterConfiguration(t *testing.T) {
+func TestSettingsAndPanic(t *testing.T) {
 	t.Parallel()
 
-	_ = NewSettings(nil)
-
-	adapterSettings := adapters.NewSettings(&adapters.SSettings{
-		FMessageSizeBytes: CLimitMessageSizeBytes,
-		FWorkSizeBits:     0,
-		FNetworkKey:       "",
-	})
-
-	settings := NewSettings(&SSettings{
-		FAdapterSettings: adapterSettings,
-		FServeSettings: &SServeSettings{
-			FConnection:   "/dev/ttyUSB0",
-			FMaxDelayTime: 100 * time.Millisecond,
-		},
-	})
-
-	meshtasticAdapter := NewMeshtasticAdapter(
-		settings,
-		cache.NewLRUCache(16),
-	)
-
-	if settings.GetConnection() != "/dev/ttyUSB0" {
-		t.Fatal("got invalid devpath")
+	// Проверка значений по умолчанию
+	defSett := NewSettings(nil)
+	if defSett.GetAdapterSettings().GetMessageSizeBytes() != CLimitMessageSizeBytes {
+		t.Fatalf("unexpected default message size: %d", defSett.GetAdapterSettings().GetMessageSizeBytes())
 	}
-	if settings.GetMaxDelayTime() != 100*time.Millisecond {
-		t.Fatal("got invalid max_delay_time")
+	if defSett.GetMaxDelayTime() != CDefaultMaxDelayTime {
+		t.Fatalf("unexpected default max delay time: %v", defSett.GetMaxDelayTime())
+	}
+	if defSett.GetConnection() != "" {
+		t.Fatalf("unexpected default connection: %q", defSett.GetConnection())
 	}
 
-	ctx := context.Background()
-	msg := layer1.NewMessage(
-		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			ISettings: adapterSettings,
-		}),
-		random.NewRandom().GetBytes(CLimitMessageSizeBytes),
-	)
-	if err := meshtasticAdapter.Produce(ctx, msg); err == nil {
-		t.Fatal("success produce message to undefined service (1)")
-	}
-
-	msg2 := layer1.NewMessage(
-		layer1.NewConstructSettings(&layer1.SConstructSettings{
-			ISettings: adapterSettings,
-		}),
-		[]byte{1},
-	)
-	if err := meshtasticAdapter.Produce(ctx, msg2); err == nil {
-		t.Fatal("success produce message with invalid size")
-	}
-
-	ctx1, cancel1 := context.WithCancel(ctx)
-	cancel1()
-
-	if _, err := meshtasticAdapter.Consume(ctx1); err == nil {
-		t.Fatal("success consume message with closed context")
-	}
-
-	_meshtasticAdapter := meshtasticAdapter.(*sMeshtasticAdapter)
-
-	for range netMessageChanSize {
-		if ok := _meshtasticAdapter.pushMessageToChan(msg); !ok {
-			t.Fatal("failed push message to chan")
+	// Проверка паники при превышении максимального размера пакета Meshtastic
+	defer func() {
+		if r := recover(); r == nil {
+			t.Fatal("expected panic when message_size_bytes > CLimitMessageSizeBytes")
 		}
-	}
-
-	if ok := _meshtasticAdapter.pushMessageToChan(msg); ok {
-		t.Fatal("success push message to overflow chan")
-	}
-	if _, err := meshtasticAdapter.Consume(ctx); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := _meshtasticAdapter.runSerialListener(ctx1); err == nil {
-		t.Fatal("success run subscriber with canceled context")
-	}
-
-	canceled2 := make(chan struct{})
-	ctx2, cancel2 := context.WithCancel(ctx)
-	go func() {
-		_ = _meshtasticAdapter.runSerialListener(ctx2)
-		canceled2 <- struct{}{}
 	}()
 
-	time.Sleep(time.Second)
-	cancel2()
-	<-canceled2
+	_ = NewMeshtasticAdapter(
+		NewSettings(&SSettings{
+			FAdapterSettings: adapters.NewSettings(&adapters.SSettings{
+				FMessageSizeBytes: CLimitMessageSizeBytes + 1,
+			}),
+		}),
+		cache.NewLRUCache(16),
+	)
 }
 
-func TestMeshtasticAdapterFullCoverage(t *testing.T) {
+func TestMeshtasticAdapterProduceAndConsume(t *testing.T) {
 	t.Parallel()
 
 	adapterSettings := adapters.NewSettings(&adapters.SSettings{
 		FMessageSizeBytes: CLimitMessageSizeBytes,
 		FWorkSizeBits:     0,
-		FNetworkKey:       "mesh-cov",
+		FNetworkKey:       "mesh-test-key",
 	})
 
 	noopLogger := logger.NewLogger(
@@ -170,79 +76,142 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 		func(_ logger.ILogArg) string { return "" },
 	)
 
-	// 1. Тест Run() и WithLogger()
 	adapter := NewMeshtasticAdapter(
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
 			FServeSettings: &SServeSettings{
-				FConnection:   "/dev/nonexistent-meshtastic-device@2",
-				FMaxDelayTime: 20 * time.Millisecond,
+				FConnection:   "/dev/ttyUSB0@3",
+				FMaxDelayTime: 10 * time.Millisecond,
 			},
 		}),
 		cache.NewLRUCache(32),
 	).WithLogger("MESH", noopLogger)
 
 	impl := adapter.(*sMeshtasticAdapter)
-	if impl.fChannel != 2 {
-		t.Fatalf("expected channel 2, got %d", impl.fChannel)
+	if impl.fChannel != 3 {
+		t.Fatalf("expected channel 3, got %d", impl.fChannel)
+	}
+	if impl.fSerialRadio.devPath != "/dev/ttyUSB0" {
+		t.Fatalf("expected devPath /dev/ttyUSB0, got %q", impl.fSerialRadio.devPath)
 	}
 
-	runCtx, runCancel := context.WithCancel(context.Background())
-	runDone := make(chan error, 1)
-	go func() {
-		runDone <- adapter.Run(runCtx)
-	}()
-	time.Sleep(50 * time.Millisecond)
-	runCancel()
-	if err := <-runDone; !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected context.Canceled from Run, got %v", err)
+	ctx := context.Background()
+	validMsg := newTestLayer1Message(adapterSettings, CLimitMessageSizeBytes-layer1.CMessageHeadSize)
+
+	// 1. Produce при неинициализированном последовательном порте -> ErrBroadcastMessage
+	if err := adapter.Produce(ctx, validMsg); !errors.Is(err, ErrBroadcastMessage) {
+		t.Fatalf("expected ErrBroadcastMessage when port is nil, got: %v", err)
 	}
 
-	// 2. Успешный Produce с задержкой и отмена контекста во время задержки
-	prodAdapter := NewMeshtasticAdapter(
-		NewSettings(&SSettings{
-			FAdapterSettings: adapterSettings,
-			FServeSettings: &SServeSettings{
-				FConnection:   "/dev/ttyUSB0@2",
-				FMaxDelayTime: 20 * time.Millisecond,
-			},
-		}),
-		cache.NewLRUCache(32),
-	).WithLogger("MESH", noopLogger).(*sMeshtasticAdapter)
-
-	prodAdapter.fSerialRadio.mu.Lock()
-	prodAdapter.fSerialRadio.port = &blockingPipeRWC{buf: new(bytes.Buffer)}
-	prodAdapter.fSerialRadio.mu.Unlock()
-
-	msg := layer1.NewMessage(
+	// 2. Produce с некорректным размером сообщения -> ErrInvalidMessageSize
+	invalidSizeMsg := layer1.NewMessage(
 		layer1.NewConstructSettings(&layer1.SConstructSettings{
 			ISettings: adapterSettings,
 		}),
-		random.NewRandom().GetBytes(CLimitMessageSizeBytes-layer1.CMessageHeadSize),
+		[]byte("too-short"),
 	)
-
-	if err := prodAdapter.Produce(context.Background(), msg); err != nil {
-		t.Fatalf("expected nil on valid Produce, got %v", err)
+	if err := adapter.Produce(ctx, invalidSizeMsg); !errors.Is(err, ErrInvalidMessageSize) {
+		t.Fatalf("expected ErrInvalidMessageSize, got: %v", err)
 	}
 
-	// Отмена контекста во время ожидания MaxDelayTime
+	// 3. Отмена контекста во время ожидания MaxDelayTime
 	delayAdapter := NewMeshtasticAdapter(
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
 			FServeSettings: &SServeSettings{
 				FConnection:   "/dev/ttyUSB0@0",
-				FMaxDelayTime: 5 * time.Second,
+				FMaxDelayTime: 10 * time.Second,
 			},
 		}),
 		cache.NewLRUCache(8),
 	)
-	cancelCtx, cancel := context.WithCancel(context.Background())
+	canceledCtx, cancel := context.WithCancel(ctx)
 	cancel()
-	if err := delayAdapter.Produce(cancelCtx, msg); !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected context.Canceled during Produce delay, got %v", err)
+	if err := delayAdapter.Produce(canceledCtx, validMsg); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled during Produce delay, got: %v", err)
 	}
 
-	// 3. Тест runSerialListener: неверный размер пакета, дубликат в кэше, переполнение канала
+	// 4. Успешный Produce с проверкой записанного protobuf-фрейма
+	outBuf := &blockingPipeRWC{buf: new(bytes.Buffer)}
+	impl.fSerialRadio.mu.Lock()
+	impl.fSerialRadio.port = outBuf
+	impl.fSerialRadio.mu.Unlock()
+
+	if err := adapter.Produce(ctx, validMsg); err != nil {
+		t.Fatalf("unexpected error on valid Produce: %v", err)
+	}
+	if outBuf.buf.Len() == 0 {
+		t.Fatal("expected serialized protobuf frame written to serial port")
+	}
+
+	// 5. Consume при отменённом контексте -> context.Canceled
+	if _, err := adapter.Consume(canceledCtx); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled on Consume, got: %v", err)
+	}
+
+	// 6. Переполнение внутреннего канала сообщений fNetMsgChan
+	for i := range netMessageChanSize {
+		if !impl.pushMessageToChan(validMsg) {
+			t.Fatalf("failed to push message %d into channel", i)
+		}
+	}
+	if impl.pushMessageToChan(validMsg) {
+		t.Fatal("expected false when channel is full")
+	}
+
+	gotMsg, err := adapter.Consume(ctx)
+	if err != nil {
+		t.Fatalf("unexpected Consume error: %v", err)
+	}
+	if !bytes.Equal(gotMsg.GetHash(), validMsg.GetHash()) {
+		t.Fatal("consumed message hash mismatch")
+	}
+}
+
+func TestMeshtasticAdapterSerialListenerAndRun(t *testing.T) {
+	t.Parallel()
+
+	adapterSettings := adapters.NewSettings(&adapters.SSettings{
+		FMessageSizeBytes: CLimitMessageSizeBytes,
+		FWorkSizeBits:     0,
+		FNetworkKey:       "mesh-listener-net",
+	})
+
+	noopLogger := logger.NewLogger(
+		logger.NewSettings(&logger.SSettings{}),
+		func(_ logger.ILogArg) string { return "" },
+	)
+
+	// 1. Тест Run() с несуществующим устройством и отменой контекста
+	runAdapter := NewMeshtasticAdapter(
+		NewSettings(&SSettings{
+			FAdapterSettings: adapterSettings,
+			FServeSettings: &SServeSettings{
+				FConnection:   "/dev/nonexistent-meshtastic-port@1",
+				FMaxDelayTime: time.Millisecond,
+			},
+		}),
+		cache.NewLRUCache(16),
+	).WithLogger("MESH", noopLogger)
+
+	runCtx, runCancel := context.WithCancel(context.Background())
+	runDone := make(chan error, 1)
+	go func() {
+		runDone <- runAdapter.Run(runCtx)
+	}()
+	time.Sleep(30 * time.Millisecond)
+	runCancel()
+
+	select {
+	case err := <-runDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected context.Canceled from Run, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for Run to stop")
+	}
+
+	// 2. Полноценный поток приёма пакетов через syncPipeRWC
 	pipe := newSyncPipeRWC()
 	listenerAdapter := NewMeshtasticAdapter(
 		NewSettings(&SSettings{
@@ -264,27 +233,43 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 		lDone <- listenerAdapter.runSerialListener(lCtx)
 	}()
 
-	writeFromRadio := func(fr *pb.FromRadio) {
-		if err := tSendProto(pipe, fr); err != nil {
-			t.Fatal(err)
+	writeFrame := func(fr *pb.FromRadio) {
+		t.Helper()
+		if err := writeFromRadioProto(pipe, fr); err != nil {
+			t.Fatalf("failed to write test frame: %v", err)
 		}
 	}
 
-	// 3a. Мусорные байты, неверная длина (0 и > cMaxPacketSize), битый protobuf, не тот вариант FromRadio, не тот Portnum
-	_, _ = pipe.Write([]byte{0x00, cStartByte2, 0x00})                                // сбой на втором стартовом байте
+	// Мусорные заголовки, некорректные длины и невалидный protobuf
+	_, _ = pipe.Write([]byte{0x00, cStartByte2, 0x00})
 	_, _ = pipe.Write([]byte{cStartByte2, cStartByte1, 0x00, 0x00})                   // length == 0
 	_, _ = pipe.Write([]byte{cStartByte2, cStartByte1, 0x03, 0x00})                   // length == 768 > 512
-	_, _ = pipe.Write([]byte{cStartByte2, cStartByte1, 0x00, 0x03, 0xFF, 0xFF, 0xFF}) // invalid proto
+	_, _ = pipe.Write([]byte{cStartByte2, cStartByte1, 0x00, 0x03, 0xFF, 0xFF, 0xFF}) // битый proto
 
-	// FromRadio с вариантом MyInfo (не Packet)
-	writeFromRadio(&pb.FromRadio{
+	// Пакет не того типа (MyInfo)
+	writeFrame(&pb.FromRadio{
 		PayloadVariant: &pb.FromRadio_MyInfo{
-			MyInfo: &pb.MyNodeInfo{MyNodeNum: 1},
+			MyInfo: &pb.MyNodeInfo{MyNodeNum: 42},
 		},
 	})
 
-	// FromRadio с неверным Portnum (TEXT_MESSAGE_APP вместо PRIVATE_APP)
-	writeFromRadio(&pb.FromRadio{
+	// Пакет с другого канала (channel = 5 != 0)
+	writeFrame(&pb.FromRadio{
+		PayloadVariant: &pb.FromRadio_Packet{
+			Packet: &pb.MeshPacket{
+				Channel: 5,
+				PayloadVariant: &pb.MeshPacket_Decoded{
+					Decoded: &pb.Data{
+						Portnum: pb.PortNum_PRIVATE_APP,
+						Payload: make([]byte, CLimitMessageSizeBytes),
+					},
+				},
+			},
+		},
+	})
+
+	// Пакет с другим Portnum (TEXT_MESSAGE_APP)
+	writeFrame(&pb.FromRadio{
 		PayloadVariant: &pb.FromRadio_Packet{
 			Packet: &pb.MeshPacket{
 				Channel: 0,
@@ -298,97 +283,135 @@ func TestMeshtasticAdapterFullCoverage(t *testing.T) {
 		},
 	})
 
-	// 3b. Пакет с некорректной длиной полезной нагрузки (!= msgSize) -> игнорируется
-	writeFromRadio(&pb.FromRadio{
+	// Пакет с неверной длиной полезной нагрузки (!= msgSize)
+	writeFrame(&pb.FromRadio{
 		PayloadVariant: &pb.FromRadio_Packet{
 			Packet: &pb.MeshPacket{
 				Channel: 0,
 				PayloadVariant: &pb.MeshPacket_Decoded{
 					Decoded: &pb.Data{
 						Portnum: pb.PortNum_PRIVATE_APP,
-						Payload: []byte("short-payload"),
+						Payload: []byte("invalid-len"),
 					},
 				},
 			},
 		},
 	})
 
-	// 3c. Валидный пакет -> должен попасть в Consume
-	validPayload := random.NewRandom().GetBytes(CLimitMessageSizeBytes)
-	validPacket := &pb.FromRadio{
+	// Пакет с валидной длиной, но невалидной структурой layer1.IMessage
+	writeFrame(&pb.FromRadio{
 		PayloadVariant: &pb.FromRadio_Packet{
 			Packet: &pb.MeshPacket{
 				Channel: 0,
 				PayloadVariant: &pb.MeshPacket_Decoded{
 					Decoded: &pb.Data{
 						Portnum: pb.PortNum_PRIVATE_APP,
-						Payload: validPayload,
+						Payload: random.NewRandom().GetBytes(CLimitMessageSizeBytes),
+					},
+				},
+			},
+		},
+	})
+
+	// Валидное сообщение layer1
+	msg1 := newTestLayer1Message(adapterSettings, CLimitMessageSizeBytes-layer1.CMessageHeadSize)
+	packet1 := &pb.FromRadio{
+		PayloadVariant: &pb.FromRadio_Packet{
+			Packet: &pb.MeshPacket{
+				Channel: 0,
+				PayloadVariant: &pb.MeshPacket_Decoded{
+					Decoded: &pb.Data{
+						Portnum: pb.PortNum_PRIVATE_APP,
+						Payload: msg1.ToBytes(),
 					},
 				},
 			},
 		},
 	}
-	writeFromRadio(validPacket)
+	writeFrame(packet1)
 
-	gotMsg, err := listenerAdapter.Consume(lCtx)
+	gotMsg1, err := listenerAdapter.Consume(lCtx)
 	if err != nil {
 		t.Fatalf("Consume failed: %v", err)
 	}
-	if !bytes.Equal(gotMsg.GetBody(), validPayload) {
-		t.Fatal("consumed payload mismatch")
+	if !bytes.Equal(gotMsg1.GetHash(), msg1.GetHash()) {
+		t.Fatal("consumed message hash mismatch")
 	}
 
-	// 3d. Дубликат того же пакета -> отбрасывается через fCache (CLogInfoExist)
-	writeFromRadio(validPacket)
-	time.Sleep(50 * time.Millisecond)
+	// Повторная отправка packet1 (дубликат в fCache) + отправка уникального msg2
+	// Поскольку packet1 отфильтруется кэшем, следующим из Consume выйдет именно msg2
+	writeFrame(packet1)
 
-	// 3e. Переполнение канала fNetMsgChan при приёме нового уникального пакета
-	for range netMessageChanSize {
-		m := layer1.NewMessage(
-			layer1.NewConstructSettings(&layer1.SConstructSettings{ISettings: adapterSettings}),
-			random.NewRandom().GetBytes(CLimitMessageSizeBytes),
-		)
-		listenerAdapter.pushMessageToChan(m)
-	}
-	overflowPayload := random.NewRandom().GetBytes(CLimitMessageSizeBytes)
-	writeFromRadio(&pb.FromRadio{
+	msg2 := newTestLayer1Message(adapterSettings, CLimitMessageSizeBytes-layer1.CMessageHeadSize)
+	writeFrame(&pb.FromRadio{
 		PayloadVariant: &pb.FromRadio_Packet{
 			Packet: &pb.MeshPacket{
 				Channel: 0,
 				PayloadVariant: &pb.MeshPacket_Decoded{
 					Decoded: &pb.Data{
 						Portnum: pb.PortNum_PRIVATE_APP,
-						Payload: overflowPayload,
+						Payload: msg2.ToBytes(),
 					},
 				},
 			},
 		},
 	})
-	time.Sleep(50 * time.Millisecond)
-
+	gotMsg2, err := listenerAdapter.Consume(lCtx)
+	if err != nil {
+		t.Fatalf("Consume second message failed: %v", err)
+	}
+	if !bytes.Equal(gotMsg2.GetHash(), msg2.GetHash()) {
+		t.Fatal("expected second unique message after duplicate was filtered")
+	}
+	// Переполнение очереди fNetMsgChan при приёме нового пакета
+	for range netMessageChanSize {
+		listenerAdapter.pushMessageToChan(newTestLayer1Message(adapterSettings, CLimitMessageSizeBytes-layer1.CMessageHeadSize))
+	}
+	msgOverflow := newTestLayer1Message(adapterSettings, CLimitMessageSizeBytes-layer1.CMessageHeadSize)
+	writeFrame(&pb.FromRadio{
+		PayloadVariant: &pb.FromRadio_Packet{
+			Packet: &pb.MeshPacket{
+				Channel: 0,
+				PayloadVariant: &pb.MeshPacket_Decoded{
+					Decoded: &pb.Data{
+						Portnum: pb.PortNum_PRIVATE_APP,
+						Payload: msgOverflow.ToBytes(),
+					},
+				},
+			},
+		},
+	})
+	time.Sleep(30 * time.Millisecond)
 	lCancel()
 	_ = pipe.Close()
-	<-lDone
+	select {
+	case err := <-lDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected context.Canceled from runSerialListener, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for runSerialListener to exit")
+	}
 }
-
 func TestSerialRadioEdgeCases(t *testing.T) {
 	t.Parallel()
-
-	// 1. openSerialRadio с отменённым контекстом
-	canceledCtx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if _, err := openSerialRadio(canceledCtx, "/dev/nonexistent"); !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected context.Canceled, got %v", err)
+	sr := &serialRadio{}
+	// 1. Операции на неинициализированном serialRadio
+	if _, err := sr.read(0); !errors.Is(err, ErrSerialNotInitialized) {
+		t.Fatalf("expected ErrSerialNotInitialized on read, got: %v", err)
 	}
-
-	// 2. openSerialRadio с таймаутом (проход по циклу неудачного открытия порта и SleepWithContext)
-	shortCtx, shortCancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-	defer shortCancel()
-	if _, err := openSerialRadio(shortCtx, "/dev/nonexistent-port-12345"); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("expected context.DeadlineExceeded, got %v", err)
+	if err := sr.send(0, []byte("hello")); !errors.Is(err, ErrSerialNotInitialized) {
+		t.Fatalf("expected ErrSerialNotInitialized on send, got: %v", err)
 	}
-
-	// 3. Ошибки записи в sendProto (на заголовке и на теле)
+	if err := sr.close(); err != nil {
+		t.Fatalf("unexpected error closing nil port: %v", err)
+	}
+	// 2. Превышение максимального размера пакета при отправке (> 512 байт)
+	sr.port = &blockingPipeRWC{buf: new(bytes.Buffer)}
+	if err := sr.send(0, make([]byte, cMaxPacketSize+1)); err == nil {
+		t.Fatal("expected error when payload exceeds cMaxPacketSize")
+	}
+	// 3. Ошибки записи в sendProto (на заголовке и на теле пакета)
 	pack := &pb.ToRadio{
 		PayloadVariant: &pb.ToRadio_WantConfigId{WantConfigId: 1},
 	}
@@ -398,28 +421,59 @@ func TestSerialRadioEdgeCases(t *testing.T) {
 	if err := sendProto(&failAfterNWritesRWC{failOnWrite: 2}, pack); err == nil {
 		t.Fatal("expected error when writing payload fails")
 	}
-
-	// 4. Ошибки io.ReadFull на каждом этапе чтения фрейма в read()
-	sr := &serialRadio{}
-	// EOF на 2-м стартовом байте
+	// 4. Ошибки io.ReadFull на каждом этапе разбора фрейма в read()
 	sr.port = &blockingPipeRWC{buf: bytes.NewBuffer([]byte{cStartByte2})}
 	if _, err := sr.read(0); err == nil {
 		t.Fatal("expected EOF on second start byte")
 	}
-	// EOF на чтении длины
 	sr.port = &blockingPipeRWC{buf: bytes.NewBuffer([]byte{cStartByte2, cStartByte1, 0x00})}
 	if _, err := sr.read(0); err == nil {
 		t.Fatal("expected EOF on length bytes")
 	}
-	// EOF на чтении payload
 	hdr := []byte{cStartByte2, cStartByte1, 0x00, 0x10}
 	sr.port = &blockingPipeRWC{buf: bytes.NewBuffer(append(hdr, 0x01, 0x02))}
 	if _, err := sr.read(0); err == nil {
 		t.Fatal("expected EOF on payload bytes")
 	}
+	// 5. openSerialRadio: отмена контекста и таймаут открытия порта
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := openSerialRadio(canceledCtx, "/dev/nonexistent"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got: %v", err)
+	}
+	shortCtx, shortCancel := context.WithTimeout(context.Background(), 40*time.Millisecond)
+	defer shortCancel()
+	if _, err := openSerialRadio(shortCtx, "/dev/nonexistent-port-12345"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected context.DeadlineExceeded, got: %v", err)
+	}
+}
+func newTestLayer1Message(adapterSettings adapters.ISettings, payloadSize uint64) layer1.IMessage { //nolint:unparam
+	return layer1.NewMessage(
+		layer1.NewConstructSettings(&layer1.SConstructSettings{
+			ISettings: adapterSettings,
+		}),
+		random.NewRandom().GetBytes(payloadSize),
+	)
+}
+func writeFromRadioProto(port io.Writer, msg *pb.FromRadio) error {
+	payload, err := proto.Marshal(msg)
+	if err != nil {
+		return fmt.Errorf("serialize: %w", err)
+	}
+	if len(payload) > cMaxPacketSize {
+		return fmt.Errorf("pack size (%d) > %d byte", len(payload), cMaxPacketSize) //nolint:err113
+	}
+	header := make([]byte, 4)
+	header[0] = cStartByte2
+	header[1] = cStartByte1
+	binary.BigEndian.PutUint16(header[2:4], uint16(len(payload))) //nolint:gosec
+	if _, err := port.Write(header); err != nil {
+		return err
+	}
+	_, err = port.Write(payload)
+	return err
 }
 
-// blockingPipeRWC — неблокирующий буфер для одиночных операций Read/Write
 type blockingPipeRWC struct {
 	mu     sync.Mutex
 	buf    *bytes.Buffer
@@ -434,7 +488,6 @@ func (p *blockingPipeRWC) Read(b []byte) (int, error) {
 	}
 	return p.buf.Read(b)
 }
-
 func (p *blockingPipeRWC) Write(b []byte) (int, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -443,7 +496,6 @@ func (p *blockingPipeRWC) Write(b []byte) (int, error) {
 	}
 	return p.buf.Write(b)
 }
-
 func (p *blockingPipeRWC) Close() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -451,7 +503,6 @@ func (p *blockingPipeRWC) Close() error {
 	return nil
 }
 
-// syncPipeRWC — потокобезопасный канал-пайп, который блокирует Read до появления данных или Close()
 type syncPipeRWC struct {
 	r *io.PipeReader
 	w *io.PipeWriter
@@ -461,7 +512,6 @@ func newSyncPipeRWC() *syncPipeRWC {
 	r, w := io.Pipe()
 	return &syncPipeRWC{r: r, w: w}
 }
-
 func (p *syncPipeRWC) Read(b []byte) (int, error)  { return p.r.Read(b) }
 func (p *syncPipeRWC) Write(b []byte) (int, error) { return p.w.Write(b) }
 func (p *syncPipeRWC) Close() error {
@@ -483,6 +533,3 @@ func (f *failAfterNWritesRWC) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 func (f *failAfterNWritesRWC) Close() error { return nil }
-
-var _ = binary.BigEndian
-var _ = proto.Marshal

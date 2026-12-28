@@ -58,7 +58,7 @@ func NewUDPDHTAdapter(
 ) IUDPDHTAdapter {
 	adapterSettings := pSettings.GetAdapterSettings()
 	if adapterSettings.GetMessageSizeBytes() > CLimitMessageSizeBytes {
-		panic("message_size_bytes > (max_udp - layer1.head.size - 1)")
+		panic("message_size_bytes > (max_udp - 1)")
 	}
 	return &sUDPDHTAdapter{
 		fState:       state.NewBoolState(),

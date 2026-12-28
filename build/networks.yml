@@ -9,9 +9,9 @@ networks:
   # TCP-TURN: symmetric configuration: symmetric/qbp/312B/18w/60s/5s
   std-network-tcp-cfg0:
     <<: *default_network
-    crypto_scheme_type: symmetric
-    message_size_bytes: 312 # +72B layer1 = 384B
-    work_size_bits:     18  # ~equal 22 for 8KiB
+    crypto_scheme_type: symmetric # only this scheme can transport small messages
+    work_size_bits:     18        # ~equal 22 for 8KiB
+    message_size_bytes: 384
     connections: 
       # provider=4vps.su
       # expired=10.08.2027
@@ -21,8 +21,8 @@ networks:
   std-network-tor-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    message_size_bytes: 312       # +72B layer1 = 384B
     work_size_bits:     18        # ~equal 22 for 8KiB
+    message_size_bytes: 384
     connections: 
       # provider=tor
       - tor://_ # <- set onion id
@@ -31,8 +31,8 @@ networks:
   std-network-udpdht-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    message_size_bytes: 312       # +72B layer1 = 384B
     work_size_bits:     18        # ~equal 22 for 8KiB
+    message_size_bytes: 384
     connections: 
       # provider=bittorrent
       - udpdht://_ # <- set some string
@@ -41,8 +41,8 @@ networks:
   std-network-meshtastic-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
+    work_size_bits:     18        # ~equal 22 for 8KiB
     message_size_bytes: 200       # limit of bytes in the meshtastic network
-    work_size_bits:     0         # layer1 is removed by adapter (so +72B not used)
     fetch_timeout_ms:   900000    # 15m for response
     queue_period_ms:    240000    # 4m per message (~MediumFast ok)
     connections: 
