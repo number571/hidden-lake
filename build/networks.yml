@@ -1,8 +1,8 @@
 default: &default_network
   crypto_scheme_type: hybrid  # asymmetric+symmetric
   anonymity_alg_type: qbp     # queue-based problem
-  message_size_bytes: 8192    # 8KiB + 72B layer1
   work_size_bits:     22      # PoW(22b)
+  message_size_bytes: 8192    # 8KiB
   fetch_timeout_ms:   60000   # 60s for response
   queue_period_ms:    5000    # 5s per message
 networks:
@@ -10,8 +10,8 @@ networks:
   std-network-tcp-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    work_size_bits:     18        # ~equal 22 for 8KiB
-    message_size_bytes: 384
+    work_size_bits:     18        # ~equal 22b for 8KiB
+    message_size_bytes: 384       # 300 pure bytes payload for HLK
     connections: 
       # provider=4vps.su
       # expired=10.08.2027
@@ -21,8 +21,8 @@ networks:
   std-network-tor-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    work_size_bits:     18        # ~equal 22 for 8KiB
-    message_size_bytes: 384
+    work_size_bits:     18        # ~equal 22b for 8KiB
+    message_size_bytes: 384       # 300 pure bytes payload for HLK
     connections: 
       # provider=tor
       - tor://00000000000000000000000000000000000000000000000000000000 # <- set onion id
@@ -31,8 +31,8 @@ networks:
   std-network-udpdht-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    work_size_bits:     18        # ~equal 22 for 8KiB
-    message_size_bytes: 384
+    work_size_bits:     18        # ~equal 22b for 8KiB
+    message_size_bytes: 384       # 300 pure bytes payload for HLK
     connections: 
       # provider=bittorrent
       - udpdht://__hidden_lake__ # <- set some string
@@ -41,7 +41,7 @@ networks:
   std-network-meshtastic-cfg0:
     <<: *default_network
     crypto_scheme_type: symmetric # only this scheme can transport small messages
-    work_size_bits:     18        # ~equal 22 for 8KiB
+    work_size_bits:     18        # ~equal 22b for 8KiB
     message_size_bytes: 200       # limit of bytes in the meshtastic network
     fetch_timeout_ms:   900000    # 15m for response
     queue_period_ms:    240000    # 4m per message (~MediumFast ok)
