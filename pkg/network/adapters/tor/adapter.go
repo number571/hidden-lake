@@ -162,12 +162,25 @@ func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 			return err
 		}
 
-		absExePath := p.fSettings.GetExePath()
+		absExePath := p.fSettings.GetTorExePath()
 		if absExePath != "" {
 			absExePath, err = filepath.Abs(absExePath)
 			if err != nil {
 				return err
 			}
+		}
+
+		absTorrcPath := p.fSettings.GetTorrcPath()
+		if absTorrcPath != "" {
+			absTorrcPath, err = filepath.Abs(absTorrcPath)
+			if err != nil {
+				return err
+			}
+		}
+
+		var debugWriter io.Writer
+		if p.fSettings.GetDebugEnabled() {
+			debugWriter = os.Stdout
 		}
 
 		torInstance, err := tor.Start(
@@ -176,6 +189,8 @@ func (p *sTorAdapter) enable(pCtx context.Context) state.IStateF {
 				RetainTempDataDir: true,
 				DataDir:           absDataDir,
 				ExePath:           absExePath,
+				TorrcFile:         absTorrcPath,
+				DebugWriter:       debugWriter,
 			},
 		)
 		if err != nil {

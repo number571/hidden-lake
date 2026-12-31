@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/number571/go-peer/pkg/crypto/random"
@@ -23,6 +24,7 @@ import (
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	internal_types "github.com/number571/hidden-lake/internal/utils/types"
+	"github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 	hla_http "github.com/number571/hidden-lake/pkg/network/adapters/http"
 	hla_meshtastic "github.com/number571/hidden-lake/pkg/network/adapters/meshtastic"
@@ -91,6 +93,7 @@ func NewApp(
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
 					FAddress:       pCfg.GetAddress().GetInternal(),
+					FAuthToken:     os.Getenv(api.CEnvKeyAuthToken),
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_meshtastic_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
 					FHandleTimeout: buildSettings.GetHttpHandleTimeout(),

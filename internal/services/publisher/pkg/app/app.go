@@ -113,8 +113,8 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 			api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		)
 
-		p.initExternalServiceHTTP(pCtx, msgBroker)
-		p.initInternalServiceHTTP(pCtx, hlkClient, msgBroker, processManager)
+		p.initExternalServiceHTTP(pCtx, authToken, msgBroker)
+		p.initInternalServiceHTTP(pCtx, authToken, hlkClient, msgBroker, processManager)
 
 		d, _ := encoding.SerializeJSON(pkg_config.GetConfigSettings(p.fConfig))
 		p.fStdfLogger.PushInfo(fmt.Sprintf(

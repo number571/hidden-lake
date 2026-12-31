@@ -197,6 +197,16 @@ github.com/number571/go-peer v1.7.21-0.20261227073601-567dfdabc501 h1:oi2TywWPsM
 github.com/number571/go-peer v1.7.21-0.20261227073601-567dfdabc501/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
 github.com/number571/go-peer v1.7.21-0.20261227140843-bc44be2186df h1:ZARcqRUMSO0ww4QrJhGDKE8wgWANOLJOBRVapegbqGM=
 github.com/number571/go-peer v1.7.21-0.20261227140843-bc44be2186df/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261229223826-05fc452e7881 h1:ajWzhLu7Qiph0HZepJIYkhNtHDxjsHLeN8BqBhI0kr0=
+github.com/number571/go-peer v1.7.21-0.20261229223826-05fc452e7881/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261230082626-f34bb2b978a9 h1:sVGmRsEnZH9mDUrrRbMZDclb7YBUN9zuYQUs/QE+v4E=
+github.com/number571/go-peer v1.7.21-0.20261230082626-f34bb2b978a9/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261230111518-6005fd9c1a94 h1:5s6Yvl7dDQ5B50gRLxKmm3Lduo4UDNUBi1Q61rHHOrI=
+github.com/number571/go-peer v1.7.21-0.20261230111518-6005fd9c1a94/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261231050200-0ad37626813e h1:ZsKi6yUzwynSraN07S6FvrKhuJgWSXcthnSRKEJH6To=
+github.com/number571/go-peer v1.7.21-0.20261231050200-0ad37626813e/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
+github.com/number571/go-peer v1.7.21-0.20261231054716-62c42a12fe72 h1:hboHi5JiwM+bXZvCP8AWn9iJGcgO2LoaHxgWJbDQXf4=
+github.com/number571/go-peer v1.7.21-0.20261231054716-62c42a12fe72/go.mod h1:vCoyCfGuQvTNAFA3+4TDcbbg63ryMVJlUEoa+O4B5I0=
 github.com/onsi/ginkgo v1.6.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/ginkgo v1.7.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/gomega v1.4.3/go.mod h1:ex+gbHU/CVuBBDIJjb2X0qEXbFg53c61hWP/1CpauHY=

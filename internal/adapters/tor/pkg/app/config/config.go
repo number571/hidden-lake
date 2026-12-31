@@ -23,6 +23,8 @@ type SConfigSettings struct {
 	FDatabaseEnabled  bool   `json:"database_enabled,omitempty" yaml:"database_enabled,omitempty"`
 	FReadTimeoutMS    uint64 `json:"read_timeout_ms,omitempty" yaml:"read_timeout_ms,omitempty"`
 	FHandleTimeoutMS  uint64 `json:"handle_timeout_ms,omitempty" yaml:"handle_timeout_ms,omitempty"`
+	FDebugEnabled     bool   `json:"debug_enabled,omitempty" yaml:"debug_enabled,omitempty"`
+	FTorrcPath        string `json:"torrc_path,omitempty" yaml:"torrc_path,omitempty"`
 	FTorExePath       string `json:"tor_exe_path,omitempty" yaml:"tor_exe_path,omitempty"`
 }
 
@@ -139,8 +141,16 @@ func (p *SConfigSettings) GetMessageSizeBytes() uint64 {
 	return p.FMessageSizeBytes
 }
 
+func (p *SConfigSettings) GetDebugEnabled() bool {
+	return p.FDebugEnabled
+}
+
 func (p *SConfigSettings) GetTorExePath() string {
 	return p.FTorExePath
+}
+
+func (p *SConfigSettings) GetTorrcPath() string {
+	return p.FTorrcPath
 }
 
 func (p *SConfigSettings) GetNetworkKey() string {

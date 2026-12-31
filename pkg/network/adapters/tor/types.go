@@ -21,8 +21,10 @@ type ISettings interface {
 }
 
 type ISrvSettings interface {
-	GetExePath() string
+	GetDebugEnabled() bool
 	GetDataDir() string
+	GetTorrcPath() string
+	GetTorExePath() string
 	GetSubscribeID() string
 	GetDataBrokerParams() [2]uint64
 	GetReadTimeout() time.Duration

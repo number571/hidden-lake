@@ -24,7 +24,9 @@ type sSettings struct {
 }
 
 type SServeSettings struct {
-	FExePath          string
+	FDebugEnabled     bool
+	FTorExePath       string
+	FTorrcPath        string
 	FDataDir          string
 	FSubscribeID      string
 	FDataBrokerParams [2]uint64
@@ -74,8 +76,16 @@ func (p *sSettings) GetDataBrokerParams() [2]uint64 {
 	return p.FServeSettings.FDataBrokerParams
 }
 
-func (p *sSettings) GetExePath() string {
-	return p.FServeSettings.FExePath
+func (p *sSettings) GetDebugEnabled() bool {
+	return p.FServeSettings.FDebugEnabled
+}
+
+func (p *sSettings) GetTorExePath() string {
+	return p.FServeSettings.FTorExePath
+}
+
+func (p *sSettings) GetTorrcPath() string {
+	return p.FServeSettings.FTorrcPath
 }
 
 func (p *sSettings) GetDataDir() string {

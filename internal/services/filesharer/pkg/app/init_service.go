@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"net/http"
-	"os"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/handler"
@@ -11,11 +10,10 @@ import (
 	"github.com/number571/hidden-lake/internal/services/filesharer/internal/handler/process"
 	hls_filesharer_settings "github.com/number571/hidden-lake/internal/services/filesharer/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/middleware"
-	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
-func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pHlkClient hlk_client.IClient) {
+func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pAuthToken string, pHlkClient hlk_client.IClient) {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc(
@@ -36,9 +34,7 @@ func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 	buildSettings := build.GetSettings()
 	timeoutHandler := http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout")
 
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
-	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
-
+	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fExtServiceHTTP = &http.Server{
 		Addr:         p.fConfig.GetAddress().GetExternal(),
 		Handler:      authHandler,
@@ -47,7 +43,7 @@ func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 	}
 }
 
-func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pHlkClient hlk_client.IClient) {
+func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pAuthToken string, pHlkClient hlk_client.IClient) {
 	mux := http.NewServeMux()
 	processMap := process.NewDownloadProcessesManager()
 
@@ -97,9 +93,7 @@ func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pHlkClient hlk_clie
 	) // GET
 
 	// without timeout handler
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
-	authHandler := middleware.AuthMiddlewareHandler(authToken, mux)
-
+	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, mux)
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:    p.fConfig.GetAddress().GetInternal(),
 		Handler: authHandler,

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"net/http"
-	"os"
 
 	"github.com/number571/hidden-lake/build"
 	"github.com/number571/hidden-lake/internal/services/publisher/internal/handler"
@@ -12,12 +11,12 @@ import (
 	hls_publisher_settings "github.com/number571/hidden-lake/internal/services/publisher/pkg/settings"
 	"github.com/number571/hidden-lake/internal/utils/broker"
 	"github.com/number571/hidden-lake/internal/utils/middleware"
-	"github.com/number571/hidden-lake/pkg/api"
 	hlk_client "github.com/number571/hidden-lake/pkg/api/kernel/client"
 )
 
 func (p *sApp) initExternalServiceHTTP(
 	pCtx context.Context,
+	pAuthToken string,
 	pMsgBroker broker.IDataBroker,
 ) {
 	mux := http.NewServeMux()
@@ -40,9 +39,7 @@ func (p *sApp) initExternalServiceHTTP(
 	buildSettings := build.GetSettings()
 	timeoutHandler := http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout")
 
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
-	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
-
+	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fExtServiceHTTP = &http.Server{
 		Addr:         p.fConfig.GetAddress().GetExternal(),
 		Handler:      authHandler,
@@ -53,6 +50,7 @@ func (p *sApp) initExternalServiceHTTP(
 
 func (p *sApp) initInternalServiceHTTP(
 	pCtx context.Context,
+	pAuthToken string,
 	pHlkClient hlk_client.IClient,
 	pMsgBroker broker.IDataBroker,
 	pProcessManager process.IPublishProcessManager,
@@ -88,9 +86,7 @@ func (p *sApp) initInternalServiceHTTP(
 	callbackTimeout := buildSettings.GetHttpCallbackTimeout()
 	timeoutHandler := http.TimeoutHandler(mux, callbackTimeout, "handle timeout")
 
-	authToken := os.Getenv(api.CEnvKeyAuthToken)
-	authHandler := middleware.AuthMiddlewareHandler(authToken, timeoutHandler)
-
+	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:         p.fConfig.GetAddress().GetInternal(),
 		Handler:      authHandler,

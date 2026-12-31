@@ -106,7 +106,6 @@ func (p *sApp) enable(pCtx context.Context) state.IStateF {
 		if err := p.initAnonNode(authToken); err != nil {
 			return errors.Join(ErrCreateAnonNode, err)
 		}
-
 		p.initServiceHTTP(pCtx, authToken)
 
 		d, _ := encoding.SerializeJSON(pkg_config.GetConfigSettings(

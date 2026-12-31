@@ -32,6 +32,9 @@ type IConfigSettings interface {
 	GetDatabaseEnabled() bool
 	GetReadTimeout() time.Duration
 	GetHandleTimeout() time.Duration
+
+	GetDebugEnabled() bool
+	GetTorrcPath() string
 	GetTorExePath() string
 }
 

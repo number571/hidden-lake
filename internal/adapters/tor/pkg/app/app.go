@@ -5,6 +5,7 @@ import (
 	"crypto"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 
@@ -25,6 +26,7 @@ import (
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	internal_types "github.com/number571/hidden-lake/internal/utils/types"
+	"github.com/number571/hidden-lake/pkg/api"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 	hla_http "github.com/number571/hidden-lake/pkg/network/adapters/http"
 	hla_tor "github.com/number571/hidden-lake/pkg/network/adapters/tor"
@@ -79,7 +81,9 @@ func NewApp(
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_tor.SServeSettings{
 					FDataDir:       filepath.Join(pPathTo, hla_tor_settings.CPathDir),
-					FExePath:       cfgSettings.GetTorExePath(),
+					FDebugEnabled:  cfgSettings.GetDebugEnabled(),
+					FTorExePath:    cfgSettings.GetTorExePath(),
+					FTorrcPath:     cfgSettings.GetTorrcPath(),
 					FReadTimeout:   cfgSettings.GetReadTimeout(),
 					FHandleTimeout: cfgSettings.GetHandleTimeout(),
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_tor_settings.CAppShortName, random.NewRandom().GetString(16)),
@@ -98,6 +102,7 @@ func NewApp(
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
 					FAddress:       pCfg.GetAddress().GetInternal(),
+					FAuthToken:     os.Getenv(api.CEnvKeyAuthToken),
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_tor_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
 					FHandleTimeout: buildSettings.GetHttpHandleTimeout(),

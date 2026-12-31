@@ -41,9 +41,10 @@ func (p *sApp) initAnonNode(pAuthToken string) error {
 		network.NewSettings(&network.SSettings{
 			FAdapterSettings: adapterSettings,
 			FQBPSettings: &network.SQBPSettings{
-				FIsDisabled:        cfgSettings.GetAnonymityAlgType() != alg.CQBPAlg,
-				FGeneratePeriod:    cfgSettings.GetQueuePeriod(),
-				FNumberOfConsumers: cfgSettings.GetQBPConsumers(),
+				FIsDisabled:               cfgSettings.GetAnonymityAlgType() != alg.CQBPAlg,
+				FGeneratePeriod:           cfgSettings.GetQueuePeriod(),
+				FNumberOfConsumers:        cfgSettings.GetQBPConsumers(),
+				FSwitchRandomKeyAfterIter: network.CDefaultSwitchRandomKeyAfterIter,
 			},
 			FServeSettings: &network.SServeSettings{
 				FServiceName:  hlk_settings.GetAppShortNameFMT(),
@@ -59,14 +60,15 @@ func (p *sApp) initAnonNode(pAuthToken string) error {
 			http.NewSettings(&http.SSettings{
 				FAdapterSettings: adapterSettings,
 				FServeSettings: &http.SServeSettings{
-					FAddress:       cfg.GetAddress().GetExternal(),
-					FSubscribeID:   fmt.Sprintf("%s-%s", hlk_settings.CAppShortName, random.NewRandom().GetString(16)),
-					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
-					FHandleTimeout: buildSettings.GetHttpHandleTimeout(),
+					FAddress:     cfg.GetAddress().GetExternal(),
+					FAuthToken:   pAuthToken,
+					FSubscribeID: fmt.Sprintf("%s-%s", hlk_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FDataBrokerParams: [2]uint64{
 						buildSettings.FNetworkManager.FMessageBuffer,
 						buildSettings.FNetworkManager.FConnNumLimit,
 					},
+					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
+					FHandleTimeout: buildSettings.GetHttpHandleTimeout(),
 				},
 			}),
 			cache.NewLRUCache(buildSettings.FStorageManager.FCacheHashesCap),

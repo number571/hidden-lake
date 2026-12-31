@@ -5,7 +5,9 @@
 #   database_enabled: false
 #   read_timeout_ms: 0 # -> 5000
 #   handle_timeout_ms: 0 # -> 5000
+#   torrc_path: ""
 #   tor_exe_path: ""
+#   debug_enabled: false
 logging:
 - info
 - warn

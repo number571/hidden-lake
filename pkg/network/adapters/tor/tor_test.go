@@ -137,7 +137,7 @@ func TestSettings(t *testing.T) {
 	if sett.GetDataDir() != "." {
 		t.Fatal("invalid default data_dir")
 	}
-	if sett.GetExePath() != "" {
+	if sett.GetTorExePath() != "" {
 		t.Fatal("invalid default exe_path")
 	}
 	if sett.GetSubscribeID() != "" {
@@ -155,7 +155,7 @@ func TestSettings(t *testing.T) {
 
 	custom := NewSettings(&SSettings{
 		FServeSettings: &SServeSettings{
-			FExePath:          "/usr/bin/tor",
+			FTorExePath:       "/usr/bin/tor",
 			FDataDir:          "/tmp/tor-data",
 			FSubscribeID:      "sub-123",
 			FDataBrokerParams: [2]uint64{16, 32},
@@ -163,7 +163,7 @@ func TestSettings(t *testing.T) {
 			FHandleTimeout:    7 * time.Second,
 		},
 	})
-	if custom.GetExePath() != "/usr/bin/tor" ||
+	if custom.GetTorExePath() != "/usr/bin/tor" ||
 		custom.GetDataDir() != "/tmp/tor-data" ||
 		custom.GetSubscribeID() != "sub-123" ||
 		custom.GetDataBrokerParams() != [2]uint64{16, 32} ||
@@ -349,8 +349,8 @@ func TestTorAdapterEnableErrors(t *testing.T) {
 	adapterBadExe := NewTorAdapter(
 		NewSettings(&SSettings{
 			FServeSettings: &SServeSettings{
-				FDataDir: filepath.Join(tmpDir, "tor-data"),
-				FExePath: filepath.Join(tmpDir, "non-existent-tor-binary"),
+				FDataDir:    filepath.Join(tmpDir, "tor-data"),
+				FTorExePath: filepath.Join(tmpDir, "non-existent-tor-binary"),
 			},
 		}),
 		cache.NewLRUCache(8),
@@ -875,8 +875,8 @@ func TestTorAdapterExtraCoverage(t *testing.T) {
 	adapterRelExe := NewTorAdapter(
 		NewSettings(&SSettings{
 			FServeSettings: &SServeSettings{
-				FDataDir: t.TempDir(),
-				FExePath: "./relative-nonexistent-tor-bin",
+				FDataDir:    t.TempDir(),
+				FTorExePath: "./relative-nonexistent-tor-bin",
 			},
 		}),
 		cache.NewLRUCache(8),

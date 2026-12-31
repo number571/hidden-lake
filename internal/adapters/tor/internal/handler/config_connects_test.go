@@ -192,7 +192,9 @@ func (p *tsEditor) UpdateConnections([]string) error {
 
 type tsConfigSettings struct{}
 
+func (p *tsConfigSettings) GetDebugEnabled() bool            { return false }
 func (p *tsConfigSettings) GetTorExePath() string            { return "" }
+func (p *tsConfigSettings) GetTorrcPath() string             { return "" }
 func (p *tsConfigSettings) GetWorkSizeBits() uint64          { return 10 }
 func (p *tsConfigSettings) GetNetworkKey() string            { return "_" }
 func (p *tsConfigSettings) GetMessageSizeBytes() uint64      { return 8192 }

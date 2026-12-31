@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/number571/go-peer/pkg/crypto/random"
@@ -22,6 +23,7 @@ import (
 	http_logger "github.com/number571/hidden-lake/internal/utils/logger/http"
 	std_logger "github.com/number571/hidden-lake/internal/utils/logger/std"
 	internal_types "github.com/number571/hidden-lake/internal/utils/types"
+	"github.com/number571/hidden-lake/pkg/api"
 	hla_http_config "github.com/number571/hidden-lake/pkg/api/adapters/http/config"
 	"github.com/number571/hidden-lake/pkg/network/adapters"
 	hla_http "github.com/number571/hidden-lake/pkg/network/adapters/http"
@@ -72,6 +74,7 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
 					FAddress:       pCfg.GetAddress().GetExternal(),
+					FAuthToken:     "", // not used
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_http_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   cfgSettings.GetReadTimeout(),
 					FHandleTimeout: cfgSettings.GetHandleTimeout(),
@@ -89,6 +92,7 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
 					FAddress:       pCfg.GetAddress().GetInternal(),
+					FAuthToken:     os.Getenv(api.CEnvKeyAuthToken),
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_http_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
 					FHandleTimeout: buildSettings.GetHttpHandleTimeout(),
