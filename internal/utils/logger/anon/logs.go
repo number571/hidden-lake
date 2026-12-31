@@ -1,6 +1,16 @@
 package anon
 
-import anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
+import (
+	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
+)
+
+func init() {
+	// len(gLogMap)-1 => not used `0: ""`
+	// int(CLogFinal)-2 => not used CLogFinal constants
+	if len(gLogMap)-1 != int(CLogFinal)-2 {
+		panic("len(log_map) != log_final")
+	}
+}
 
 var gLogMap = map[anon_logger.ILogType]string{
 	0: "", // invalid log
@@ -77,4 +87,7 @@ const (
 	CLogErroProxyRequestType
 	CLogErroInvalidMessageType
 	CLogErroKeyNotFoundType
+
+	// FINAL (not used in the map)
+	CLogFinal
 )

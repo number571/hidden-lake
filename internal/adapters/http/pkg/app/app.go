@@ -74,7 +74,7 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
 					FAddress:       pCfg.GetAddress().GetExternal(),
-					FAuthToken:     "", // not used
+					FAuthToken:     "", // not used for external
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_http_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   cfgSettings.GetReadTimeout(),
 					FHandleTimeout: cfgSettings.GetHandleTimeout(),
