@@ -213,7 +213,7 @@ You can also create your own networks by copying the contents of the networks.ym
 ## Communication
 
 > [!IMPORTANT]
-> For backward compatibility, the Hidden Lake network uses a hybrid encryption scheme by default (`crypto_scheme_type: hybrid`), which generates a private key file (`hlk.key`) and a public key file (`hlk.key.pub`). However, this scheme increases message size due to header overhead (~4 KiB), making it unsuitable for low-MTU or bandwidth-constrained environments (such as LoRa radio links or UDP-based transports). Therefore, using a symmetric configuration (`crypto_scheme_type: symmetric` -> `hlk.yml`) is recommended in practice.
+> To ensure backward compatibility, the Hidden Lake network includes a hybrid encryption scheme (`crypto_scheme_type: hybrid`), which generates a private key file (`hlk.key`) and a public key file (`hlk.key.pub`). However, this scheme increases message size due to additional headers (approximately 4 KiB), making it unsuitable for environments with a low MTU or limited bandwidth (such as when using LoRa radio links or UDP-based data transmission protocols). Therefore, in practice, it is recommended to use the symmetric configuration (`crypto_scheme_type: symmetric`), which is set by default when launching `HLK`.
 
 To communicate with other nodes in the network, you must first generate a secret key. This secret key must then be shared with the party you intend to communicate with. This initiates an F2F (node-to-node) "handshake," during which both sides explicitly establish a shared secret key. To add another party's key, you can either use the HLK API or simply edit the `hlk.yml` file and then restart the HLK application.
 
