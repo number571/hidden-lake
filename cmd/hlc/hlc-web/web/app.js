@@ -51,7 +51,7 @@ const i18n = {
     placeholderMsg: "Message... (Shift+Enter — new line)",
     shortcuts: "[Alt+K] key\n[Alt+F] file\n[Alt+G] downloads\n[Alt+H] services\n[Alt+N] network\n[Alt+D] logs\n[Alt+Q] about\n[Alt+L] lang: EN",
     modalAddFriend: "New Contact",
-    modalKey: "Public key: ",
+    modalKey: "Participant key: ",
     modalNetwork: "Network & Connections",
     modalServices: "Local Hidden Lake Services",
     modalDownloads: "File Downloads (HLS=filesharer)",
@@ -357,7 +357,7 @@ function openModal(type) {
 
   if (type === 'addFriend') {
     title.textContent = t('modalAddFriend');
-    body.innerHTML = '<input class="modal-input" id="newFriendName" placeholder="Name"><input class="modal-input" id="newFriendKey" placeholder="Public Key"><div class="err-text" id="addFriendErr"></div>';
+    body.innerHTML = '<input class="modal-input" id="newFriendName" placeholder="Name"><input class="modal-input" id="newFriendKey" placeholder="Participant Key"><div class="err-text" id="addFriendErr"></div>';
     const saveBtn = document.createElement('button');
     saveBtn.className = 'btn-action';
     saveBtn.textContent = t('saveBtn');

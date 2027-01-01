@@ -46,19 +46,12 @@ $ hlc-web -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
 
 <table>
 <tr>
-  <th><b>StartPage</b></th>
   <th><b>About</b></th>
+  <th><b>Chat</b></th>
   <th><b>Connection</b></th>
   <th><b>Network</b></th>
-  <th><b>Chat</b></th>
  </tr>
  <tr>
-
-  <td>
-
-   ![startpage.png](./images/screenshots/startpage.png)
-  
-  </td>
 
   <td>
 
@@ -89,19 +82,12 @@ $ hlc-web -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
 
 <table>
 <tr>
-  <th><b>SendFile</b></th>
   <th><b>Logs</b></th>
   <th><b>Downloads</b></th>
   <th><b>Key</b></th>
   <th><b>NewFriend</b></th>
  </tr>
  <tr>
-
-  <td>
-
-   ![sendfile.png](./images/screenshots/sendfile.png)
-  
-  </td>
 
   <td>
 

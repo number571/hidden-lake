@@ -50,9 +50,9 @@ $ hlc-tui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
 <tr>
   <th><b>StartPage</b></th>
   <th><b>About</b></th>
+  <th><b>Chat</b></th>
   <th><b>Connection</b></th>
   <th><b>Network</b></th>
-  <th><b>Chat</b></th>
  </tr>
  <tr>
 

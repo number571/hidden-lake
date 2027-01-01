@@ -1,0 +1,15 @@
+settings:
+  message_size_bytes: 312
+  work_size_bits: 18
+  network_key: std-network-tcp-cfg0
+logging:
+- info
+- warn
+- erro
+address:
+  external: :6501
+  internal: :6502
+endpoints:
+- 127.0.0.1:6571
+connections:
+- 193.233.18.245:9501

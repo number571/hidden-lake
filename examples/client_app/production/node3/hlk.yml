@@ -1,0 +1,23 @@
+settings:
+  crypto_scheme_type: symmetric
+  anonymity_alg_type: qbp
+  message_size_bytes: 312
+  fetch_timeout_ms: 60000
+  queue_period_ms: 5000
+  work_size_bits: 18
+  network_key: std-network-tcp-cfg0
+logging:
+- info
+- warn
+- erro
+address:
+  external: :6571
+  internal: :6572
+services:
+  hls-filesharer: 127.0.0.1:6542
+  hls-notifier: 127.0.0.1:6592
+  hls-publisher: 127.0.0.1:6552
+endpoints:
+- 127.0.0.1:6502
+friends:
+  Alice: SymKey{3C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}

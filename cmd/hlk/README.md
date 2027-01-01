@@ -145,7 +145,7 @@ func echoPage(w http.ResponseWriter, r *http.Request) {
 ...
 ```
 
-Identification between `recv_hls` and `send_hls` nodes is performed using public keys. This is the main method of identification and routing in the HLK network. IP addresses are only needed to connect to such a network and no more. 
+Identification between `recv_hls` and `send_hls` nodes is performed using participants keys. This is the main method of identification and routing in the HLK network. IP addresses are only needed to connect to such a network and no more. 
 
 Structure of request. The body `hello, world!` is encoded base64.
 ```bash

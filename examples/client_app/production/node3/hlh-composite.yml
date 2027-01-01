@@ -1,0 +1,10 @@
+logging:
+- info
+- warn
+- erro
+applications:
+- hlk
+- hls-publisher
+- hls-notifier
+- hls-filesharer
+- hla-tcp

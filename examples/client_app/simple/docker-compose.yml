@@ -28,6 +28,20 @@ services:
       - 7541:7541
     networks:
       - hidden-lake
+  node3_hlc:
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./node3:/hidden-lake/etc
+    ports:
+      - 6572:6572
+      - 6551:6551
+      - 6591:6591
+      - 6541:6541
+    networks:
+      - hidden-lake
 networks:
   hidden-lake:
     driver: bridge

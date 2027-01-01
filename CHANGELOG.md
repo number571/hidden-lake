@@ -6,7 +6,7 @@
 
 *??? ??, ????*
 
-- `cmd/hlc`: add new client to cmd/hlc/hlc-web
+- `cmd/hlc`: add new client HLC=web
 
 <!-- ... -->
 

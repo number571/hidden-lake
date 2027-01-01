@@ -12,10 +12,10 @@ run:
 	docker-compose build
 	docker-compose up
 clean:
-	rm -f ./node1/hlk.db ./node2/hlk.db
-	rm -f ./node1/hlk.key ./node2/hlk.key
-	rm -f ./node1/hls-publisher.db ./node2/hls-publisher.db
-	rm -rf ./node1/hls-filesharer.stg ./node2/hls-filesharer.stg
+	rm -f ./node1/hlk.db ./node2/hlk.db ./node3/hlk.db
+	rm -f ./node1/hlk.key ./node2/hlk.key ./node3/hlk.key
+	rm -f ./node1/hls-publisher.db ./node2/hls-publisher.db ./node3/hls-publisher.db
+	rm -rf ./node1/hls-filesharer.stg ./node2/hls-filesharer.stg ./node3/hls-filesharer.stg
 stop:
 	docker-compose down 
 	docker-compose rm -f

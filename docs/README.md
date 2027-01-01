@@ -1,33 +1,29 @@
 ## Quick start
 
-__Step 1__. Run HLH=composite (composite of HL services). 
+__Step 1__. Install and Run HLH=composite (composite of HL services). 
 
 ```bash
+# Terminal 1 (install & run hlh-composite):
 $ go install github.com/number571/hidden-lake/cmd/hlh/hlh-composite@latest
-$ hlh-composite --network std-network-tcp-cfg0
-### Run HLK, HLA=tcp, HLS=notifier, HLS=publisher, HLS=filesharer ###
+$ hlh-composite --network std-network-tcp-cfg0 # Run HLK, HLA=tcp, HLS=notifier, HLS=publisher, HLS=filesharer ###
 ```
 
-> The list of networks can be found here: [hidden-lake/build/networks.yml](https://github.com/number571/hidden-lake/blob/master/build/networks.yml).
+> The list of networks can be found here: [networks.yml](../build/networks.yml).
 
-__Step 2__. Generate a secret and share it with a friend.
+__Step 2__. Install and Run HLC=web (HL client). 
 
 ```bash
-### Generate secret ###
-...
-### Send secret to a friend ###
-...
-### Add friend's key to a HLK map ###
-$ go install github.com/number571/hidden-lake/cmd/hlk/client/hlk-cli@latest
-$ echo "some_secret" | hlk-cli -d add-friend -a {{friend-name}}
+# Terminal 2 (install & run hlc-web):
+$ go install github.com/number571/hidden-lake/cmd/hlc/hlc-web@latest
+$ hlc-web
 ```
 
-__Step 3__. Once configured, you can run an application. The Hidden Lake project provides a number of simple console applications for each service. One example is [hls-notifier-cli](../cmd/hls/hls-notifier/client/hls-notifier-cli/).
+__Step 3__. Generate a secret and share it with a friend.
 
 ```bash
-$ go install github.com/number571/hidden-lake/cmd/hls/hls-notifier/client/hls-notifier-cli@latest
-$ hls-notifier-cli -f {{friend-name}}
-### Start chatting... ###
+# 1. Create a secret (password with a high entropy)
+# 2. Send secret to a friend
+# 3. Add secret to a friend's list
 ```
 
 ## For developers

@@ -365,7 +365,7 @@ func startBackgroundWorkers(ctx context.Context) {
 			state.unread[sender] = true
 			state.mu.Unlock()
 
-			state.addLog("NET", "ListenMessage: новое сообщение от %s", sender)
+			state.addLog("NET", "ListenMessage: new message from %s", sender)
 			state.broadcast(SSEEvent{
 				Type: "message",
 				Payload: map[string]any{
@@ -552,7 +552,7 @@ func handleFriends(w http.ResponseWriter, r *http.Request) {
 		}
 		pKey := scheme.LoadParticipantKey(sett.GetCryptoSchemeType(), rawKey)
 		if pKey == nil {
-			writeErr(w, http.StatusBadRequest, errors.New("invalid participant public key")) //nolint:err113
+			writeErr(w, http.StatusBadRequest, errors.New("invalid participant key")) //nolint:err113
 			return
 		}
 		if err := hlkClient.AddFriend(ctx, alias, pKey); err != nil {
@@ -560,7 +560,7 @@ func handleFriends(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadGateway, err)
 			return
 		}
-		state.addLog("NET", "AddFriend: добавлен %s", alias)
+		state.addLog("NET", "AddFriend: %s", alias)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	case http.MethodDelete:
 		alias := strings.TrimSpace(r.URL.Query().Get("alias"))
@@ -577,7 +577,7 @@ func handleFriends(w http.ResponseWriter, r *http.Request) {
 		delete(state.friendOnline, alias)
 		delete(state.unread, alias)
 		state.mu.Unlock()
-		state.addLog("WARN", "DelFriend: удалён %s", alias)
+		state.addLog("WARN", "DelFriend: %s", alias)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -619,7 +619,7 @@ func handleConnections(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadGateway, err)
 			return
 		}
-		state.addLog("NET", "AddConnection: добавлено %s", addr)
+		state.addLog("NET", "AddConnection: %s", addr)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	case http.MethodDelete:
 		addr := strings.TrimSpace(r.URL.Query().Get("address"))
@@ -632,7 +632,7 @@ func handleConnections(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadGateway, err)
 			return
 		}
-		state.addLog("WARN", "DelConnection: удалено %s", addr)
+		state.addLog("WARN", "DelConnection: %s", addr)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -834,7 +834,7 @@ func handleFilesDownload(w http.ResponseWriter, r *http.Request) {
 		}
 		if downloading {
 			cleanupTmp()
-			state.addLog("NET", "GetRemoteFile: запущено скачивание %s от %s", req.FileName, req.Alias)
+			state.addLog("NET", "GetRemoteFile: download %s from %s", req.FileName, req.Alias)
 			writeJSON(w, http.StatusAccepted, map[string]any{"downloading": true})
 			return
 		}
@@ -846,7 +846,7 @@ func handleFilesDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	savedRel := filepath.Join(downloadsDir, cleanName)
-	state.addLog("INFO", "Файл сохранён: %s", savedRel)
+	state.addLog("INFO", "File saved: %s", savedRel)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"downloading": false,
 		"savedPath":   savedRel,
@@ -907,7 +907,7 @@ func handleProcs(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadGateway, err)
 			return
 		}
-		state.addLog("WARN", "DelRemoteFileProc: отменён %s (%s)", fileName, alias)
+		state.addLog("WARN", "DelRemoteFileProc: canceled %s (%s)", fileName, alias)
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -918,7 +918,7 @@ func handleLogs(w http.ResponseWriter, r *http.Request) {
 		state.mu.Lock()
 		state.logs = make([]LogEntry, 0, maxLogLines)
 		state.mu.Unlock()
-		state.addLog("INFO", "Журнал событий очищен")
+		state.addLog("INFO", "Clear logs")
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
@@ -994,7 +994,7 @@ func openBrowser(url string) {
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	state.addLog("INFO", "Web GUI запущен на http://%s", gWebAddr)
+	state.addLog("INFO", "Web GUI start on http://%s", gWebAddr)
 	startBackgroundWorkers(ctx)
 	mux := http.NewServeMux()
 	subFS, err := fs.Sub(webFS, "web")
