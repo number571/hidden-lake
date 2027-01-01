@@ -33,6 +33,7 @@ The `HLC=web` connects to four Hidden Lake services: HLK (kernel), HLS=notifier,
 
 ```bash 
 $ hlc-web -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-address}} -f {{HLS=filesharer-address}}
+# [-w, --web]        = address of the WEB interface (default localhost:8080)
 # [-k, --kernel]     = address of the HLK internal address (default localhost:9572)
 # [-n, --notifier]   = address of the HLS=notifier internal address (default localhost:9591)
 # [-p, --publisher]  = address of the HLS=publisher internal address (default localhost:9551)

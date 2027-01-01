@@ -221,7 +221,7 @@ To communicate with other nodes in the network, you must first generate a secret
 $ curl -X POST 'http://localhost:9572/api/config/friends' --data '["<name>", "<key>"]'
 ```
 
-__Success__. Now you can start communicating! You can write your own applied services over `HLK/HLS API` or just use simple `CLI` applications, for example [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/). 
+__Success__. Now you can start communicating! You can write your own applied services over `HLK/HLS API`, use simple `CLI` applications, for example [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/) or simply use the existing client applications: [hlc-gui](cmd/hlc/hlc-gui/), [hlc-tui](cmd/hlc/hlc-tui/), and [hlc-web](cmd/hlc/hlc-web/).
 
 ## Star History
 

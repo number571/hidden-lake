@@ -158,12 +158,13 @@
 
 1. Ядро (Kernel):
 	* [HLK](cmd/hlk) - анонимизирует трафик с помощью QB-задачи
-2. Клиенты (Clients):
-	* [HLC=gui](cmd/hlc/hlc-gui) - GUI-клиент, написанный на Go &amp; Fyne
-	* [HLC=tui](cmd/hlc/hlc-tui) - TUI-клиент, написанный на Go &amp; Bubbletea
-3. Вспомогательные утилиты (Helpers):
+2. Вспомогательные утилиты (Helpers):
 	* [HLH=keyops](cmd/hlh/hlh-keyops) - генерация / инкапсуляция / декапсуляция ключей
 	* [HLH=composite](cmd/hlh/hlh-composite) - запускает множество сервисов HL в виде одного приложения
+3. Клиенты (Clients):
+	* [HLC=gui](cmd/hlc/hlc-gui) - GUI-клиент, написанный на Go &amp; Fyne
+	* [HLC=tui](cmd/hlc/hlc-tui) - TUI-клиент, написанный на Go &amp; Bubbletea
+	* [HLC=web](cmd/hlc/hlc-web) - WEB-клиент, написанный на Go
 4. Сервисы (Services):
 	* [HLS=notifier](cmd/hls/hls-notifier) - отправка и приём байтов уведомлений
 	* [HLS=publisher](cmd/hls/hls-publisher) - публикация и загрузка материалов по параметрам
@@ -213,7 +214,7 @@ $ hlh-composite --network std-network-tcp-cfg0
 ## Коммуникация
 
 > [!IMPORTANT]
-> Для обратной совместимости сеть Hidden Lake по умолчанию использует гибридную схему шифрования (`crypto_scheme_type: hybrid`), при которой генерируются файл приватного ключа (`hlk.key`) и файл публичного ключа (`hlk.key.pub`). Однако эта схема увеличивает размер сообщений из-за накладных расходов на заголовки (~4 КиБ), что делает её неподходящей для сред с низким MTU или ограниченной пропускной способностью (таких как радиоканалы LoRa или транспорты на базе UDP). Поэтому на практике рекомендуется использовать симметричную конфигурацию (`crypto_scheme_type: symmetric` -> `hlk.yml`).
+> Для обратной совместимости сеть Hidden Lake содержит гибридную схему шифрования (`crypto_scheme_type: hybrid`), при которой генерируются файл приватного ключа (`hlk.key`) и файл публичного ключа (`hlk.key.pub`). Однако эта схема увеличивает размер сообщений из-за накладных расходов на заголовки (~4 КиБ), что делает её неподходящей для сред с низким MTU или ограниченной пропускной способностью (таких как радиоканалы LoRa или транспорты на базе UDP). Поэтому на практике рекомендуется использовать симметричную конфигурацию (`crypto_scheme_type: symmetric`), которая устанавливается по умаолчанию при запуске `HLK`.
 
 Для общения с другими узлами в сети необходимо сначала сгенерировать секретный ключ. Затем этим ключом нужно поделиться с собеседником, с которым вы планируете общаться. Это инициирует F2F-рукопожатие («узел-к-узлу»), в ходе которого обе стороны явно устанавливают общий секретный ключ. Чтобы добавить ключ собеседника, можно воспользоваться API HLK или просто отредактировать файл `hlk.yml`, после чего перезапустить приложение HLK.
 
@@ -221,7 +222,7 @@ $ hlh-composite --network std-network-tcp-cfg0
 $ curl -X POST 'http://localhost:9572/api/config/friends' --data '["<name>", "<key>"]'
 ```
 
-__Готово__. Теперь можно начинать общение! Вы можете писать собственные прикладные сервисы поверх `HLK/HLS API` или просто использовать готовые `CLI`-приложения, например [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/). 
+__Готово__. Теперь можно начинать общение! Вы можете писать собственные прикладные сервисы поверх `HLK/HLS API`, использовать готовые `CLI`-приложения, например [hlk-cli](cmd/hlk/client/hlk-cli/), [hls-notifier-cli](cmd/hls/hls-notifier/client/hls-notifier-cli/), [hls-filesharer-cli](cmd/hls/hls-filesharer/client/hls-filesharer-cli/), [hls-publisher-cli](cmd/hls/hls-publisher/client/hls-publisher-cli/) или просто воспользоваться готовыми клиентскими приложениями: [hlc-gui](cmd/hlc/hlc-gui/), [hlc-tui](cmd/hlc/hlc-tui/), [hlc-web](cmd/hlc/hlc-web/). 
 
 ## Лицензия
 
