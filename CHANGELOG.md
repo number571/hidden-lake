@@ -6,7 +6,20 @@
 
 *??? ??, ????*
 
+### IMPROVEMENTS
+
+- `go-peer`: update version (v1.8.0) - the size of the header data has been reduced, updated schemes
 - `cmd/hlc`: add new client HLC=web
+- `docs/mproof`: add Lean 4 Formal Verification
+- `/`: add RU readme
+- `cmd/hla/hla-tor`: add debug, torrc config settings
+
+### CHANGES
+
+- `cmd/hlk`: change default scheme `hybrid` -> `symmetric`
+- `*`: delete hosts from: HLK, HLK, and internal from: HLA (only localhost support)
+- `cmd/hls/hls-filesharer`: add `pages_limit` config setting
+- `cmd/hlk`: now layer1 includes into 
 
 <!-- ... -->
 
