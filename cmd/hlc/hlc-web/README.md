@@ -40,9 +40,6 @@ $ hlc-web -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-addr
 # [-f, --filesharer] = address of the HLS=filesharer internal address (default 9541)
 ```
 
-> [!WARNING]
-> Please do not connect to Hidden Lake services outside of the `localhost` environment if you are not sure about the security of your network. Connecting via a local network is not secure if the router is connected to a service provider. Moreover, it is not safe to connect to services from the global network (connect uses pure HTTP protocol)!
-
 ## Screenshots
 
 <table>
