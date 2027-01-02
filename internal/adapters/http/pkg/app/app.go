@@ -91,7 +91,7 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 			hla_http.NewSettings(&hla_http.SSettings{
 				FAdapterSettings: adaptersSettings,
 				FServeSettings: &hla_http.SServeSettings{
-					FAddress:       pCfg.GetAddress().GetInternal(),
+					FAddress:       fmt.Sprintf("localhost:%d", pCfg.GetAddress().GetInternal()),
 					FAuthToken:     os.Getenv(api.CEnvKeyAuthToken),
 					FSubscribeID:   fmt.Sprintf("%s-%s", hla_http_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FReadTimeout:   buildSettings.GetHttpReadTimeout(),
@@ -103,7 +103,14 @@ func NewApp(pCfg config.IConfig, pPathTo string) types.IRunner {
 				},
 			}),
 			lruCache,
-			func() []string { return pCfg.GetEndpoints() },
+			func() []string {
+				endpoints := pCfg.GetEndpoints()
+				result := make([]string, 0, len(endpoints))
+				for _, v := range endpoints {
+					result = append(result, fmt.Sprintf("localhost:%d", v))
+				}
+				return result
+			},
 		),
 	}
 }

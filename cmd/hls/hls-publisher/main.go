@@ -4,9 +4,7 @@ import (
 	_ "embed"
 
 	"context"
-	"errors"
 	"fmt"
-	"log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -65,8 +63,8 @@ func main() {
 
 	go func() {
 		defer func() { closed <- struct{}{} }()
-		if err := app.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			log.Fatal(err)
+		if err := app.Run(ctx); err != nil {
+			_, _ = fmt.Fprintln(os.Stdout, err)
 		}
 	}()
 

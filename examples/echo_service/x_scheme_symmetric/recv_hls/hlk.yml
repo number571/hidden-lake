@@ -10,10 +10,10 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:8571
+  external: 8571
 services:
-  hidden-echo-service: recv_hls_service:8080
+  hidden-echo-service: 8080
 endpoints:
-- 127.0.0.1:8522
+- 8522
 friends:
   Alice: SymKey{1B2EB58BE0FD7F65996C5EA05873FB07D95BCA90B69E929A7C9319E310FA60C4}

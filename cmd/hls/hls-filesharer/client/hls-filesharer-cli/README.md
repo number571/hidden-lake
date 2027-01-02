@@ -10,7 +10,7 @@ $ go install github.com/number571/hidden-lake/cmd/hls/hls-filesharer/client/hls-
 
 ```bash
 $ hls-filesharer-cli --service {{HLS-address}} --path {{path-to-files}} --type {{type-of-storage}} --friend {{friend-name}} --do {{function-name}} --arg {{arguments}}
-# service = address of the HLS internal address (default localhost:9541)
+# service = address of the HLS internal address (default 9541)
 # path    = path to store download files (default .)
 # type    = type of storage [local|personal|public] (default personal)
 # friend  = alias name of the friend

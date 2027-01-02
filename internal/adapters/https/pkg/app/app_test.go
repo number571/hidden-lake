@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"testing"
@@ -139,7 +140,7 @@ func TestApp(t *testing.T) {
 		FAddress: &config.SAddress{
 			FCertTLS:  "localhost",
 			FInternal: testutils.TgAddrs[23],
-			FExternal: testutils.TgAddrs[28],
+			FExternal: fmt.Sprintf("localhost:%d", testutils.TgAddrs[28]),
 		},
 		FAuthMapper: map[string]string{
 			"username1": "password1",
@@ -175,7 +176,7 @@ func TestApp(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	intClient := client.NewClient(
-		testutils.TgAddrs[23],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[23]),
 		"",
 		&http.Client{Timeout: time.Minute},
 		adapters.NewSettings(&adapters.SSettings{
@@ -247,7 +248,7 @@ func TestApp(t *testing.T) {
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[28]+hla_http_settings.CHandleAdapterProducePath+"?sid=username1",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[28])+hla_http_settings.CHandleAdapterProducePath+"?sid=username1",
 		http.Header{settings.CAuthTokenHeader: []string{"password1"}},
 		net2Msg.ToBytes(),
 	)

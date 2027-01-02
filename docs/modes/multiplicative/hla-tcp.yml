@@ -14,8 +14,8 @@ logging:
 - erro
 address:
   external: 127.0.0.1:9521
-  internal: 127.0.0.1:9522
+  internal: 9522
 endpoints: 
-- 127.0.0.1:9511
+- 9511
 # connections:
 # - <tcp-address>

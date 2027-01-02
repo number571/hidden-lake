@@ -29,7 +29,7 @@ var (
 			WithDescription("print information about application"),
 		flag.NewFlagBuilder("-k", "--kernel").
 			WithDescription("set internal address of the HLK").
-			WithDefinedValue("localhost:9572"),
+			WithDefinedValue("9572"),
 		flag.NewFlagBuilder("-d", "--do").
 			WithDescription("set runner [send|fetch|get-onlines|del-online|get-connections|add-connection|del-connection|get-friends|add-friend|del-friend]").
 			WithDefinedValue(""),
@@ -67,7 +67,7 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	hlkClient := hlk_client.NewClient(
-		gFlags.Get("-k").GetStringValue(pArgs),
+		uint16(gFlags.Get("-k").GetInt64Value(pArgs)), //nolint:gosec
 		authToken,
 		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 	)

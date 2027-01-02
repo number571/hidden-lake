@@ -4,35 +4,41 @@ services:
     build:
       context: ./../../../
       dockerfile: examples/echo_service/_service/Dockerfile
-    networks:
-      - local-network
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "127.0.0.1:8080:8080"
   recv_hls:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     user: "${UID:-1000}:${GID:-1000}"
+    group_add:
+      - "${USB_GID:-20}"
+    network_mode: "service:recv_hls_service"
     volumes:
       - ./recv_hls:/hidden-lake/etc
     devices:
       - "/dev/ttyUSB1:/dev/ttyUSB1"
-    networks:
-      - local-network
-      - hidden-lake
   send_hls:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
     user: "${UID:-1000}:${GID:-1000}"
+    group_add:
+      - "${USB_GID:-20}"
     volumes:
       - ./send_hls:/hidden-lake/etc
     devices:
       - "/dev/ttyUSB0:/dev/ttyUSB0"
     ports:
-      - 7572:7572
-    networks:
-      - hidden-lake
-networks:
-  local-network:
-    driver: bridge
-  hidden-lake:
-    driver: bridge
+      - "127.0.0.1:7572:7572"
+  send_hls_proxy:
+    image: alpine/socat
+    network_mode: "service:send_hls"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:7572,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:7572
+    depends_on:
+      - send_hls

@@ -5,6 +5,6 @@ logging:
 - warn
 - erro
 address:
-  internal: :7551
-  external: :7552
-connection: 127.0.0.1:7572
+  internal: 7551
+  external: 7552
+connection: 7572

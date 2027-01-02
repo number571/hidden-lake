@@ -4,4 +4,4 @@ logging:
   - erro
 applications:
   - hlk
-  - hls-filesharer
+  - hla-tcp

@@ -1,16 +1,16 @@
 settings:
   crypto_scheme_type: symmetric
   message_size_bytes: 312
-  work_size_bits:     18
+  work_size_bits: 18
   network_key: oMj49BD8he1n8bfq
 logging:
-  - info
-  - warn
-  - erro
+- info
+- warn
+- erro
 address:
-  external: 127.0.0.1:7571
-  internal: :7572
+  external: 7571
+  internal: 7572
 endpoints:
-  - 127.0.0.1:7522
+- 7522
 friends:
-  Bob: aabbccddeeff11223344556677889900aabbccddeeff11223344556677889900
+  Bob: SymKey{70BBCC64C1AD869D75A82C8843EEC9529AD100D556A203CA1C9238E9E641C3E4}

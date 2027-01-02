@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 
 	"github.com/number571/go-peer/pkg/encoding"
@@ -34,10 +35,10 @@ func initConfig() *SConfig {
 	return &SConfig{
 		FLogging: []string{logger.CLogInfo, logger.CLogWarn, logger.CLogErro},
 		FAddress: &SAddress{
-			FExternal: hla_settings.CDefaultExternalAddress,
+			FExternal: fmt.Sprintf("localhost:%d", hla_settings.CDefaultExternalAddress),
 			FInternal: hla_settings.CDefaultInternalAddress,
 		},
-		FEndpoints: []string{
+		FEndpoints: []uint16{
 			hlk_settings.CDefaultExternalAddress,
 		},
 	}

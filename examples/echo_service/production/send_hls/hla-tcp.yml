@@ -1,5 +1,5 @@
 settings:
-  message_size_bytes: 312
+  message_size_bytes: 384
   work_size_bits: 18
   network_key: std-network-tcp-cfg0
 logging:
@@ -7,8 +7,8 @@ logging:
 - warn
 - erro
 address:
-  internal: 127.0.0.1:7522
+  internal: 7522
 endpoints:
-- 127.0.0.1:7571
+- 7571
 connections:
 - 193.233.18.245:9501

@@ -100,8 +100,8 @@ func TestApp(t *testing.T) {
 		FFriends: map[string]string{
 			"Alice": asymmetric.NewPrivKey().GetPubKey().ToString(),
 		},
-		FEndpoints: []string{
-			"127.0.0.1:9522",
+		FEndpoints: []uint16{
+			9522,
 		},
 	})
 	if err != nil {

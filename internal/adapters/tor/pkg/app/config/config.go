@@ -36,12 +36,12 @@ type SConfig struct {
 	FSettings    *SConfigSettings `yaml:"settings,omitempty"`
 	FLogging     []string         `yaml:"logging,omitempty"`
 	FAddress     *SAddress        `yaml:"address,omitempty"`
-	FEndpoints   []string         `yaml:"endpoints,omitempty"`
+	FEndpoints   []uint16         `yaml:"endpoints,omitempty"`
 	FConnections []string         `yaml:"connections,omitempty"`
 }
 
 type SAddress struct {
-	FInternal string `yaml:"internal,omitempty"`
+	FInternal uint16 `yaml:"internal,omitempty"`
 }
 
 func BuildConfig(pFilepath string, pCfg *SConfig) (IConfig, error) {
@@ -126,7 +126,7 @@ func (p *SConfig) GetLogging() logger.ILogging {
 	return p.fLogging
 }
 
-func (p *SConfig) GetEndpoints() []string {
+func (p *SConfig) GetEndpoints() []uint16 {
 	return p.FEndpoints
 }
 
@@ -177,6 +177,6 @@ func (p *SConfig) GetAddress() IAddress {
 	return p.FAddress
 }
 
-func (p *SAddress) GetInternal() string {
+func (p *SAddress) GetInternal() uint16 {
 	return p.FInternal
 }

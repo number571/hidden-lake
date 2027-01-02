@@ -1,5 +1,25 @@
 version: "3"
 services:
+  node1_hlm_proxy:
+    image: alpine/socat
+    network_mode: "service:node1_hlm"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:8080,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:8080
+    depends_on:
+      - node1_hlm
+  node2_hlm_proxy:
+    image: alpine/socat
+    network_mode: "service:node2_hlm"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:7070,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:7070
+    depends_on:
+      - node2_hlm
   node1_hlm:
     build:
       context: ./../../../
@@ -8,10 +28,7 @@ services:
     volumes:
       - ./node1_hlm:/hidden-lake/etc
     ports:
-      - 8080:8080
-      - 8572:8572
-    networks:
-      - hidden-lake
+      - "127.0.0.1:8080:8080"
   node2_hlm:
     build:
       context: ./../../../
@@ -20,10 +37,7 @@ services:
     volumes:
       - ./node2_hlm:/hidden-lake/etc
     ports:
-      - 7070:7070
-      - 7572:7572
-    networks:
-      - hidden-lake
+      - "127.0.0.1:7070:7070"
   middle_hla_tcp_1:
     build:
       context: ./../../../
@@ -31,8 +45,6 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_1:/hidden-lake/etc
-    networks:
-      - hidden-lake
   middle_hla_tcp_2:
     build:
       context: ./../../../
@@ -40,8 +52,6 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_2:/hidden-lake/etc
-    networks:
-      - hidden-lake
   middle_hla_tcp_3:
     build:
       context: ./../../../
@@ -49,8 +59,3 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_3:/hidden-lake/etc
-    networks:
-      - hidden-lake
-networks:
-  hidden-lake:
-    driver: bridge

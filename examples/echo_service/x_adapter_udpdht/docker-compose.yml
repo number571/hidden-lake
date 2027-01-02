@@ -1,13 +1,6 @@
 version: "3.8"
 
 services:
-  recv_hls_service:
-    build:
-      context: ./../../../
-      dockerfile: examples/echo_service/_service/Dockerfile
-    networks:
-      - local-network
-
   hla-udpdht:
     build:
       context: ./../../../
@@ -77,6 +70,8 @@ services:
       interval: 1s
       timeout: 2s
       retries: 15
+    ports:
+      - "127.0.0.1:8080:8080"
     depends_on:
       nat-recv:
         condition: service_healthy
@@ -84,6 +79,32 @@ services:
       local-network:
       nat-recv-net:
         ipv4_address: 192.168.10.2
+
+  recv_hls_service:
+    build:
+      context: ./../../../
+      dockerfile: examples/echo_service/_service/Dockerfile
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: "service:net-recv"
+    depends_on:
+      net-recv:
+        condition: service_healthy
+
+  recv_hls:
+    build:
+      context: ./../../../
+      dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: "service:net-recv"
+    volumes:
+      - ./recv_hls:/hidden-lake/etc
+    depends_on:
+      net-recv:
+        condition: service_healthy
+      hla-udpdht:
+        condition: service_started
+      recv_hls_service:
+        condition: service_started
 
   net-send:
     image: alpine:latest
@@ -100,7 +121,7 @@ services:
       timeout: 2s
       retries: 15
     ports:
-      - "7572:7572"
+      - "127.0.0.1:7572:7572"
     depends_on:
       nat-send:
         condition: service_healthy
@@ -109,34 +130,37 @@ services:
       nat-send-net:
         ipv4_address: 192.168.20.2
 
-  recv_hls:
-    build:
-      context: ./../../../
-      dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    network_mode: "service:net-recv"
-    user: "${UID:-1000}:${GID:-1000}"
-    volumes:
-      - ./recv_hls:/hidden-lake/etc
-    depends_on:
-      net-recv:
-        condition: service_healthy
-      hla-udpdht:
-        condition: service_started
-      recv_hls_service:
-        condition: service_started
-
   send_hls:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
-    network_mode: "service:net-send"
     user: "${UID:-1000}:${GID:-1000}"
+    network_mode: "service:net-send"
     volumes:
       - ./send_hls:/hidden-lake/etc
     depends_on:
       net-send:
         condition: service_healthy
       hla-udpdht:
+        condition: service_started
+
+  send_hls_proxy:
+    image: alpine/socat
+    network_mode: "service:net-send"
+    restart: on-failure
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        HOST_NET_IP=""
+        while [ -z "$$HOST_NET_IP" ]; do
+          HOST_NET_IP=$$(ip -o -4 addr list | grep -v '127.0.0.1' | grep -v '192.168.20.2' | awk '{print $$4}' | cut -d/ -f1)
+          sleep 0.2
+        done
+        exec socat TCP-LISTEN:7572,bind=$$HOST_NET_IP,fork,reuseaddr TCP:127.0.0.1:7572
+    depends_on:
+      net-send:
+        condition: service_healthy
+      send_hls:
         condition: service_started
 
 networks:

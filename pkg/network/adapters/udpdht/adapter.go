@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha1" //nolint:gosec
 	"errors"
-	"fmt"
 	"net"
 	"sync"
 	"time"
@@ -185,7 +184,6 @@ func (p *sUDPDHTAdapter) Produce(_ context.Context, pNetMsg layer1.IMessage) err
 		WithConn(settings.CAppAdapterName)
 
 	if uint64(msgGotLen) != msgLen {
-		fmt.Println(msgGotLen, msgLen)
 		p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnInvalidMessageSize))
 		return ErrInvalidMessageSize
 	}

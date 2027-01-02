@@ -3,7 +3,6 @@ default: clean
 clean:
 	make -C ./production clean
 	make -C ./routing clean
-	make -C ./simple clean
 
 run-node-1:
 	./_runner/node1.sh

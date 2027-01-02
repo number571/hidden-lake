@@ -3,8 +3,8 @@
 ROOT_DIR=./../..
 
 # upload files
-go run $ROOT_DIR/cmd/hls/hls-filesharer/client/hls-filesharer-cli -s localhost:7541 -t local -d upload -a $ROOT_DIR/examples/filesharer/_storage/image.jpg
-go run $ROOT_DIR/cmd/hls/hls-filesharer/client/hls-filesharer-cli -s localhost:7541 -t local -d upload -a $ROOT_DIR/examples/filesharer/_storage/example.txt
+go run $ROOT_DIR/cmd/hls/hls-filesharer/client/hls-filesharer-cli -s 7541 -t local -d upload -a $ROOT_DIR/examples/filesharer/_storage/image.jpg
+go run $ROOT_DIR/cmd/hls/hls-filesharer/client/hls-filesharer-cli -s 7541 -t local -d upload -a $ROOT_DIR/examples/filesharer/_storage/example.txt
 
 PUSH_FORMAT='{
     "m":"GET",

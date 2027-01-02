@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -165,7 +166,7 @@ func TestApp(t *testing.T) {
 	}
 
 	intClient := client.NewClient(
-		testutils.TgAddrs[34],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[34]),
 		"",
 		&http.Client{Timeout: 10 * time.Second},
 		adapters.NewSettings(&adapters.SSettings{
@@ -309,7 +310,7 @@ func TestAppDatabaseDisabledAndServiceError(t *testing.T) {
 			FDatabaseEnabled:  false,
 		},
 		FAddress: &config.SAddress{
-			FInternal: "", // отключаем внутренний HTTP-сервер
+			FInternal: 0, // отключаем внутренний HTTP-сервер
 		},
 	})
 	if err != nil {

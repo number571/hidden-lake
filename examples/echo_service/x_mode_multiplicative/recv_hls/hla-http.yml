@@ -8,8 +8,9 @@ logging:
 - erro
 address:
   external: 127.0.0.1:8511
-  internal: 127.0.0.1:8512
+  internal: 8512
 endpoints:
-- 127.0.0.1:8571
+- 8571
+- 8522
 connections:
 - 127.0.0.1:8522

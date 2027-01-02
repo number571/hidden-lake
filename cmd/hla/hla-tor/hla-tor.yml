@@ -15,8 +15,8 @@ logging:
 address:
   cert_tls: localhost
   external: 127.0.0.1:9501
-  internal: 127.0.0.1:9502
+  internal: 9502
 endpoints:
-- 127.0.0.1:9571
+- 9571
 # connections:
 # - <onion-key-id>

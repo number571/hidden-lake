@@ -3,6 +3,7 @@ package handler
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -119,7 +120,7 @@ func testInitInternalServiceHTTP(
 	pLogger logger.ILogger,
 	pHlkClient hlk_client.IClient,
 	pPathTo string,
-	pAddress string,
+	pAddress uint16,
 ) *http.Server {
 	mux := http.NewServeMux()
 	processMap := process.NewDownloadProcessesManager()
@@ -170,7 +171,7 @@ func testInitInternalServiceHTTP(
 	) // GET
 
 	return &http.Server{ //nolint: gosec
-		Addr:    pAddress,
+		Addr:    fmt.Sprintf("localhost:%d", pAddress),
 		Handler: mux,
 	}
 }

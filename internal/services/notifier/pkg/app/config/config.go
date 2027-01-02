@@ -25,12 +25,12 @@ type SConfig struct {
 	FSettings   *SConfigSettings `yaml:"settings"`
 	FLogging    []string         `yaml:"logging,omitempty"`
 	FAddress    *SAddress        `yaml:"address,omitempty"`
-	FConnection string           `yaml:"connection"`
+	FConnection uint16           `yaml:"connection"`
 }
 
 type SAddress struct {
-	FInternal string `yaml:"internal,omitempty"`
-	FExternal string `yaml:"external,omitempty"`
+	FInternal uint16 `yaml:"internal,omitempty"`
+	FExternal uint16 `yaml:"external,omitempty"`
 }
 
 func BuildConfig(pFilepath string, pCfg *SConfig) (IConfig, error) {
@@ -84,7 +84,7 @@ func (p *SConfigSettings) GetResponseEnabled() bool {
 
 func (p *SConfig) isValid() bool {
 	return true &&
-		p.FConnection != ""
+		p.FConnection != 0
 }
 
 func (p *SConfig) initConfig() error {
@@ -120,15 +120,15 @@ func (p *SConfig) GetAddress() IAddress {
 	return p.FAddress
 }
 
-func (p *SConfig) GetConnection() string {
+func (p *SConfig) GetConnection() uint16 {
 	return p.FConnection
 }
 
-func (p *SAddress) GetInternal() string {
+func (p *SAddress) GetInternal() uint16 {
 	return p.FInternal
 }
 
-func (p *SAddress) GetExternal() string {
+func (p *SAddress) GetExternal() uint16 {
 	return p.FExternal
 }
 

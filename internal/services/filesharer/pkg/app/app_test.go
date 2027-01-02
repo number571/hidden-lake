@@ -63,7 +63,7 @@ func TestApp(t *testing.T) {
 			FInternal: testutils.TgAddrs[32],
 			FExternal: testutils.TgAddrs[29],
 		},
-		FConnection: "test_connection",
+		FConnection: 9999,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestApp(t *testing.T) {
 			FPageOffset: 10,
 		},
 		FAddress:    &config.SAddress{},
-		FConnection: "127.0.0.1:9999",
+		FConnection: 9999,
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -198,9 +198,21 @@ func (r *serialRadio) read(channel uint8) ([]byte, error) {
 }
 
 func (r *serialRadio) ready() bool {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
+	var (
+		retries = 5
+		hasLock = false
+	)
+	for ; retries > 0; retries-- {
+		if ok := r.mu.TryRLock(); ok {
+			defer r.mu.RUnlock()
+			hasLock = true
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if !hasLock {
+		return false
+	}
 	return r.port != nil
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -132,7 +133,7 @@ func TestApp(t *testing.T) {
 	}
 
 	intClient := client.NewClient(
-		testutils.TgAddrs[33],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[33]),
 		"",
 		&http.Client{Timeout: 10 * time.Second},
 		adapters.NewSettings(&adapters.SSettings{
@@ -274,7 +275,7 @@ func TestAppDatabaseDisabledAndServiceError(t *testing.T) {
 			FDatabaseEnabled:  false,
 		},
 		FAddress: &config.SAddress{
-			FInternal: "",
+			FInternal: 0,
 		},
 	})
 	if err != nil {

@@ -36,7 +36,7 @@ func initConfig() *SConfig {
 		FAddress: &SAddress{
 			FInternal: hla_settings.CDefaultInternalAddress,
 		},
-		FEndpoints: []string{
+		FEndpoints: []uint16{
 			hlk_settings.CDefaultExternalAddress,
 		},
 	}

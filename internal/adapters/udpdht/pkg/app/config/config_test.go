@@ -18,13 +18,13 @@ const (
 	tcWorkSize        = 10
 	tcNetwork         = "_"
 	tcDatabaseEnabled = true
-	tcAddressInternal = "internal_address"
+	tcAddressInternal = 1111
 )
 
 var (
-	tgEndpoints = []string{
-		"endpoint_1",
-		"endpoint_2",
+	tgEndpoints = []uint16{
+		3333,
+		3334,
 	}
 	tgConnections = []string{
 		"connection_1",
@@ -42,10 +42,10 @@ logging:
   - info
   - erro
 address:
-  internal: %s
+  internal: %d
 endpoints:
-  - %s
-  - %s
+  - %d
+  - %d
 connections:
   - %s
   - %s

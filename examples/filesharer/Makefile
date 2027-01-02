@@ -7,7 +7,6 @@ default: clean
 clean:
 	make -C ./production clean
 	make -C ./routing clean
-	make -C ./simple clean
 
 request-test-download-file: clean-files
 # Bob upload file to (PUBLIC || PERSONAL/Alice) dir

@@ -75,7 +75,7 @@ func TestInit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if config3.GetAddress().GetExternal() != hla_settings.CDefaultExternalAddress {
+	if config3.GetAddress().GetExternal() != fmt.Sprintf("localhost:%d", hla_settings.CDefaultExternalAddress) {
 		t.Fatal("got invalid field with exist config (3)")
 	}
 }

@@ -5,7 +5,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
+	"net/url"
+	"strconv"
 	"testing"
 
 	"github.com/number571/go-peer/pkg/crypto/asymmetric"
@@ -81,9 +82,11 @@ func TestClientOKAndErrors(t *testing.T) { //nolint:gocyclo,maintidx
 	}))
 	defer srv.Close()
 
-	host := strings.TrimPrefix(srv.URL, "http://")
+	u, _ := url.Parse(srv.URL)
+	p, _ := strconv.Atoi(u.Port())
+
 	ctx := context.Background()
-	cl := NewClient(host, authToken, srv.Client())
+	cl := NewClient(uint16(p), authToken, srv.Client()) //nolint:gosec
 
 	// 1. Успешные сценарии всех методов клиента
 	if err := cl.GetIndex(ctx); err != nil {
@@ -172,7 +175,7 @@ func TestClientOKAndErrors(t *testing.T) { //nolint:gocyclo,maintidx
 	}
 
 	// 3. Ошибки HTTP-запросов (неверный токен -> 401 -> ErrBadRequest)
-	badClient := NewClient(host, "wrong-token", srv.Client())
+	badClient := NewClient(0, "wrong-token", srv.Client())
 	if err := badClient.GetIndex(ctx); !errors.Is(err, ErrBadRequest) {
 		t.Fatalf("expected ErrBadRequest on GetIndex, got: %v", err)
 	}

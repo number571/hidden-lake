@@ -27,7 +27,7 @@ var (
 			WithDescription("print information about application"),
 		flag.NewFlagBuilder("-s", "--service").
 			WithDescription("set internal address of the HLS").
-			WithDefinedValue("localhost:9541"),
+			WithDefinedValue("9541"),
 		flag.NewFlagBuilder("-f", "--friend").
 			WithDescription("set alias name of the friend").
 			WithDefinedValue(""),
@@ -98,7 +98,7 @@ func runFunction(pCtx context.Context, pArgs []string) error { //nolint:gocyclo
 	}
 
 	hlfClient := hls_filesharer_client.NewClient(
-		gFlags.Get("-s").GetStringValue(pArgs),
+		uint16(gFlags.Get("-s").GetInt64Value(pArgs)), //nolint:gosec
 		authToken,
 		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_filesharer_client.WithPublic(isPublic),

@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func TestErrorsAPI(t *testing.T) {
 	t.Parallel()
 
 	client := client.NewClient(
-		testutils.TcUnknownHost,
+		fmt.Sprintf("localhost:%d", testutils.TcUnknownHost),
 		"",
 		&http.Client{Timeout: time.Second},
 		adapters.NewSettings(&adapters.SSettings{}),

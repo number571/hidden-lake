@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -49,7 +51,7 @@ func TestHandleServiceFunc(t *testing.T) {
 
 	addr := testutils.TgAddrs[49]
 	srv := &http.Server{
-		Addr:        addr,
+		Addr:        fmt.Sprintf("localhost:%d", addr),
 		Handler:     mux,
 		ReadTimeout: time.Second,
 	}
@@ -174,7 +176,7 @@ func TestHLS(t *testing.T) {
 
 func testStartNodeHLS() (anonymity.INode, context.CancelFunc, error) {
 	rawCFG := &config.SConfig{
-		FServices: map[string]string{
+		FServices: map[string]uint16{
 			tcServiceAddressInHLS: testutils.TgAddrs[5],
 		},
 		FFriends: map[string]string{
@@ -217,7 +219,7 @@ func testStartNodeHLS() (anonymity.INode, context.CancelFunc, error) {
 func testStartClientHLS() (anonymity.INode, context.CancelFunc, error) {
 	time.Sleep(time.Second)
 
-	node, ctx, cancel := testRunNewNode(fmt.Sprintf(tcPathDBTemplate, 10), "", func(ctx context.Context, i anonymity.INode, ik layer2.IParticipantKey, b []byte) ([]byte, error) {
+	node, ctx, cancel := testRunNewNode(fmt.Sprintf(tcPathDBTemplate, 10), 0, func(ctx context.Context, i anonymity.INode, ik layer2.IParticipantKey, b []byte) ([]byte, error) {
 		return nil, nil
 	})
 	if node == nil {
@@ -226,7 +228,7 @@ func testStartClientHLS() (anonymity.INode, context.CancelFunc, error) {
 	node.GetKeysContainer().Add(tgPrivKey1.GetPubKey())
 
 	networkNode := node.GetAdapter().(tcp.ITCPAdapter).GetConnKeeper().GetNetworkNode()
-	if err := networkNode.AddConnection(ctx, testutils.TgAddrs[4]); err != nil {
+	if err := networkNode.AddConnection(ctx, fmt.Sprintf("localhost:%d", testutils.TgAddrs[4])); err != nil {
 		return nil, cancel, err
 	}
 
@@ -273,7 +275,7 @@ func TestHandleServiceFuncRejectsHostInjection(t *testing.T) {
 	attackerHost := strings.TrimPrefix(attacker.URL, "http://")
 
 	log := logger.NewLogger(logger.NewSettings(&logger.SSettings{}), func(_ logger.ILogArg) string { return "" })
-	handler := HandleServiceFunc(&tsConfig{fServiceAddr: "127.0.0.1:1"}, "", log)
+	handler := HandleServiceFunc(&tsConfig{fServiceAddr: 1}, "", log)
 
 	for _, path := range []string{"@" + attackerHost + "/x", "@" + attackerHost, "@evil.example/x"} {
 		req := request.NewRequestBuilder().
@@ -300,8 +302,11 @@ func TestHandleServiceFuncOverridesForgedSenderName(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	u, _ := url.Parse(srv.URL)
+	p, _ := strconv.Atoi(u.Port())
+
 	log := logger.NewLogger(logger.NewSettings(&logger.SSettings{}), func(_ logger.ILogArg) string { return "" })
-	handler := HandleServiceFunc(&tsConfig{fServiceAddr: strings.TrimPrefix(srv.URL, "http://")}, "", log)
+	handler := HandleServiceFunc(&tsConfig{fServiceAddr: uint16(p)}, "", log) //nolint:gosec
 
 	// tgPrivKey2 is the friend "abc" in tsConfig; the forged header must be dropped.
 	req := request.NewRequestBuilder().

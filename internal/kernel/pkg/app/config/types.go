@@ -36,11 +36,11 @@ type IConfig interface {
 	GetLogging() logger.ILogging
 	GetAddress() IAddress
 	GetFriends() map[string]scheme.IParticipantKey
-	GetEndpoints() []string
-	GetService(string) (string, bool)
+	GetEndpoints() []uint16
+	GetService(string) (uint16, bool)
 }
 
 type IAddress interface {
-	GetExternal() string
-	GetInternal() string
+	GetExternal() uint16
+	GetInternal() uint16
 }

@@ -21,7 +21,7 @@ type IConfig interface {
 	GetSettings() IConfigSettings
 
 	GetAddress() IAddress
-	GetEndpoints() []string
+	GetEndpoints() []uint16
 	GetConnections() []string
 }
 
@@ -39,5 +39,5 @@ type IConfigSettings interface {
 }
 
 type IAddress interface {
-	GetInternal() string
+	GetInternal() uint16
 }

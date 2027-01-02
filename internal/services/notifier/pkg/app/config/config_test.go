@@ -18,15 +18,15 @@ logging:
   - info
   - %s
 address:
-  internal: '%s'
-  external: '%s'
-connection: '%s'`
+  internal: %d
+  external: %d
+connection: %d`
 )
 
 const (
-	tcAddressInterface  = "address_interface"
-	tcAddressIncoming   = "address_incoming"
-	tcConnectionService = "connection_service"
+	tcAddressInterface  = 9990
+	tcAddressIncoming   = 9991
+	tcConnectionService = 9992
 	tcMessagesCapacity  = 1000
 )
 

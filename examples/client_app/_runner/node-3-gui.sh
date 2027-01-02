@@ -1,3 +1,3 @@
 #!/bin/bash
 
-cd ./../../cmd/hlc/hlc-gui && go run . -k localhost:6572 -n localhost:6591 -p localhost:6551 -f localhost:6541
+cd ./../../cmd/hlc/hlc-gui && go run . -k 6572 -n 6591 -p 6551 -f 6541

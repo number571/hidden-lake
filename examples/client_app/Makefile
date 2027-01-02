@@ -6,7 +6,6 @@ default: clean
 clean:
 	make clean -C production
 	make clean -C routing
-	make clean -C simple
 
 run-node-1-tui:
 	./_runner/node-1-tui.sh

@@ -120,6 +120,7 @@ func (p *sMeshtasticAdapter) Produce(pCtx context.Context, pNetMsg layer1.IMessa
 	case <-timer.C:
 	}
 
+	// TODO: fix deadline if error on cycle of reopen
 	if err := p.fSerialRadio.send(p.fChannel, pNetMsg.ToBytes()); err != nil {
 		p.fLogger.PushWarn(logBuilder)
 		return ErrBroadcastMessage

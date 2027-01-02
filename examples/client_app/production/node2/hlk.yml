@@ -11,13 +11,13 @@ logging:
 - warn
 - erro
 address:
-  external: :7571
-  internal: :7572
+  external: 7571
+  internal: 7572
 services:
-  hls-filesharer: 127.0.0.1:7542
-  hls-notifier: 127.0.0.1:7592
-  hls-publisher: 127.0.0.1:7552
+  hls-filesharer: 7542
+  hls-notifier: 7592
+  hls-publisher: 7552
 endpoints:
-- 127.0.0.1:7502
+- 7502
 friends:
   Alice: SymKey{44BFED2D17A483FB60F41C8E79DC82BCC356DCA1ED198B4122C095C830EE0477}

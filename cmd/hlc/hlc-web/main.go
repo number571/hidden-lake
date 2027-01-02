@@ -57,11 +57,11 @@ var (
 )
 
 var (
-	gWebAddr        = ""
-	gKernelAddr     = ""
-	gPublisherAddr  = ""
-	gNotifierAddr   = ""
-	gFilesharerAddr = ""
+	gWebAddr        = uint64(0)
+	gKernelAddr     = uint64(0)
+	gPublisherAddr  = uint64(0)
+	gNotifierAddr   = uint64(0)
+	gFilesharerAddr = uint64(0)
 
 	hlkClient               hlk_client.IClient
 	hlsPublisherClient      hls_publisher_client.IClient
@@ -80,7 +80,7 @@ type LogEntry struct {
 
 type ServiceStatus struct {
 	Name      string `json:"name"`
-	Endpoint  string `json:"endpoint"`
+	Endpoint  uint16 `json:"endpoint"`
 	Connected bool   `json:"connected"`
 }
 
@@ -131,10 +131,10 @@ type AppState struct {
 func newAppState() *AppState {
 	return &AppState{
 		services: []ServiceStatus{
-			{Name: "HLK", Endpoint: gKernelAddr},
-			{Name: "HLS=filesharer", Endpoint: gFilesharerAddr},
-			{Name: "HLS=publisher", Endpoint: gPublisherAddr},
-			{Name: "HLS=notifier", Endpoint: gNotifierAddr},
+			{Name: "HLK", Endpoint: uint16(gKernelAddr)},                //nolint:gosec
+			{Name: "HLS=filesharer", Endpoint: uint16(gFilesharerAddr)}, //nolint:gosec
+			{Name: "HLS=publisher", Endpoint: uint16(gPublisherAddr)},   //nolint:gosec
+			{Name: "HLS=notifier", Endpoint: uint16(gNotifierAddr)},     //nolint:gosec
 		},
 		friendOnline: make(map[string]bool),
 		unread:       make(map[string]bool),
@@ -187,20 +187,20 @@ func (s *AppState) broadcast(ev SSEEvent) {
 var state *AppState
 
 func init() {
-	webAddr := flag.String("web", "127.0.0.1:8080", "address of the Web GUI")
-	flag.StringVar(webAddr, "w", *webAddr, "alias for -web")
+	webAddr := flag.Uint64("web", 8080, "address of the Web GUI")
+	flag.Uint64Var(webAddr, "w", *webAddr, "alias for -web")
 
-	kernelAddr := flag.String("kernel", "localhost:9572", "address of the HLK")
-	flag.StringVar(kernelAddr, "k", *kernelAddr, "alias for -kernel")
+	kernelAddr := flag.Uint64("kernel", 9572, "address of the HLK")
+	flag.Uint64Var(kernelAddr, "k", *kernelAddr, "alias for -kernel")
 
-	publisherAddr := flag.String("publisher", "localhost:9551", "address of the HLS=publisher")
-	flag.StringVar(publisherAddr, "p", *publisherAddr, "alias for -publisher")
+	publisherAddr := flag.Uint64("publisher", 9551, "address of the HLS=publisher")
+	flag.Uint64Var(publisherAddr, "p", *publisherAddr, "alias for -publisher")
 
-	notifierAddr := flag.String("notifier", "localhost:9591", "address of the HLS=notifier")
-	flag.StringVar(notifierAddr, "n", *notifierAddr, "alias for -notifier")
+	notifierAddr := flag.Uint64("notifier", 9591, "address of the HLS=notifier")
+	flag.Uint64Var(notifierAddr, "n", *notifierAddr, "alias for -notifier")
 
-	filesharerAddr := flag.String("filesharer", "localhost:9541", "address of the HLS=filesharer")
-	flag.StringVar(filesharerAddr, "f", *filesharerAddr, "alias for -filesharer")
+	filesharerAddr := flag.Uint64("filesharer", 9541, "address of the HLS=filesharer")
+	flag.Uint64Var(filesharerAddr, "f", *filesharerAddr, "alias for -filesharer")
 
 	flag.Parse()
 
@@ -209,23 +209,23 @@ func init() {
 	state = newAppState()
 }
 
-func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string) {
+func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr uint64) {
 	authToken := os.Getenv(api.CEnvKeyAuthToken)
 	timeout := build.GetSettings().GetHttpCallbackTimeout()
 
 	gKernelAddr = kernelAddr
-	hlkClient = hlk_client.NewClient(kernelAddr, authToken, newHTTPClient(timeout))
+	hlkClient = hlk_client.NewClient(uint16(kernelAddr), authToken, newHTTPClient(timeout)) //nolint:gosec
 
 	gPublisherAddr = publisherAddr
 	hlsPublisherClient = hls_publisher_client.NewClient(
-		publisherAddr,
+		uint16(publisherAddr), //nolint:gosec
 		authToken,
 		newHTTPClient(timeout),
 		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteEnabledWithoutWaitResponse),
 	)
 	hlsPublisherClientLocal = hls_publisher_client.NewClient(
-		publisherAddr,
+		uint16(publisherAddr), //nolint:gosec
 		authToken,
 		newHTTPClient(timeout),
 		hls_publisher_client.WithPublic(false),
@@ -234,7 +234,7 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 
 	gNotifierAddr = notifierAddr
 	hlsNotifierClient = hls_notifier_client.NewClient(
-		notifierAddr,
+		uint16(notifierAddr), //nolint:gosec
 		authToken,
 		newHTTPClient(timeout),
 		hls_notifier_client.WithWaitResponse(true),
@@ -242,7 +242,7 @@ func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string)
 
 	gFilesharerAddr = filesharerAddr
 	hlsFilesharerClient = hls_filesharer_client.NewClient(
-		filesharerAddr,
+		uint16(filesharerAddr), //nolint:gosec
 		authToken,
 		newHTTPClient(timeout),
 		hls_filesharer_client.WithPublic(false),
@@ -1006,7 +1006,7 @@ func openBrowser(rawURL string) {
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	state.addLog("INFO", "Web GUI start on http://%s", gWebAddr)
+	state.addLog("INFO", "Web GUI start on http://localhost:%d", gWebAddr)
 	startBackgroundWorkers(ctx)
 	mux := http.NewServeMux()
 	subFS, err := fs.Sub(webFS, "web")
@@ -1027,7 +1027,7 @@ func main() {
 	mux.HandleFunc("/api/procs", handleProcs)
 	mux.HandleFunc("/api/logs", handleLogs)
 
-	ln, err := net.Listen("tcp", gWebAddr)
+	ln, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", gWebAddr))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return

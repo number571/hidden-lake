@@ -1,17 +1,17 @@
 settings:
   message_size_bytes: 8192
-  work_size_bits: 22
   fetch_timeout_ms: 60000
   queue_period_ms: 5000
+  work_size_bits: 22
   network_key: oMj49BD8he1n8bfq
 logging:
-  - info
-  - warn
-  - erro
+- info
+- warn
+- erro
 address:
-  external: 127.0.0.1:7571
-  internal: :7572
+  external: 7571
+  internal: 7572
 endpoints:
-  - middle_hla:6581
+- 6581
 friends:
   Bob: SymKey{4C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}

@@ -4,11 +4,11 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:9571
-  internal: 127.0.0.1:9572
+  external: 9571
+  internal: 9572
 services:
-  hls-filesharer: 127.0.0.1:9542
-  hls-notifier: 127.0.0.1:9592
-  hls-publisher: 127.0.0.1:9552
+  hls-filesharer: 9542
+  hls-notifier: 9592
+  hls-publisher: 9552
 endpoints:
-- 127.0.0.1:9502
+- 9502

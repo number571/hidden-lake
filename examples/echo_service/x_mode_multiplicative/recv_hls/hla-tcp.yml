@@ -7,8 +7,6 @@ logging:
 - warn
 - erro
 address:
-  internal: 127.0.0.1:8522
-endpoints:
-- 127.0.0.1:8511
+  internal: 8522
 connections:
 - middle_hla:6581

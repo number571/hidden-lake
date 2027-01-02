@@ -80,12 +80,12 @@ func initConfig() *SConfig {
 			FExternal: hlk_settings.CDefaultExternalAddress,
 			FInternal: hlk_settings.CDefaultInternalAddress,
 		},
-		FServices: map[string]string{
+		FServices: map[string]uint16{
 			hls_publisher_settings.CAppShortName:  hls_publisher_settings.CDefaultExternalAddress,
 			hls_notifier_settings.CAppShortName:   hls_notifier_settings.CDefaultExternalAddress,
 			hls_filesharer_settings.CAppShortName: hls_filesharer_settings.CDefaultExternalAddress,
 		},
-		FEndpoints: []string{
+		FEndpoints: []uint16{
 			hla_settings.CDefaultInternalAddress,
 		},
 	}

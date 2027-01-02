@@ -10,7 +10,7 @@ $ go install github.com/number571/hidden-lake/cmd/hlk/client/hlk-cli@latest
 
 ```bash
 $ hlk-cli --kernel {{HLK-address}} --do {{function-name}} --arg {{arguments}}
-# kernel = address of the HLK internal address (default localhost:9572)
+# kernel = address of the HLK internal address (default 9572)
 # do     = function to run
 # arg    = arguments of the function
 ```

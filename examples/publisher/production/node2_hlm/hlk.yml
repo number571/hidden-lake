@@ -11,11 +11,11 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:7571
-  internal: :7572
+  external: 7571
+  internal: 7572
 services:
-  hls-publisher: 127.0.0.1:7071
+  hls-publisher: 7071
 endpoints:
-- 127.0.0.1:7522
+- 7522
 friends:
   Alice: SymKey{44BFED2D17A483FB60F41C8E79DC82BCC356DCA1ED198B4122C095C830EE0477}

@@ -33,7 +33,7 @@ var (
 func TestErrorsAPI(t *testing.T) {
 	t.Parallel()
 
-	client := hls_client.NewClient("", "", &http.Client{})
+	client := hls_client.NewClient(0, "", &http.Client{})
 
 	ctx := context.Background()
 	if err := client.GetIndex(ctx); err == nil {
@@ -259,6 +259,6 @@ func (p *tsConfig) GetAddress() config.IAddress {
 func (p *tsConfig) GetLogging() std_logger.ILogging {
 	return nil
 }
-func (p *tsConfig) GetConnection() string {
-	return ""
+func (p *tsConfig) GetConnection() uint16 {
+	return 0
 }

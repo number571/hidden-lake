@@ -114,7 +114,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
 			FServeSettings: &SServeSettings{
-				FAddress: testutils.TgAddrs[19],
+				FAddress: fmt.Sprintf("localhost:%d", testutils.TgAddrs[19]),
 				FAuthMapper: map[string]string{
 					"username1": "password1",
 					"username2": "password2",
@@ -139,7 +139,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		cache.NewLRUCache(1024),
 		func() []string {
 			return []string{
-				fmt.Sprintf("%s:%s@%s", "username1", "password1", testutils.TgAddrs[19]),
+				fmt.Sprintf("%s:%s@localhost:%d", "username1", "password1", testutils.TgAddrs[19]),
 			}
 		},
 		nil,
@@ -147,7 +147,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 	)
 
 	onlines := adapter2.GetOnlines()
-	if len(onlines) != 1 || onlines[0] != fmt.Sprintf("%s:%s@%s", "username1", "password1", testutils.TgAddrs[19]) {
+	if len(onlines) != 1 || onlines[0] != fmt.Sprintf("%s:%s@localhost:%d", "username1", "password1", testutils.TgAddrs[19]) {
 		t.Fatal("adapter: get onlines")
 	}
 
@@ -207,7 +207,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		context.Background(),
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterConsumePath+"?sid=username",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterConsumePath+"?sid=username",
 		nil,
 		nil,
 	)
@@ -219,7 +219,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodGet,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username1",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username1",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password1"}},
 		netMsg.ToBytes(),
 	)
@@ -231,7 +231,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=undefined",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=undefined",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password1"}},
 		netMsg.ToBytes(),
 	)
@@ -243,7 +243,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username1",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username1",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password1"}},
 		encoding.HexEncode([]byte{1}),
 	)
@@ -256,7 +256,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username1",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username1",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password1"}},
 		encoding.HexEncode(random.NewRandom().GetBytes(size)),
 	)
@@ -282,7 +282,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 			ctx,
 			httpClient,
 			http.MethodGet,
-			"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterConsumePath+"?sid=username2",
+			"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterConsumePath+"?sid=username2",
 			http.Header{hla_https_settings.CAuthTokenHeader: []string{"password2"}},
 			nil,
 		)
@@ -294,7 +294,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 			ctx,
 			httpClient,
 			http.MethodPost,
-			"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username2",
+			"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username2",
 			http.Header{hla_https_settings.CAuthTokenHeader: []string{"password2"}},
 			netMsg2.ToBytes(),
 		)
@@ -306,7 +306,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 			ctx,
 			httpClient,
 			http.MethodGet,
-			"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterConsumePath+"?sid=username2",
+			"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterConsumePath+"?sid=username2",
 			http.Header{hla_https_settings.CAuthTokenHeader: []string{"password2"}},
 			nil,
 		)
@@ -341,7 +341,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username2",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username2",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password2"}},
 		netMsgY.ToBytes(),
 	)
@@ -361,7 +361,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodPost,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterProducePath+"?sid=username3",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterProducePath+"?sid=username3",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password3"}},
 		netMsgZ.ToBytes(),
 	)
@@ -373,7 +373,7 @@ func TestHTTPSAdapter(t *testing.T) { //nolint: maintidx
 		ctx,
 		httpClient,
 		http.MethodGet,
-		"https://"+testutils.TgAddrs[19]+settings.CHandleAdapterConsumePath+"?sid=undefined",
+		"https://"+fmt.Sprintf("localhost:%d", testutils.TgAddrs[19])+settings.CHandleAdapterConsumePath+"?sid=undefined",
 		http.Header{hla_https_settings.CAuthTokenHeader: []string{"password2"}},
 		nil,
 	)

@@ -56,11 +56,12 @@ func (p *sApp) initAnonNode(pAuthToken string) error {
 		p.fScheme,
 		layer2.NewKeysContainer(),
 		kvDatabase,
+		// TODO: relay mode
 		http.NewHTTPAdapter(
 			http.NewSettings(&http.SSettings{
 				FAdapterSettings: adapterSettings,
 				FServeSettings: &http.SServeSettings{
-					FAddress:     cfg.GetAddress().GetExternal(),
+					FAddress:     fmt.Sprintf("localhost:%d", cfg.GetAddress().GetExternal()),
 					FAuthToken:   pAuthToken,
 					FSubscribeID: fmt.Sprintf("%s-%s", hlk_settings.CAppShortName, random.NewRandom().GetString(16)),
 					FDataBrokerParams: [2]uint64{
@@ -72,7 +73,14 @@ func (p *sApp) initAnonNode(pAuthToken string) error {
 				},
 			}),
 			cache.NewLRUCache(buildSettings.FStorageManager.FCacheHashesCap),
-			func() []string { return p.fCfgW.GetConfig().GetEndpoints() },
+			func() []string {
+				endpoints := p.fCfgW.GetConfig().GetEndpoints()
+				result := make([]string, 0, len(endpoints))
+				for _, v := range endpoints {
+					result = append(result, fmt.Sprintf("localhost:%d", v))
+				}
+				return result
+			},
 		),
 		handler.HandleServiceFunc(cfg, pAuthToken, p.fAnonLogger),
 	)

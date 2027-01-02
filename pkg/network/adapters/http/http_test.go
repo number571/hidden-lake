@@ -42,14 +42,14 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
 			FServeSettings: &SServeSettings{
-				FAddress: testutils.TgAddrs[18],
+				FAddress: fmt.Sprintf("localhost:%d", testutils.TgAddrs[18]),
 			},
 		}),
 		cache.NewLRUCache(1024),
 		func() []string { return nil },
 	)
 
-	adapter2Connects := []string{testutils.TgAddrs[18]}
+	adapter2Connects := []string{fmt.Sprintf("localhost:%d", testutils.TgAddrs[18])}
 	adapter2 := NewHTTPAdapter(
 		NewSettings(&SSettings{
 			FAdapterSettings: adapterSettings,
@@ -60,7 +60,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	)
 
 	onlines := adapter2.GetOnlines()
-	if len(onlines) != 1 || onlines[0] != testutils.TgAddrs[18] {
+	if len(onlines) != 1 || onlines[0] != adapter2Connects[0] {
 		t.Fatal("adapter: get onlines")
 	}
 
@@ -86,7 +86,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	go func() { _ = adapter1.Run(ctx) }()
 
 	client := client.NewClient(
-		testutils.TgAddrs[18],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[18]),
 		"",
 		&http.Client{Timeout: 5 * time.Second},
 		adapterSettings,
@@ -194,7 +194,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 		context.Background(),
 		&http.Client{Timeout: time.Second},
 		http.MethodPost,
-		"http://"+testutils.TgAddrs[18]+settings.CHandleAdapterConsumePath,
+		fmt.Sprintf("http://localhost:%d%s", testutils.TgAddrs[18], settings.CHandleAdapterConsumePath),
 		nil,
 		nil,
 	)
@@ -208,7 +208,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	req1, err := http.NewRequestWithContext(
 		sCtx1,
 		http.MethodGet,
-		"http://"+testutils.TgAddrs[18]+settings.CHandleAdapterProducePath,
+		fmt.Sprintf("http://localhost:%d%s", testutils.TgAddrs[18], settings.CHandleAdapterProducePath),
 		nil,
 	)
 	if err != nil {
@@ -231,7 +231,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	req2, err := http.NewRequestWithContext(
 		sCtx2,
 		http.MethodPost,
-		"http://"+testutils.TgAddrs[18]+settings.CHandleAdapterProducePath,
+		fmt.Sprintf("http://localhost:%d%s", testutils.TgAddrs[18], settings.CHandleAdapterProducePath),
 		bytes.NewBufferString(encoding.HexEncode([]byte{1})),
 	)
 	if err != nil {
@@ -255,7 +255,7 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 	req3, err := http.NewRequestWithContext(
 		sCtx3,
 		http.MethodPost,
-		"http://"+testutils.TgAddrs[18]+settings.CHandleAdapterProducePath,
+		fmt.Sprintf("http://localhost:%d%s", testutils.TgAddrs[18], settings.CHandleAdapterProducePath),
 		bytes.NewBufferString(encoding.HexEncode(random.NewRandom().GetBytes(size))),
 	)
 	if err != nil {
@@ -287,11 +287,12 @@ func TestHTTPAdapter(t *testing.T) { //nolint: gocyclo, maintidx
 		t.Fatal("success produce invalid size message")
 	}
 
-	if err := testCustomProduceMessage(ctx, http.MethodGet, testutils.TgAddrs[18], netMsg.ToString()); err == nil {
+	host := fmt.Sprintf("localhost:%d", testutils.TgAddrs[18])
+	if err := testCustomProduceMessage(ctx, http.MethodGet, host, netMsg.ToString()); err == nil {
 		t.Fatal("success produce message with invalid method")
 	}
 	invalidMsg := random.NewRandom().GetString(8192 << 1)
-	if err := testCustomProduceMessage(ctx, http.MethodPost, testutils.TgAddrs[18], invalidMsg); err == nil {
+	if err := testCustomProduceMessage(ctx, http.MethodPost, host, invalidMsg); err == nil {
 		t.Fatal("success produce message with invalid message")
 	}
 

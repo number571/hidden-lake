@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/number571/hidden-lake/build"
@@ -26,9 +27,9 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 	qbProcessor := p.fNode.GetOriginNode().GetQBProcessor()
 	msgSettings := qbProcessor.GetSettings().GetMessageConstructSettings()
 
-	for _, ep := range endpoints {
+	for _, port := range endpoints {
 		epClient := client.NewClient(
-			ep,
+			fmt.Sprintf("localhost:%d", port),
 			pAuthToken,
 			api.NewHTTPClient(buildSettings.GetHttpHandleTimeout()),
 			adapters.NewSettings(&adapters.SSettings{
@@ -53,7 +54,7 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 
 	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fServiceHTTP = &http.Server{
-		Addr:         cfg.GetAddress().GetInternal(),
+		Addr:         fmt.Sprintf("localhost:%d", cfg.GetAddress().GetInternal()),
 		Handler:      authHandler,
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: callbackTimeout,

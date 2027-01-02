@@ -1,5 +1,25 @@
 version: "3"
 services:
+  node1_hlf_proxy:
+    image: alpine/socat
+    network_mode: "service:node1_hlf"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:8541,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:8541
+    depends_on:
+      - node1_hlf
+  node2_hlf_proxy:
+    image: alpine/socat
+    network_mode: "service:node2_hlf"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:7541,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:7541
+    depends_on:
+      - node2_hlf
   node1_hlf:
     build:
       context: ./../../../
@@ -10,8 +30,7 @@ services:
     environment:
       - SERVICE_NETWORK=std-network-tcp-cfg0
     ports:
-      - 8541:8541
-      - 8572:8572
+      - "127.0.0.1:8541:8541"
   node2_hlf:
     build:
       context: ./../../../
@@ -22,4 +41,4 @@ services:
     environment:
       - SERVICE_NETWORK=std-network-tcp-cfg0
     ports:
-      - 7541:7541
+      - "127.0.0.1:7541:7541"

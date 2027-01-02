@@ -39,14 +39,14 @@ type SConfig struct {
 	FSettings  *SConfigSettings  `yaml:"settings,omitempty"`
 	FLogging   []string          `yaml:"logging,omitempty"`
 	FAddress   *SAddress         `yaml:"address,omitempty"`
-	FServices  map[string]string `yaml:"services,omitempty"`
-	FEndpoints []string          `yaml:"endpoints,omitempty"`
+	FServices  map[string]uint16 `yaml:"services,omitempty"`
+	FEndpoints []uint16          `yaml:"endpoints,omitempty"`
 	FFriends   map[string]string `yaml:"friends,omitempty"`
 }
 
 type SAddress struct {
-	FExternal string `yaml:"external,omitempty"`
-	FInternal string `yaml:"internal,omitempty"`
+	FExternal uint16 `yaml:"external,omitempty"`
+	FInternal uint16 `yaml:"internal,omitempty"`
 }
 
 func BuildConfig(pFilepath string, pCfg *SConfig) (IConfig, error) {
@@ -133,7 +133,7 @@ func (p *SConfig) GetSettings() IConfigSettings {
 
 func (p *SConfig) isValid() bool {
 	for k, v := range p.FServices {
-		if k == "" || v == "" {
+		if k == "" || v == 0 {
 			return false
 		}
 	}
@@ -219,11 +219,11 @@ func (p *SConfig) GetAddress() IAddress {
 	return p.FAddress
 }
 
-func (p *SConfig) GetEndpoints() []string {
+func (p *SConfig) GetEndpoints() []uint16 {
 	return p.FEndpoints
 }
 
-func (p *SConfig) GetService(name string) (string, bool) {
+func (p *SConfig) GetService(name string) (uint16, bool) {
 	p.fMutex.RLock()
 	defer p.fMutex.RUnlock()
 
@@ -231,10 +231,10 @@ func (p *SConfig) GetService(name string) (string, bool) {
 	return service, ok
 }
 
-func (p *SAddress) GetExternal() string {
+func (p *SAddress) GetExternal() uint16 {
 	return p.FExternal
 }
 
-func (p *SAddress) GetInternal() string {
+func (p *SAddress) GetInternal() uint16 {
 	return p.FInternal
 }

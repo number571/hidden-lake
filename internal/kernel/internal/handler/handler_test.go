@@ -36,6 +36,7 @@ import (
 	"github.com/number571/hidden-lake/pkg/network/adapters/tcp"
 	"github.com/number571/hidden-lake/pkg/network/request"
 	"github.com/number571/hidden-lake/pkg/network/response"
+	testutils "github.com/number571/hidden-lake/test/utils"
 )
 
 const (
@@ -67,15 +68,15 @@ var (
   queue_period_ms: 1000
   network_key: test
 address:
-  external: test_address_external
-  internal: test_address_internal
+  external: 9990
+  internal: 9991
 friends:
   test_recvr: %s
   test_name1: %s
 services:
-  test_service1: test_address1
-  test_service2: test_address2
-  test_service3: test_address3
+  test_service1: 1111
+  test_service2: 2222
+  test_service3: 3333
 `,
 		tgPrivKey1.GetPubKey().ToString(),
 		tgPrivKey2.GetPubKey().ToString(),
@@ -92,12 +93,12 @@ func TestError(t *testing.T) {
 	}
 }
 
-func testStartServerHTTP(addr string) *http.Server {
+func testStartServerHTTP(addr uint16) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/echo", testEchoPage)
 
 	srv := &http.Server{
-		Addr:        addr,
+		Addr:        fmt.Sprintf("localhost:%d", addr),
 		Handler:     http.TimeoutHandler(mux, time.Minute/2, "timeout"),
 		ReadTimeout: time.Second,
 	}
@@ -130,9 +131,9 @@ func testEchoPage(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-func testAllCreate(cfgPath, dbPath, srvAddr string) (config.IWrapper, anonymity.INode, context.Context, context.CancelFunc, *http.Server) {
+func testAllCreate(cfgPath, dbPath string, srvAddr uint16) (config.IWrapper, anonymity.INode, context.Context, context.CancelFunc, *http.Server) {
 	wcfg := testNewWrapper(cfgPath)
-	node, ctx, cancel := testRunNewNode(dbPath, "", func(ctx context.Context, i anonymity.INode, ik layer2.IParticipantKey, b []byte) ([]byte, error) {
+	node, ctx, cancel := testRunNewNode(dbPath, 0, func(ctx context.Context, i anonymity.INode, ik layer2.IParticipantKey, b []byte) ([]byte, error) {
 		return nil, nil
 	})
 	srvc := testRunService(ctx, wcfg, node, srvAddr)
@@ -153,7 +154,7 @@ func testAllFree(node anonymity.INode, cancel context.CancelFunc, srv *http.Serv
 	_ = closer.Close()
 }
 
-func testRunService(ctx context.Context, wcfg config.IWrapper, node anonymity.INode, addr string) *http.Server {
+func testRunService(ctx context.Context, wcfg config.IWrapper, node anonymity.INode, addr uint16) *http.Server {
 	mux := http.NewServeMux()
 
 	logger := logger.NewLogger(
@@ -176,7 +177,7 @@ func testRunService(ctx context.Context, wcfg config.IWrapper, node anonymity.IN
 	mux.HandleFunc(pkg_settings.CHandleNetworkRequestPath, HandleNetworkRequestAPI(ctx, cfg, logger, hlNode))
 
 	srv := &http.Server{
-		Addr:        addr,
+		Addr:        fmt.Sprintf("localhost:%d", addr),
 		Handler:     http.TimeoutHandler(mux, time.Minute/2, "timeout"),
 		ReadTimeout: time.Second,
 	}
@@ -194,7 +195,7 @@ func testNewWrapper(cfgPath string) config.IWrapper {
 	return config.NewWrapper(cfg)
 }
 
-func testRunNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) (anonymity.INode, context.Context, context.CancelFunc) {
+func testRunNewNode(dbPath string, addr uint16, handlerF anonymity.IHandlerF) (anonymity.INode, context.Context, context.CancelFunc) {
 	_ = os.RemoveAll(dbPath)
 	node := testNewNode(dbPath, addr, handlerF)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -202,7 +203,7 @@ func testRunNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) (anonymit
 	return node, ctx, cancel
 }
 
-func testNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) anonymity.INode {
+func testNewNode(dbPath string, addr uint16, handlerF anonymity.IHandlerF) anonymity.INode {
 	node := anonymity.NewNode(
 		anonymity.NewSettings(&anonymity.SSettings{
 			FServiceName:  "TEST",
@@ -220,7 +221,12 @@ func testNewNode(dbPath, addr string, handlerF anonymity.IHandlerF) anonymity.IN
 					FMessageSizeBytes: tcMessageSize,
 				}),
 				FServeSettings: &tcp.SServeSettings{
-					FAddress: addr,
+					FAddress: func() string {
+						if addr == 0 {
+							return ""
+						}
+						return fmt.Sprintf("localhost:%d", addr)
+					}(),
 				},
 			}),
 			cache.NewLRUCache(build.GetSettings().FStorageManager.FCacheHashesCap),
@@ -285,7 +291,7 @@ func (p *tsEditor) UpdateFriends(map[string]scheme.IParticipantKey) error {
 }
 
 type tsConfig struct {
-	fServiceAddr string
+	fServiceAddr uint16
 }
 
 type tsConfigSettings struct {
@@ -313,15 +319,15 @@ func (p *tsConfig) GetFriends() map[string]scheme.IParticipantKey {
 		"abc": scheme.NewParticipantKey(scheme.CHybridScheme, tgPrivKey2.GetPubKey()),
 	}
 }
-func (p *tsConfig) GetEndpoints() []string { return nil }
-func (p *tsConfig) GetService(s string) (string, bool) {
+func (p *tsConfig) GetEndpoints() []uint16 { return nil }
+func (p *tsConfig) GetService(s string) (uint16, bool) {
 	if s == "hidden-some-host-ok" {
 		return p.fServiceAddr, true
 	}
 	if s == "hidden-some-host-failed" {
-		return "localhost:99999", true
+		return testutils.TcUnknownHost, true
 	}
-	return "", false
+	return 0, false
 }
 
 var (

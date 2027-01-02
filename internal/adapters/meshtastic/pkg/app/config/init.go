@@ -41,7 +41,7 @@ func initConfig() *SConfig {
 			FExternal: hla_meshtastic_settings.GetExternalAddress(),
 			FInternal: hla_settings.CDefaultInternalAddress,
 		},
-		FEndpoints: []string{
+		FEndpoints: []uint16{
 			hlk_settings.CDefaultExternalAddress,
 		},
 	}

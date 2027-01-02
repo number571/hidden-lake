@@ -33,8 +33,8 @@ const (
 )
 
 const (
-	CDefaultInternalAddress = "127.0.0.1:9591"
-	CDefaultExternalAddress = "127.0.0.1:9592"
+	CDefaultInternalAddress = 9591
+	CDefaultExternalAddress = 9592
 )
 
 const (

@@ -1,5 +1,44 @@
 version: "3"
 services:
+  node1_hlc_proxy:
+    image: alpine/socat
+    network_mode: "service:node1_hlc"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        for PORT in 8572 8551 8591 8541; do
+          socat TCP-LISTEN:$$PORT,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:$$PORT &
+        done
+        wait
+    depends_on:
+      - node1_hlc
+  node2_hlc_proxy:
+    image: alpine/socat
+    network_mode: "service:node2_hlc"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        for PORT in 7572 7551 7591 7541; do
+          socat TCP-LISTEN:$$PORT,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:$$PORT &
+        done
+        wait
+    depends_on:
+      - node2_hlc
+  node3_hlc_proxy:
+    image: alpine/socat
+    network_mode: "service:node3_hlc"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        for PORT in 6572 6551 6591 6541; do
+          socat TCP-LISTEN:$$PORT,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:$$PORT &
+        done
+        wait
+    depends_on:
+      - node3_hlc
   node1_hlc:
     build:
       context: ./../../../
@@ -8,12 +47,10 @@ services:
     volumes:
       - ./node1:/hidden-lake/etc
     ports:
-      - 8572:8572
-      - 8551:8551
-      - 8591:8591
-      - 8541:8541
-    networks:
-      - hidden-lake
+      - "127.0.0.1:8572:8572"
+      - "127.0.0.1:8551:8551"
+      - "127.0.0.1:8591:8591"
+      - "127.0.0.1:8541:8541"
   node2_hlc:
     build:
       context: ./../../../
@@ -22,12 +59,10 @@ services:
     volumes:
       - ./node2:/hidden-lake/etc
     ports:
-      - 7572:7572
-      - 7551:7551
-      - 7591:7591
-      - 7541:7541
-    networks:
-      - hidden-lake
+      - "127.0.0.1:7572:7572"
+      - "127.0.0.1:7551:7551"
+      - "127.0.0.1:7591:7591"
+      - "127.0.0.1:7541:7541"
   node3_hlc:
     build:
       context: ./../../../
@@ -36,12 +71,10 @@ services:
     volumes:
       - ./node3:/hidden-lake/etc
     ports:
-      - 6572:6572
-      - 6551:6551
-      - 6591:6591
-      - 6541:6541
-    networks:
-      - hidden-lake
+      - "127.0.0.1:6572:6572"
+      - "127.0.0.1:6551:6551"
+      - "127.0.0.1:6591:6591"
+      - "127.0.0.1:6541:6541"
   middle_hla_tcp_1:
     build:
       context: ./../../../
@@ -49,8 +82,6 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_1:/hidden-lake/etc
-    networks:
-      - hidden-lake
   middle_hla_tcp_2:
     build:
       context: ./../../../
@@ -58,8 +89,6 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_2:/hidden-lake/etc
-    networks:
-      - hidden-lake
   middle_hla_tcp_3:
     build:
       context: ./../../../
@@ -67,8 +96,3 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./middle_hla_tcp_3:/hidden-lake/etc
-    networks:
-      - hidden-lake
-networks:
-  hidden-lake:
-    driver: bridge

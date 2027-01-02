@@ -23,8 +23,8 @@ const (
 	tcNetwork          = "test_network_key"
 	tcDownloader       = "test_downloader"
 	tcUploader         = "test_uploader"
-	tcAddressExternal  = "test_address_external"
-	tcAddressInternal  = "test_address_internal"
+	tcAddressExternal  = 9990
+	tcAddressInternal  = 9991
 	tcPubKeyAlias1     = "test_alias1"
 	tcPubKeyAlias2     = "test_alias2"
 	tcServiceName1     = "test_service1"
@@ -38,17 +38,17 @@ const (
 )
 
 var (
-	tgAdapters = []string{
-		"test_connect1",
-		"test_connect2",
+	tgAdapters = []uint16{
+		2222,
+		3333,
 	}
 	tgPubKeys = map[string]string{
 		tcPubKeyAlias1: tgPubKey1.ToString(),
 		tcPubKeyAlias2: tgPubKey2.ToString(),
 	}
-	tgServices = map[string]string{
-		tcServiceName1: "test_address1",
-		tcServiceName2: "test_address2",
+	tgServices = map[string]uint16{
+		tcServiceName1: 1111,
+		tcServiceName2: 1112,
 	}
 )
 
@@ -67,17 +67,17 @@ logging:
   - info
   - erro
 address:
-  external: %s
-  internal: %s
+  external: %d
+  internal: %d
 endpoints:
-  - %s
-  - %s
+  - %d
+  - %d
 friends:
   %s: %s
   %s: %s
 services:
-  %s: %s
-  %s: %s
+  %s: %d
+  %s: %d
 `
 )
 
@@ -316,7 +316,7 @@ func TestComplexConfig(t *testing.T) {
 			t.Fatalf("service undefined '%s'", k)
 		}
 		if v != v1 {
-			t.Fatalf("service host is invalid '%s'", v1)
+			t.Fatalf("service host is invalid '%d'", v1)
 		}
 	}
 

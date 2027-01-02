@@ -24,13 +24,13 @@ logging:
   - info
   - %s
 address:
-  external: '%s'
-connection: '%s'`
+  external: %d
+connection: %d`
 )
 
 const (
-	tcAddressIncoming   = "address_incoming"
-	tcConnectionService = "connection_service"
+	tcAddressIncoming   = 9990
+	tcConnectionService = 9991
 	tcMessageSize       = (1 << 20)
 	tcPagesLimit        = 999
 	tcPageOffset        = 10

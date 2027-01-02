@@ -11,11 +11,11 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:8571
-  internal: :8572
+  external: 8571
+  internal: 8572
 services:
-  hls-publisher: 127.0.0.1:8081
+  hls-publisher: 8081
 endpoints:
-- 127.0.0.1:8522
+- 8522
 friends:
   Bob: SymKey{44BFED2D17A483FB60F41C8E79DC82BCC356DCA1ED198B4122C095C830EE0477}

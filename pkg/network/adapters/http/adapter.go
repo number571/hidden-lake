@@ -314,13 +314,16 @@ func (p *sHTTPAdapter) produceMessage(pCtx context.Context, pHost string, pMsg l
 }
 
 func (p *sHTTPAdapter) consumeMessage(pCtx context.Context, pHost string) (layer1.IMessage, error) {
+	ctx, cancel := context.WithTimeout(pCtx, build.GetSettings().GetHttpCallbackTimeout())
+	defer cancel()
+
 	hlaClient := client.NewClient(
 		pHost,
 		p.fSettings.GetAuthToken(),
 		p.fHTTPClient,
 		p.fSettings.GetAdapterSettings(),
 	)
-	return hlaClient.ConsumeMessage(pCtx, p.fSettings.GetSubscribeID())
+	return hlaClient.ConsumeMessage(ctx, p.fSettings.GetSubscribeID())
 }
 
 func (p *sHTTPAdapter) GetOnlines() []string {

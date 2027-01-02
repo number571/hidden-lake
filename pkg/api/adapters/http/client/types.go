@@ -8,6 +8,8 @@ import (
 )
 
 type IClient interface {
+	IExternalClient
+
 	GetIndex(pCtx context.Context, pProtoScheme string) error
 	GetSettings(pCtx context.Context) (config.IConfigSettings, error)
 
@@ -17,7 +19,9 @@ type IClient interface {
 	GetConnections(pCtx context.Context) ([]string, error)
 	AddConnection(pCtx context.Context, pAddr string) error
 	DelConnection(pCtx context.Context, pAddr string) error
+}
 
+type IExternalClient interface {
 	ProduceMessage(pCtx context.Context, pMessage layer1.IMessage) error
 	ConsumeMessage(pCtx context.Context, pSID string) (layer1.IMessage, error)
 }

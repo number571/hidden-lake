@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func testInitInternalServiceHTTP(
 	pHlkClient hlk_client.IClient,
 	pDatabase database.IKVDatabase,
 	pMsgBroker broker.IDataBroker,
-	pAddress string,
+	pAddress uint16,
 ) *http.Server {
 	mux := http.NewServeMux()
 	processManager := process.NewPublishProcessManager()
@@ -139,7 +140,7 @@ func testInitInternalServiceHTTP(
 
 	buildSettings := build.GetSettings()
 	return &http.Server{ //nolint: gosec
-		Addr:         pAddress,
+		Addr:         fmt.Sprintf("localhost:%d", pAddress),
 		Handler:      http.TimeoutHandler(mux, buildSettings.GetHttpCallbackTimeout(), "handle timeout"),
 		ReadTimeout:  buildSettings.GetHttpCallbackTimeout(),
 		WriteTimeout: buildSettings.GetHttpCallbackTimeout(),

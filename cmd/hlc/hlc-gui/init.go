@@ -17,10 +17,10 @@ import (
 )
 
 var (
-	gKernelAddr     = ""
-	gPublisherAddr  = ""
-	gNotifierAddr   = ""
-	gFilesharerAddr = ""
+	gKernelAddr     = uint64(0)
+	gPublisherAddr  = uint64(0)
+	gNotifierAddr   = uint64(0)
+	gFilesharerAddr = uint64(0)
 )
 
 var (
@@ -32,62 +32,59 @@ var (
 )
 
 func init() {
-	kernelAddr := flag.String("kernel", "localhost:9572", "address of the HLK")
-	flag.StringVar(kernelAddr, "k", *kernelAddr, "alias for -kernel")
+	kernelAddr := flag.Uint64("kernel", 9572, "address of the HLK")
+	flag.Uint64Var(kernelAddr, "k", *kernelAddr, "alias for -kernel")
 
-	publisherAddr := flag.String("publisher", "localhost:9551", "address of the HLS=publisher")
-	flag.StringVar(publisherAddr, "p", *publisherAddr, "alias for -publisher")
+	publisherAddr := flag.Uint64("publisher", 9551, "address of the HLS=publisher")
+	flag.Uint64Var(publisherAddr, "p", *publisherAddr, "alias for -publisher")
 
-	notifierAddr := flag.String("notifier", "localhost:9591", "address of the HLS=notifier")
-	flag.StringVar(notifierAddr, "n", *notifierAddr, "alias for -notifier")
+	notifierAddr := flag.Uint64("notifier", 9591, "address of the HLS=notifier")
+	flag.Uint64Var(notifierAddr, "n", *notifierAddr, "alias for -notifier")
 
-	filesharerAddr := flag.String("filesharer", "localhost:9541", "address of the HLS=filesharer")
-	flag.StringVar(filesharerAddr, "f", *filesharerAddr, "alias for -filesharer")
+	filesharerAddr := flag.Uint64("filesharer", 9541, "address of the HLS=filesharer")
+	flag.Uint64Var(filesharerAddr, "f", *filesharerAddr, "alias for -filesharer")
 
 	flag.Parse()
 
 	initClients(*kernelAddr, *publisherAddr, *notifierAddr, *filesharerAddr)
 }
 
-func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr string) {
+func initClients(kernelAddr, publisherAddr, notifierAddr, filesharerAddr uint64) {
 	authToken := os.Getenv(api.CEnvKeyAuthToken)
+	timeout := build.GetSettings().GetHttpCallbackTimeout()
 
 	gKernelAddr = kernelAddr
-	hlkClient = hlk_client.NewClient(
-		kernelAddr,
-		authToken,
-		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
-	)
+	hlkClient = hlk_client.NewClient(uint16(kernelAddr), authToken, newHTTPClient(timeout)) //nolint:gosec
 
 	gPublisherAddr = publisherAddr
 	hlsPublisherClient = hls_publisher_client.NewClient(
-		publisherAddr,
+		uint16(publisherAddr), //nolint:gosec
 		authToken,
-		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
+		newHTTPClient(timeout),
 		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteEnabledWithoutWaitResponse),
 	)
-
 	hlsPublisherClientLocal = hls_publisher_client.NewClient(
-		gPublisherAddr,
+		uint16(publisherAddr), //nolint:gosec
 		authToken,
-		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
+		newHTTPClient(timeout),
+		hls_publisher_client.WithPublic(false),
 		hls_publisher_client.WithRemoteType(dto.CRemoteDisabled),
 	)
 
 	gNotifierAddr = notifierAddr
 	hlsNotifierClient = hls_notifier_client.NewClient(
-		notifierAddr,
+		uint16(notifierAddr), //nolint:gosec
 		authToken,
-		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
+		newHTTPClient(timeout),
 		hls_notifier_client.WithWaitResponse(true),
 	)
 
 	gFilesharerAddr = filesharerAddr
 	hlsFilesharerClient = hls_filesharer_client.NewClient(
-		filesharerAddr,
+		uint16(filesharerAddr), //nolint:gosec
 		authToken,
-		newHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
+		newHTTPClient(timeout),
 		hls_filesharer_client.WithPublic(false),
 	)
 }

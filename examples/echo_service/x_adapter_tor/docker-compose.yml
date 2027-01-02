@@ -4,8 +4,9 @@ services:
     build:
       context: ./../../../
       dockerfile: examples/echo_service/_service/Dockerfile
-    networks:
-      - local-network
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "127.0.0.1:8080:8080"
   recv_hls:
     command:
       [
@@ -19,11 +20,9 @@ services:
     build:
       context: ./../../../
       dockerfile: cmd/hlh/hlh-composite/Dockerfile
+    network_mode: "service:recv_hls_service"
     volumes:
       - ./recv_hls:/hidden-lake/etc
-    networks:
-      - local-network
-      - hidden-lake
   send_hls:
     command:
       [
@@ -40,9 +39,17 @@ services:
     volumes:
       - ./send_hls:/hidden-lake/etc
     ports:
-      - 7572:7572
-    networks:
-      - hidden-lake
+      - "127.0.0.1:7572:7572"
+  send_hls_proxy:
+    image: alpine/socat
+    network_mode: "service:send_hls"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CONTAINER_IP=$$(hostname -i | awk '{print $$1}')
+        exec socat TCP-LISTEN:7572,bind=$$CONTAINER_IP,fork,reuseaddr TCP:127.0.0.1:7572
+    depends_on:
+      - send_hls
   middle_hla:
     command:
       [
@@ -58,10 +65,3 @@ services:
     user: "0:0"
     volumes:
       - ./middle_hla:/hidden-lake/etc
-    networks:
-      - hidden-lake
-networks:
-  local-network:
-    driver: bridge
-  hidden-lake:
-    driver: bridge

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"testing"
@@ -108,7 +109,7 @@ func TestApp(t *testing.T) {
 		},
 		FAddress: &config.SAddress{
 			FInternal: testutils.TgAddrs[17],
-			FExternal: testutils.TgAddrs[20],
+			FExternal: fmt.Sprintf("localhost:%d", testutils.TgAddrs[20]),
 		},
 	})
 	if err != nil {
@@ -131,7 +132,7 @@ func TestApp(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	client := client.NewClient(
-		testutils.TgAddrs[17],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[17]),
 		"",
 		&http.Client{Timeout: time.Minute},
 		adapters.NewSettings(&adapters.SSettings{
@@ -192,7 +193,7 @@ func TestApp(t *testing.T) {
 		cache.NewLRUCache(128),
 	)
 
-	if err := netNode.AddConnection(ctx, testutils.TgAddrs[20]); err != nil {
+	if err := netNode.AddConnection(ctx, fmt.Sprintf("localhost:%d", testutils.TgAddrs[20])); err != nil {
 		t.Fatal(err)
 	}
 

@@ -14,7 +14,7 @@ type sResponse struct {
 
 func main() {
 	http.HandleFunc("/echo", echoPage)
-	http.ListenAndServe(":8080", nil)
+	http.ListenAndServe("127.0.0.1:8080", nil)
 }
 
 func echoPage(w http.ResponseWriter, r *http.Request) {

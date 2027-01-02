@@ -18,25 +18,25 @@ var (
 )
 
 const (
-	cHandleIndexTemplate      = "http://" + "%s" + hls_settings.CHandleIndexPath
-	cHandleChanListenTemplate = "http://" + "%s" + hls_settings.CHandleChanListenPath + "?sid=%s"
-	cHandleChanNotifyTemplate = "http://" + "%s" + hls_settings.CHandleChanNotifyPath + "?friend=%s&wait=%t"
+	cHandleIndexTemplate      = "http://localhost:%d" + hls_settings.CHandleIndexPath
+	cHandleChanListenTemplate = "http://localhost:%d" + hls_settings.CHandleChanListenPath + "?sid=%s"
+	cHandleChanNotifyTemplate = "http://localhost:%d" + hls_settings.CHandleChanNotifyPath + "?friend=%s&wait=%t"
 )
 
 type sClient struct {
-	fHost      string
+	fPort      uint16
 	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pPort uint16, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
-		fHost:      pHost,
+		fPort:      pPort,
 		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
@@ -48,7 +48,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
+		fmt.Sprintf(cHandleIndexTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -66,7 +66,7 @@ func (p *sClient) GetNotifyLimit(pCtx context.Context) (uint64, error) {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, "_", false),
+		fmt.Sprintf(cHandleChanNotifyTemplate, p.fPort, "_", false),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -85,7 +85,7 @@ func (p *sClient) SendNotification(pCtx context.Context, pFriend string, pBody [
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleChanNotifyTemplate, p.fHost, url.QueryEscape(pFriend), p.fClientOps.fWaitResponse),
+		fmt.Sprintf(cHandleChanNotifyTemplate, p.fPort, url.QueryEscape(pFriend), p.fClientOps.fWaitResponse),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)
@@ -101,7 +101,7 @@ func (p *sClient) RecvNotification(pCtx context.Context, pSid string) (string, [
 			pCtx,
 			p.fClient,
 			http.MethodGet,
-			fmt.Sprintf(cHandleChanListenTemplate, p.fHost, url.QueryEscape(pSid)),
+			fmt.Sprintf(cHandleChanListenTemplate, p.fPort, url.QueryEscape(pSid)),
 			http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 			nil,
 		)

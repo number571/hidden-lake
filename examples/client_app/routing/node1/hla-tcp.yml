@@ -6,8 +6,8 @@ logging:
 - erro
 address:
   external: :8501
-  internal: :8502
+  internal: 8502
 endpoints:
-- 127.0.0.1:8571
+- 8571
 connections:
 - middle_hla_tcp_1:6501

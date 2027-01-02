@@ -57,7 +57,7 @@ func TestApp(t *testing.T) {
 			FInternal: testutils.TgAddrs[36],
 			FExternal: testutils.TgAddrs[38],
 		},
-		FConnection: "127.0.0.1:9999",
+		FConnection: 9999,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestApp(t *testing.T) {
 	cfg2, err := config.BuildConfig(tcPathConfig, &config.SConfig{
 		FSettings:   &config.SConfigSettings{},
 		FAddress:    &config.SAddress{},
-		FConnection: "127.0.0.1:9999",
+		FConnection: 9999,
 	})
 	if err != nil {
 		t.Fatal(err)

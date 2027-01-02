@@ -10,9 +10,9 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:7571
-  internal: :7572
+  external: 7571
+  internal: 7572
 endpoints:
-- 127.0.0.1:7522
+- 7522
 friends:
   Bob: SymKey{1B2EB58BE0FD7F65996C5EA05873FB07D95BCA90B69E929A7C9319E310FA60C4}

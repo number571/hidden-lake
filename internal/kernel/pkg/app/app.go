@@ -158,7 +158,7 @@ func (p *sApp) runListenerInternal(pCtx context.Context, wg *sync.WaitGroup, pCh
 	defer wg.Done()
 	defer func() { <-pCtx.Done() }()
 
-	if p.fCfgW.GetConfig().GetAddress().GetInternal() == "" {
+	if p.fCfgW.GetConfig().GetAddress().GetInternal() == 0 {
 		return
 	}
 

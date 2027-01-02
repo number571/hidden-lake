@@ -6,14 +6,14 @@ logging:
 - warn
 - erro
 address:
-  external: :8571
-  internal: :8572
+  external: 8571
+  internal: 8572
 services:
-  hls-filesharer: 127.0.0.1:8542
-  hls-notifier: 127.0.0.1:8592
-  hls-publisher: 127.0.0.1:8552
+  hls-filesharer: 8542
+  hls-notifier: 8592
+  hls-publisher: 8552
 endpoints:
-- 127.0.0.1:8502
+- 8502
 friends:
   Bob: SymKey{4C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}
   Carol: SymKey{3C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}

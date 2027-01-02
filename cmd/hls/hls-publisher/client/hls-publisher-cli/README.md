@@ -10,7 +10,7 @@ $ go install github.com/number571/hidden-lake/cmd/hls/hls-publisher/client/hls-p
 
 ```bash
 $ hls-publisher-cli --service {{HLS-address}} --friend {{friend-name}} --do {{function-name}} --arg {{arguments}} --remote {{remote-option}} --public
-# service = address of the HLS internal address (default localhost:9551)
+# service = address of the HLS internal address (default 9551)
 # friend  = alias name of the friend
 # do      = function to run [size|push|load-by-uid|load-by-nid|listen]
 # arg     = arguments of the function

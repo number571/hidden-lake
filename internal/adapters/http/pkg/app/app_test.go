@@ -106,7 +106,7 @@ func TestApp(t *testing.T) {
 		},
 		FAddress: &config.SAddress{
 			FInternal: testutils.TgAddrs[21],
-			FExternal: testutils.TgAddrs[22],
+			FExternal: fmt.Sprintf("localhost:%d", testutils.TgAddrs[22]),
 		},
 	})
 	if err != nil {
@@ -129,7 +129,7 @@ func TestApp(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	intClient := client.NewClient(
-		testutils.TgAddrs[21],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[21]),
 		"",
 		&http.Client{Timeout: time.Minute},
 		adapters.NewSettings(&adapters.SSettings{
@@ -163,14 +163,12 @@ func TestApp(t *testing.T) {
 		msgBytes,
 	)
 
-	fmt.Println(len(netMsg.ToBytes()))
-
 	if err := intClient.ProduceMessage(ctx, netMsg); err != nil {
 		t.Fatal(err)
 	}
 
 	extClient := client.NewClient(
-		testutils.TgAddrs[22],
+		fmt.Sprintf("localhost:%d", testutils.TgAddrs[22]),
 		"",
 		&http.Client{Timeout: time.Minute},
 		adapters.NewSettings(&adapters.SSettings{

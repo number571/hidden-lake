@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 
 	anon_logger "github.com/number571/go-peer/pkg/anonymity/qb/logger"
 	"github.com/number571/go-peer/pkg/crypto/scheme/layer2"
@@ -41,15 +42,15 @@ func HandleServiceFunc(
 		logBuilder := anon_logger.NewLogBuilder(hlk_settings.GetAppShortNameFMT())
 
 		// get service's address by hostname
-		service, ok := pCfg.GetService(pRequest.GetHost())
+		port, ok := pCfg.GetService(pRequest.GetHost())
 		if !ok {
 			pLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnUndefinedService))
 			return nil, ErrUndefinedService
 		}
 
 		// generate new request to serivce
-		pushURL := fmt.Sprintf("http://%s%s", service, pRequest.GetPath())
-		if u, perr := url.Parse(pushURL); perr != nil || u.Host != service {
+		pushURL := fmt.Sprintf("http://localhost:%d%s", port, pRequest.GetPath())
+		if u, err := url.Parse(pushURL); err != nil || u.Hostname() != "localhost" || u.Port() != strconv.Itoa(int(port)) {
 			// the sender-controlled path must not change the host (e.g. a path
 			// like "@other/x" would turn the service address into userinfo)
 			pLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogErroProxyRequestType))

@@ -20,28 +20,28 @@ var (
 )
 
 const (
-	cHandleIndexTemplate            = "http://" + "%s" + hls_settings.CHandleIndexPath
-	cHandleMsgboxPushTemplate       = "http://" + "%s" + hls_settings.CHandleMsgboxPushPath + "?friend=%s&uid=%s&remote=%d&pub=%t"
-	cHandleMsgboxSizeTemplate       = "http://" + "%s" + hls_settings.CHandleMsgboxSizePath + "?friend=%s&remote=%d&pub=%t"
-	cHandleMsgboxLoadByEnumTemplate = "http://" + "%s" + hls_settings.CHandleMsgboxLoadPath + "?friend=%s&nid=%d&remote=%d&pub=%t"
-	cHandleMsgboxLoadByUIDTemplate  = "http://" + "%s" + hls_settings.CHandleMsgboxLoadPath + "?friend=%s&uid=%s&remote=%d&pub=%t"
-	cHandleMsgboxListenTemplate     = "http://" + "%s" + hls_settings.CHandleMsgboxListenPath + "?sid=%s"
+	cHandleIndexTemplate            = "http://localhost:%d" + hls_settings.CHandleIndexPath
+	cHandleMsgboxPushTemplate       = "http://localhost:%d" + hls_settings.CHandleMsgboxPushPath + "?friend=%s&uid=%s&remote=%d&pub=%t"
+	cHandleMsgboxSizeTemplate       = "http://localhost:%d" + hls_settings.CHandleMsgboxSizePath + "?friend=%s&remote=%d&pub=%t"
+	cHandleMsgboxLoadByEnumTemplate = "http://localhost:%d" + hls_settings.CHandleMsgboxLoadPath + "?friend=%s&nid=%d&remote=%d&pub=%t"
+	cHandleMsgboxLoadByUIDTemplate  = "http://localhost:%d" + hls_settings.CHandleMsgboxLoadPath + "?friend=%s&uid=%s&remote=%d&pub=%t"
+	cHandleMsgboxListenTemplate     = "http://localhost:%d" + hls_settings.CHandleMsgboxListenPath + "?sid=%s"
 )
 
 type sClient struct {
-	fHost      string
+	fPort      uint16
 	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pPort uint16, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
-		fHost:      pHost,
+		fPort:      pPort,
 		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
@@ -53,7 +53,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
+		fmt.Sprintf(cHandleIndexTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -71,7 +71,7 @@ func (p *sClient) GetPushLimit(pCtx context.Context) (uint64, error) {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, "_", "_", 0, false),
+		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fPort, "_", "_", 0, false),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -90,7 +90,7 @@ func (p *sClient) GetBoxSize(pCtx context.Context, pFriend string) (uint64, erro
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleMsgboxSizeTemplate, p.fHost, url.QueryEscape(pFriend), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleMsgboxSizeTemplate, p.fPort, url.QueryEscape(pFriend), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -115,7 +115,7 @@ func (p *sClient) PushMessageToBox(pCtx context.Context, pFriend string, pUID st
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fHost, url.QueryEscape(pFriend), pUID, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleMsgboxPushTemplate, p.fPort, url.QueryEscape(pFriend), pUID, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pBody,
 	)
@@ -143,7 +143,7 @@ func (p *sClient) LoadMessageFromBoxByEnum(pCtx context.Context, pFriend string,
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleMsgboxLoadByEnumTemplate, p.fHost, url.QueryEscape(pFriend), pIndex, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleMsgboxLoadByEnumTemplate, p.fPort, url.QueryEscape(pFriend), pIndex, p.fClientOps.fRemoteType, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -162,7 +162,7 @@ func (p *sClient) LoadMessageFromBoxByUID(pCtx context.Context, pFriend string, 
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleMsgboxLoadByUIDTemplate, p.fHost, url.QueryEscape(pFriend), url.QueryEscape(pUID), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleMsgboxLoadByUIDTemplate, p.fPort, url.QueryEscape(pFriend), url.QueryEscape(pUID), p.fClientOps.fRemoteType, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -190,7 +190,7 @@ func (p *sClient) ListenMessage(pCtx context.Context, pSid string) (string, uint
 			pCtx,
 			p.fClient,
 			http.MethodGet,
-			fmt.Sprintf(cHandleMsgboxListenTemplate, p.fHost, url.QueryEscape(pSid)),
+			fmt.Sprintf(cHandleMsgboxListenTemplate, p.fPort, url.QueryEscape(pSid)),
 			http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 			nil,
 		)

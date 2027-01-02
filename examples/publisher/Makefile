@@ -1,5 +1,5 @@
 PUBLIC ?= false
-ARG ?= ""
+ARG ?= "hello"
 
 .PHONY: default clean 
 	request-test-listen
@@ -11,7 +11,6 @@ default: clean
 clean:
 	make -C ./production clean
 	make -C ./routing clean
-	make -C ./simple clean
 
 request-test-listen:
 	./_request/listen.sh

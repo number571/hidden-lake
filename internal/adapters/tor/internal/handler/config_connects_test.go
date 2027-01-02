@@ -167,7 +167,7 @@ func (p *tsConfig) GetLogging() std_logger.ILogging     { return nil }
 func (p *tsConfig) GetSettings() config.IConfigSettings { return &tsConfigSettings{} }
 
 func (p *tsConfig) GetAddress() config.IAddress { return &tsAddress{} }
-func (p *tsConfig) GetEndpoints() []string      { return []string{"bbb"} }
+func (p *tsConfig) GetEndpoints() []uint16      { return []uint16{1111} }
 func (p *tsConfig) GetConnections() []string    { return []string{"aaa"} }
 func (p *tsConfig) GetAuthMapper() map[string]string {
 	return map[string]string{"username1": "password1"}
@@ -177,7 +177,7 @@ type tsAddress struct{}
 
 func (p *tsAddress) GetCertTLS() string  { return "localhost" }
 func (p *tsAddress) GetExternal() string { return "external" }
-func (p *tsAddress) GetInternal() string { return "internal" }
+func (p *tsAddress) GetInternal() uint16 { return 2222 }
 
 type tsEditor struct {
 	fWithFail bool

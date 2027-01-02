@@ -1,3 +1,3 @@
 #!/bin/bash
 
-cd ./../../cmd/hlc/hlc-web && go run . -w localhost:7070 -k localhost:7572 -n localhost:7591 -p localhost:7551 -f localhost:7541
+cd ./../../cmd/hlc/hlc-web && go run . -w 7070 -k 7572 -n 7591 -p 7551 -f 7541

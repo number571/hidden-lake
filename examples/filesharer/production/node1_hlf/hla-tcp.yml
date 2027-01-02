@@ -7,8 +7,8 @@ logging:
 - warn
 - erro
 address:
-  internal: 127.0.0.1:8522
+  internal: 8522
 endpoints:
-- 127.0.0.1:8571
+- 8571
 connections:
 - 193.233.18.245:9501

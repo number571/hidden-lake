@@ -1,19 +1,19 @@
 settings:
   message_size_bytes: 8192
-  work_size_bits: 22
   fetch_timeout_ms: 60000
   queue_period_ms: 5000
+  work_size_bits: 22
   network_key: oMj49BD8he1n8bfq
 logging:
 - info
 - warn
 - erro
 address:
-  external: 127.0.0.1:8571
-  internal: :8572
+  external: 8571
+  internal: 8572
 services:
-  hls-notifier: 127.0.0.1:8081
+  hls-notifier: 8081
 endpoints:
-- 127.0.0.1:8522
+- 8522
 friends:
   Bob: SymKey{4C77DFFBDDE7E834782D547343FA60B79859A95A04D6EA0B10127F19AA0BC85E}

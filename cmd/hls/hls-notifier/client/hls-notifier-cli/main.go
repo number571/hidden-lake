@@ -26,7 +26,7 @@ var (
 			WithDescription("print information about application"),
 		flag.NewFlagBuilder("-s", "--service").
 			WithDescription("set internal address of the HLS").
-			WithDefinedValue("localhost:9591"),
+			WithDefinedValue("9591"),
 		flag.NewFlagBuilder("-f", "--friend").
 			WithDescription("set alias name of the friend").
 			WithDefinedValue(""),
@@ -63,7 +63,7 @@ func runFunction(pCtx context.Context, pArgs []string) error {
 	authToken := os.Getenv(pkg_api.CEnvKeyAuthToken)
 
 	hlsClient := hls_client.NewClient(
-		gFlags.Get("-s").GetStringValue(pArgs),
+		uint16(gFlags.Get("-s").GetInt64Value(pArgs)), //nolint:gosec
 		authToken,
 		api.NewHTTPClient(build.GetSettings().GetHttpCallbackTimeout()),
 		hls_client.WithWaitResponse(gFlags.Get("-w").GetBoolValue(pArgs)),

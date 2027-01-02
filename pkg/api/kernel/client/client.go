@@ -22,23 +22,23 @@ var (
 )
 
 const (
-	cHandleIndexTemplate          = "http://" + "%s" + hlk_settings.CHandleIndexPath
-	cHandleConfigSettingsTemplate = "http://" + "%s" + hlk_settings.CHandleConfigSettingsPath
-	cHandleConfigConnectsTemplate = "http://" + "%s" + hlk_settings.CHandleConfigConnectsPath
-	cHandleConfigFriendsTemplate  = "http://" + "%s" + hlk_settings.CHandleConfigFriendsPath
-	cHandleNetworkOnlineTemplate  = "http://" + "%s" + hlk_settings.CHandleNetworkOnlinePath
-	cHandleNetworkRequestTemplate = "http://" + "%s" + hlk_settings.CHandleNetworkRequestPath + "?friend=%s"
+	cHandleIndexTemplate          = "http://localhost:%d" + hlk_settings.CHandleIndexPath
+	cHandleConfigSettingsTemplate = "http://localhost:%d" + hlk_settings.CHandleConfigSettingsPath
+	cHandleConfigConnectsTemplate = "http://localhost:%d" + hlk_settings.CHandleConfigConnectsPath
+	cHandleConfigFriendsTemplate  = "http://localhost:%d" + hlk_settings.CHandleConfigFriendsPath
+	cHandleNetworkOnlineTemplate  = "http://localhost:%d" + hlk_settings.CHandleNetworkOnlinePath
+	cHandleNetworkRequestTemplate = "http://localhost:%d" + hlk_settings.CHandleNetworkRequestPath + "?friend=%s"
 )
 
 type sClient struct {
-	fHost   string
+	fPort   uint16
 	fToken  string
 	fClient *http.Client
 }
 
-func NewClient(pHost string, pToken string, pClient *http.Client) IClient {
+func NewClient(pPort uint16, pToken string, pClient *http.Client) IClient {
 	return &sClient{
-		fHost:   pHost,
+		fPort:   pPort,
 		fToken:  pToken,
 		fClient: pClient,
 	}
@@ -49,7 +49,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
+		fmt.Sprintf(cHandleIndexTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -67,7 +67,7 @@ func (p *sClient) GetSettings(pCtx context.Context) (config.IConfigSettings, err
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleConfigSettingsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigSettingsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -88,7 +88,7 @@ func (p *sClient) FetchRequest(pCtx context.Context, pFriend string, pRequest re
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fHost, url.QueryEscape(pFriend)),
+		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fPort, url.QueryEscape(pFriend)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pRequest.ToString(),
 	)
@@ -108,7 +108,7 @@ func (p *sClient) SendRequest(pCtx context.Context, pFriend string, pRequest req
 		pCtx,
 		p.fClient,
 		http.MethodPut,
-		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fHost, url.QueryEscape(pFriend)),
+		fmt.Sprintf(cHandleNetworkRequestTemplate, p.fPort, url.QueryEscape(pFriend)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pRequest.ToString(),
 	)
@@ -123,7 +123,7 @@ func (p *sClient) GetFriends(pCtx context.Context, pSchemeType scheme.ISchemeTyp
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -153,7 +153,7 @@ func (p *sClient) AddFriend(pCtx context.Context, pFriend string, pKey scheme.IP
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		[2]string{pFriend, pKey.ToString()},
 	)
@@ -168,7 +168,7 @@ func (p *sClient) DelFriend(pCtx context.Context, pFriend string) error {
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigFriendsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pFriend,
 	)
@@ -183,7 +183,7 @@ func (p *sClient) GetOnlines(pCtx context.Context) ([]string, error) {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fHost),
+		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -204,7 +204,7 @@ func (p *sClient) DelOnline(pCtx context.Context, pConnect string) error {
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fHost),
+		fmt.Sprintf(cHandleNetworkOnlineTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)
@@ -219,7 +219,7 @@ func (p *sClient) GetConnections(pCtx context.Context) ([]string, error) {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -240,7 +240,7 @@ func (p *sClient) AddConnection(pCtx context.Context, pConnect string) error {
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)
@@ -255,7 +255,7 @@ func (p *sClient) DelConnection(pCtx context.Context, pConnect string) error {
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fHost),
+		fmt.Sprintf(cHandleConfigConnectsTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pConnect,
 	)

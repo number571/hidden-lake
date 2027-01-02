@@ -8,7 +8,7 @@ type IConfig interface {
 	GetSettings() IConfigSettings
 	GetLogging() logger.ILogging
 	GetAddress() IAddress
-	GetConnection() string
+	GetConnection() uint16
 }
 
 type IConfigSettings interface {
@@ -18,6 +18,6 @@ type IConfigSettings interface {
 }
 
 type IAddress interface {
-	GetInternal() string
-	GetExternal() string
+	GetInternal() uint16
+	GetExternal() uint16
 }

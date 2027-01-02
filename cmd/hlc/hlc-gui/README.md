@@ -34,10 +34,10 @@ The `HLC=gui` connects to four Hidden Lake services: HLK (kernel), HLS=notifier,
 
 ```bash 
 $ hlc-gui -k {{HLK-address}} -n {{HLS=notifier-address}} -p {{HLS=publisher-address}} -f {{HLS=filesharer-address}}
-# [-k, --kernel]     = address of the HLK internal address (default localhost:9572)
-# [-n, --notifier]   = address of the HLS=notifier internal address (default localhost:9591)
-# [-p, --publisher]  = address of the HLS=publisher internal address (default localhost:9551)
-# [-f, --filesharer] = address of the HLS=filesharer internal address (default localhost:9541)
+# [-k, --kernel]     = address of the HLK internal address (default 9572)
+# [-n, --notifier]   = address of the HLS=notifier internal address (default 9591)
+# [-p, --publisher]  = address of the HLS=publisher internal address (default 9551)
+# [-f, --filesharer] = address of the HLS=filesharer internal address (default 9541)
 ```
 
 > [!WARNING]

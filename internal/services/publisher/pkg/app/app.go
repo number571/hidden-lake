@@ -143,7 +143,7 @@ func (p *sApp) runInternalListenerHTTP(pCtx context.Context, wg *sync.WaitGroup,
 	defer wg.Done()
 	defer func() { <-pCtx.Done() }()
 
-	if p.fConfig.GetAddress().GetInternal() == "" {
+	if p.fConfig.GetAddress().GetInternal() == 0 {
 		return
 	}
 
@@ -160,7 +160,7 @@ func (p *sApp) runExternalListenerHTTP(pCtx context.Context, wg *sync.WaitGroup,
 	defer wg.Done()
 	defer func() { <-pCtx.Done() }()
 
-	if p.fConfig.GetAddress().GetExternal() == "" {
+	if p.fConfig.GetAddress().GetExternal() == 0 {
 		return
 	}
 

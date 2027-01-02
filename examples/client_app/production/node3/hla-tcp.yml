@@ -8,8 +8,8 @@ logging:
 - erro
 address:
   external: :6501
-  internal: :6502
+  internal: 6502
 endpoints:
-- 127.0.0.1:6571
+- 6571
 connections:
 - 193.233.18.245:9501

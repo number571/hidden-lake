@@ -87,7 +87,7 @@ func TestLoadResponse(t *testing.T) {
 func TestErrorsAPI(t *testing.T) {
 	t.Parallel()
 
-	addr := testutils.TgAddrs[0]
+	addr := fmt.Sprintf("localhost:%d", testutils.TgAddrs[0])
 	unknownURL := "http://" + addr + "/unknown"
 	undefinedURL := "http://127.0.0.1:9999"
 
@@ -144,7 +144,7 @@ func (b *testFailedWriter) Write(_ []byte) (int, error) {
 func TestRequestResponseAPI(t *testing.T) {
 	t.Parallel()
 
-	addr := testutils.TgAddrs[1]
+	addr := fmt.Sprintf("localhost:%d", testutils.TgAddrs[1])
 	testURL := "http://" + addr + "/test"
 
 	client := &http.Client{

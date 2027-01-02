@@ -1,7 +1,7 @@
 settings:
   crypto_scheme_type: symmetric
   anonymity_alg_type: qbp
-  message_size_bytes: 312
+  message_size_bytes: 384
   fetch_timeout_ms: 60000
   queue_period_ms: 5000
   work_size_bits: 18
@@ -11,10 +11,10 @@ logging:
 - warn
 - erro
 address:
-  external: 127.0.0.1:8571
+  external: 8571
 services:
-  hidden-echo-service: recv_hls_service:8080
+  hidden-echo-service: 8080
 endpoints:
-- 127.0.0.1:8522
+- 8522
 friends:
   Alice: SymKey{44BFED2D17A483FB60F41C8E79DC82BCC356DCA1ED198B4122C095C830EE0477}

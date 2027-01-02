@@ -1,6 +1,7 @@
 package flag
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 )
@@ -65,7 +66,7 @@ func (p *sFlag) GetInt64Value(pArgs []string) int64 {
 		if isNextValue {
 			value, err := strconv.ParseInt(arg, 10, 64)
 			if err != nil {
-				panic("int64 value is invalid")
+				panic(fmt.Sprintf("int64 value is invalid: '%s'", arg))
 			}
 			return value
 		}

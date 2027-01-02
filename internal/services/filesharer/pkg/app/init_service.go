@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/number571/hidden-lake/build"
@@ -36,7 +37,7 @@ func (p *sApp) initExternalServiceHTTP(pCtx context.Context, pAuthToken string, 
 
 	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fExtServiceHTTP = &http.Server{
-		Addr:         p.fConfig.GetAddress().GetExternal(),
+		Addr:         fmt.Sprintf("localhost:%d", p.fConfig.GetAddress().GetExternal()),
 		Handler:      authHandler,
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: buildSettings.GetHttpHandleTimeout(),
@@ -95,7 +96,7 @@ func (p *sApp) initInternalServiceHTTP(pCtx context.Context, pAuthToken string, 
 	// without timeout handler
 	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, mux)
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
-		Addr:    p.fConfig.GetAddress().GetInternal(),
+		Addr:    fmt.Sprintf("localhost:%d", p.fConfig.GetAddress().GetInternal()),
 		Handler: authHandler,
 	}
 }

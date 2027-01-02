@@ -25,7 +25,7 @@ import (
 func TestErrorsAPI(t *testing.T) {
 	t.Parallel()
 
-	client := hls_client.NewClient("", "", &http.Client{})
+	client := hls_client.NewClient(0, "", &http.Client{})
 
 	if err := client.GetIndex(context.Background()); err == nil {
 		t.Fatal("success incorrect getIndex")
@@ -171,8 +171,8 @@ func (p *tsConfig) GetAddress() config.IAddress {
 func (p *tsConfig) GetLogging() logger_std.ILogging {
 	return nil
 }
-func (p *tsConfig) GetConnection() string {
-	return ""
+func (p *tsConfig) GetConnection() uint16 {
+	return 0
 }
 
 type tsDatabase struct {

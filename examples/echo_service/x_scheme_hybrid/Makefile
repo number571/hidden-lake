@@ -4,15 +4,15 @@ default: copy run
 copy:
 	cp \
 		$(ROOPATH)/examples/_keys/priv_node1.key \
-		./node1_hlm/hlk.key
+		./recv_hls/hlk.key
 	cp \
 		$(ROOPATH)/examples/_keys/priv_node2.key \
-		./node2_hlm/hlk.key
+		./send_hls/hlk.key
 run:
 	docker-compose build
 	docker-compose up
 clean:
-	rm -f ./node1_hlm/hlk.key ./node2_hlm/hlk.key
+	rm -f ./recv_hls/hlk.key ./send_hls/hlk.key
 stop:
 	docker-compose down 
 	docker-compose rm -f

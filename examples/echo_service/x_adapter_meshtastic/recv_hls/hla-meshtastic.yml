@@ -3,12 +3,10 @@ settings:
   work_size_bits: 0
   network_key: oMj49BD8he1n8bfq
   max_delay_time_ms: 1
-#   network_key: ""
-#   database_enabled: false
 logging:
 - info
 - warn
 - erro
 address:
   external: /dev/ttyUSB1@0
-  internal: 127.0.0.1:8502
+  internal: 8502

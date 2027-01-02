@@ -136,7 +136,7 @@ type IClient interface {
 type hlServiceItem struct {
 	connected bool
 	name      string
-	endpoint  string
+	endpoint  uint16
 	client    IClient
 }
 
@@ -151,10 +151,10 @@ func initialModel() *model {
 		Foreground(colorCharcoal)
 	servers := make([]string, 0)
 	hlServices := []hlServiceItem{
-		{name: "HLK", endpoint: gKernelAddr, client: hlkClient},
-		{name: "HLS=filesharer", endpoint: gFilesharerAddr, client: hlsFilesharerClient},
-		{name: "HLS=publisher", endpoint: gPublisherAddr, client: hlsPublisherClient},
-		{name: "HLS=notifier", endpoint: gNotifierAddr, client: hlsNotifierClient},
+		{name: "HLK", endpoint: uint16(gKernelAddr), client: hlkClient},
+		{name: "HLS=filesharer", endpoint: uint16(gFilesharerAddr), client: hlsFilesharerClient},
+		{name: "HLS=publisher", endpoint: uint16(gPublisherAddr), client: hlsPublisherClient},
+		{name: "HLS=notifier", endpoint: uint16(gNotifierAddr), client: hlsNotifierClient},
 	}
 	friends := make([]string, 0)
 	friendOnline := make(map[string]bool)

@@ -156,14 +156,14 @@ type tsConfig struct{}
 func (p *tsConfig) GetLogging() std_logger.ILogging     { return nil }
 func (p *tsConfig) GetSettings() config.IConfigSettings { return &tsConfigSettings{} }
 func (p *tsConfig) GetAddress() config.IAddress         { return &tsAddress{} }
-func (p *tsConfig) GetEndpoints() []string              { return []string{"127.0.0.1:9571"} }
+func (p *tsConfig) GetEndpoints() []uint16              { return []uint16{9571} }
 func (p *tsConfig) GetConnections() []string            { return []string{"room_key_0"} }
 func (p *tsConfig) GetBootstrapAddrs() []string         { return []string{"127.0.0.1:6881"} }
 
 type tsAddress struct{}
 
 func (p *tsAddress) GetExternal() string { return "127.0.0.1:9501" }
-func (p *tsAddress) GetInternal() string { return "127.0.0.1:9502" }
+func (p *tsAddress) GetInternal() uint16 { return 9502 }
 
 type tsEditor struct {
 	fWithFail bool

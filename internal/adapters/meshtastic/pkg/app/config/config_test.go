@@ -19,15 +19,15 @@ const (
 	tcNetwork         = "_"
 	tcDatabaseEnabled = true
 	tcAddressExternal = "external_address"
-	tcAddressInternal = "internal_address"
+	tcAddressInternal = 1111
 	tcReadTimeoutMS   = 6_000
 	tcHandleTimeoutMS = 9_000
 )
 
 var (
-	tgEndpoints = []string{
-		"endpoint_1",
-		"endpoint_2",
+	tgEndpoints = []uint16{
+		3333,
+		3334,
 	}
 	tgConnections = []string{
 		"connection_1",
@@ -48,10 +48,10 @@ logging:
   - erro
 address:
   external: %s
-  internal: %s
+  internal: %d
 endpoints:
-  - %s
-  - %s
+  - %d
+  - %d
 connections:
   - %s
   - %s

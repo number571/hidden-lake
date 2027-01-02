@@ -255,7 +255,7 @@ func TestHandleRequestAPI1(t *testing.T) {
 	)
 
 	networkNode := node.GetAdapter().(tcp.ITCPAdapter).GetConnKeeper().GetNetworkNode()
-	_ = networkNode.AddConnection(ctx, testutils.TgAddrs[11])
+	_ = networkNode.AddConnection(ctx, fmt.Sprintf("localhost:%d", testutils.TgAddrs[11]))
 
 	node.GetKeysContainer().Add(tgPrivKey1.GetPubKey())
 
@@ -345,7 +345,7 @@ func testNewPushNode(cfgPath, dbPath string) (anonymity.INode, context.CancelFun
 		FFriends: map[string]string{
 			"test_sender": tgPrivKey1.GetPubKey().ToString(),
 		},
-		FServices: map[string]string{
+		FServices: map[string]uint16{
 			tcServiceAddressInHLS: testutils.TgAddrs[10],
 		},
 	}

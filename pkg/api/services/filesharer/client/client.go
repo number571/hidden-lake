@@ -22,31 +22,31 @@ var (
 )
 
 const (
-	cHandleIndexTemplate          = "http://" + "%s" + hls_settings.CHandleIndexPath
-	cHandleRemoteListTemplate     = "http://" + "%s" + hls_settings.CHandleRemoteListPath + "?friend=%s&page=%d&pub=%t"
-	cHandleRemoteFileTemplate     = "http://" + "%s" + hls_settings.CHandleRemoteFilePath + "?friend=%s&name=%s&pub=%t"
-	cHandleRemoteFileInfoTemplate = "http://" + "%s" + hls_settings.CHandleRemoteFileInfoPath + "?friend=%s&name=%s&pub=%t"
-	cHandleRemoteFileProcTemplate = "http://" + "%s" + hls_settings.CHandleRemoteFileProcPath + "?friend=%s&name=%s&pub=%t"
-	cHandleRemoteListProcTemplate = "http://" + "%s" + hls_settings.CHandleRemoteListProcPath
-	cHandleLocalListTemplate      = "http://" + "%s" + hls_settings.CHandleLocalListPath + "?friend=%s&page=%d"
-	cHandleLocalFileTemplate      = "http://" + "%s" + hls_settings.CHandleLocalFilePath + "?friend=%s&name=%s"
-	cHandleLocalFileInfoTemplate  = "http://" + "%s" + hls_settings.CHandleLocalFileInfoPath + "?friend=%s&name=%s"
+	cHandleIndexTemplate          = "http://localhost:%d" + hls_settings.CHandleIndexPath
+	cHandleRemoteListTemplate     = "http://localhost:%d" + hls_settings.CHandleRemoteListPath + "?friend=%s&page=%d&pub=%t"
+	cHandleRemoteFileTemplate     = "http://localhost:%d" + hls_settings.CHandleRemoteFilePath + "?friend=%s&name=%s&pub=%t"
+	cHandleRemoteFileInfoTemplate = "http://localhost:%d" + hls_settings.CHandleRemoteFileInfoPath + "?friend=%s&name=%s&pub=%t"
+	cHandleRemoteFileProcTemplate = "http://localhost:%d" + hls_settings.CHandleRemoteFileProcPath + "?friend=%s&name=%s&pub=%t"
+	cHandleRemoteListProcTemplate = "http://localhost:%d" + hls_settings.CHandleRemoteListProcPath
+	cHandleLocalListTemplate      = "http://localhost:%d" + hls_settings.CHandleLocalListPath + "?friend=%s&page=%d"
+	cHandleLocalFileTemplate      = "http://localhost:%d" + hls_settings.CHandleLocalFilePath + "?friend=%s&name=%s"
+	cHandleLocalFileInfoTemplate  = "http://localhost:%d" + hls_settings.CHandleLocalFileInfoPath + "?friend=%s&name=%s"
 )
 
 type sClient struct {
-	fHost      string
+	fPort      uint16
 	fToken     string
 	fClient    *http.Client
 	fClientOps *sClientOps
 }
 
-func NewClient(pHost string, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
+func NewClient(pPort uint16, pToken string, pClient *http.Client, ops ...IClientOption) IClient {
 	clientOps := &sClientOps{}
 	for _, o := range ops {
 		o(clientOps)
 	}
 	return &sClient{
-		fHost:      pHost,
+		fPort:      pPort,
 		fToken:     pToken,
 		fClient:    pClient,
 		fClientOps: clientOps,
@@ -58,7 +58,7 @@ func (p *sClient) GetIndex(pCtx context.Context) error {
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleIndexTemplate, p.fHost),
+		fmt.Sprintf(cHandleIndexTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -76,7 +76,7 @@ func (p *sClient) GetRemoteList(pCtx context.Context, pAliasName string, pPage u
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleRemoteListTemplate, p.fHost, url.QueryEscape(pAliasName), pPage, p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteListTemplate, p.fPort, url.QueryEscape(pAliasName), pPage, p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -97,7 +97,7 @@ func (p *sClient) GetRemoteFile(pW io.Writer, pCtx context.Context, pAliasName s
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleRemoteFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteFileTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -113,7 +113,7 @@ func (p *sClient) DelRemoteFile(pCtx context.Context, pAliasName string, pFileNa
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleRemoteFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteFileTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -128,7 +128,7 @@ func (p *sClient) GetRemoteFileInfo(pCtx context.Context, pAliasName string, pFi
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleRemoteFileInfoTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteFileInfoTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -147,7 +147,7 @@ func (p *sClient) GetLocalList(pCtx context.Context, pAliasName string, pPage ui
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleLocalListTemplate, p.fHost, url.QueryEscape(pAliasName), pPage),
+		fmt.Sprintf(cHandleLocalListTemplate, p.fPort, url.QueryEscape(pAliasName), pPage),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -171,7 +171,7 @@ func (p *sClient) GetLocalFile(pW io.Writer, pCtx context.Context, pAliasName st
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
+		fmt.Sprintf(cHandleLocalFileTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -186,7 +186,7 @@ func (p *sClient) PutLocalFile(pCtx context.Context, pAliasName string, pFileNam
 		pCtx,
 		p.fClient,
 		http.MethodPost,
-		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
+		fmt.Sprintf(cHandleLocalFileTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		pR,
 	)
@@ -201,7 +201,7 @@ func (p *sClient) DelLocalFile(pCtx context.Context, pAliasName string, pFileNam
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleLocalFileTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
+		fmt.Sprintf(cHandleLocalFileTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -216,7 +216,7 @@ func (p *sClient) GetLocalFileInfo(pCtx context.Context, pAliasName string, pFil
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleLocalFileInfoTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
+		fmt.Sprintf(cHandleLocalFileInfoTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName)),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -235,7 +235,7 @@ func (p *sClient) GetRemoteFileProc(pCtx context.Context, pAliasName string, pFi
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -254,7 +254,7 @@ func (p *sClient) DelRemoteFileProc(pCtx context.Context, pAliasName string, pFi
 		pCtx,
 		p.fClient,
 		http.MethodDelete,
-		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fHost, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
+		fmt.Sprintf(cHandleRemoteFileProcTemplate, p.fPort, url.QueryEscape(pAliasName), url.QueryEscape(pFileName), p.fClientOps.fPublic),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
@@ -269,7 +269,7 @@ func (p *sClient) GetRemoteListProc(pCtx context.Context) ([]dto.IDownloadProces
 		pCtx,
 		p.fClient,
 		http.MethodGet,
-		fmt.Sprintf(cHandleRemoteListProcTemplate, p.fHost),
+		fmt.Sprintf(cHandleRemoteListProcTemplate, p.fPort),
 		http.Header{pkg_api.CHeaderAuthToken: []string{p.fToken}},
 		nil,
 	)
