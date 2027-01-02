@@ -24,12 +24,12 @@ func (p *sApp) initHandlers(pCtx context.Context) {
 		).
 		WithMiddlewares(
 			func(h http.Handler) http.Handler {
-				port := p.fWrapper.GetConfig().GetAddress().GetInternal()
-				return middleware.LocalSecurityMiddleware(port, h)
+				authToken := os.Getenv(api.CEnvKeyAuthToken)
+				return middleware.AuthorizationMiddleware(authToken, h)
 			},
 			func(h http.Handler) http.Handler {
-				authToken := os.Getenv(api.CEnvKeyAuthToken)
-				return middleware.AuthMiddlewareHandler(authToken, h)
+				port := p.fWrapper.GetConfig().GetAddress().GetInternal()
+				return middleware.LocalSecurityMiddleware(port, h)
 			},
 		)
 }

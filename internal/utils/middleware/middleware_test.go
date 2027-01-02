@@ -8,7 +8,7 @@ import (
 	"github.com/number571/hidden-lake/pkg/api"
 )
 
-func TestAuthMiddlewareHandler(t *testing.T) {
+func TestAuthorizationMiddleware(t *testing.T) {
 	t.Parallel()
 
 	nextCalled := false
@@ -17,7 +17,7 @@ func TestAuthMiddlewareHandler(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	handler := AuthMiddlewareHandler("secret-token", next)
+	handler := AuthorizationMiddleware("secret-token", next)
 
 	// 1. Без токена -> 401
 	rec1 := httptest.NewRecorder()

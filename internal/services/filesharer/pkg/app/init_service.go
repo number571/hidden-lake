@@ -104,6 +104,6 @@ func (p *sApp) withMiddlewaresHandler(h http.Handler, isExternal bool, pAuthToke
 	if isExternal {
 		port = p.fConfig.GetAddress().GetExternal()
 	}
-	nh := middleware.LocalSecurityMiddleware(port, h)
-	return middleware.AuthMiddlewareHandler(pAuthToken, nh)
+	nh := middleware.AuthorizationMiddleware(pAuthToken, h)
+	return middleware.LocalSecurityMiddleware(port, nh)
 }

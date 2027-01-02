@@ -62,6 +62,6 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 
 func (p *sApp) withMiddlewaresHandler(h http.Handler, pAuthToken string) http.Handler {
 	port := p.fCfgW.GetConfig().GetAddress().GetInternal()
-	nh := middleware.LocalSecurityMiddleware(port, h)
-	return middleware.AuthMiddlewareHandler(pAuthToken, nh)
+	nh := middleware.AuthorizationMiddleware(pAuthToken, h)
+	return middleware.LocalSecurityMiddleware(port, nh)
 }
