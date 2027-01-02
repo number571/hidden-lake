@@ -2,6 +2,7 @@ package https
 
 import (
 	"context"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
@@ -388,7 +389,7 @@ func (p *sHTTPSAdapter) adapterProduceHandler(_ context.Context) func(w http.Res
 		sid := r.URL.Query().Get("sid")
 
 		at, ok := p.fSettings.GetAuthMapper()[sid]
-		if !ok || at != r.Header.Get(hla_settings.CAuthTokenHeader) {
+		if !ok || subtle.ConstantTimeCompare([]byte(at), []byte(r.Header.Get(hla_settings.CAuthTokenHeader))) != 1 {
 			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnAuthSubscriber))
 			_ = api.Response(w, http.StatusForbidden, "")
 			return
@@ -458,7 +459,7 @@ func (p *sHTTPSAdapter) adapterConsumeHandler(pCtx context.Context) func(w http.
 		sid := r.URL.Query().Get("sid")
 
 		at, ok := p.fSettings.GetAuthMapper()[sid]
-		if !ok || at != r.Header.Get(hla_settings.CAuthTokenHeader) {
+		if !ok || subtle.ConstantTimeCompare([]byte(at), []byte(r.Header.Get(hla_settings.CAuthTokenHeader))) != 1 {
 			p.fLogger.PushWarn(logBuilder.WithType(internal_anon_logger.CLogWarnAuthSubscriber))
 			w.WriteHeader(http.StatusForbidden)
 			return

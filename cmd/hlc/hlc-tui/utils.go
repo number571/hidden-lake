@@ -247,15 +247,24 @@ func getURLAtPosition(renderedLine string, clickX int) string {
 	return ""
 }
 
-func openBrowser(url string) {
+func openBrowser(rawURL string) {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return
+	}
+	if hasNotGraphicCharacters(rawURL) {
+		return
+	}
+
+	safeURL := u.String()
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
-		cmd = exec.Command("cmd", "/c", "start", "", url)
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", safeURL)
 	case "darwin":
-		cmd = exec.Command("open", url)
+		cmd = exec.Command("open", safeURL)
 	default:
-		cmd = exec.Command("xdg-open", url)
+		cmd = exec.Command("xdg-open", safeURL)
 	}
 	_ = cmd.Start()
 }

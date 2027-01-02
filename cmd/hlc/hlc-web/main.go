@@ -12,6 +12,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -979,18 +980,29 @@ func securityMiddleware(allowedHost string, next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
-func openBrowser(url string) {
+
+func openBrowser(rawURL string) {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return
+	}
+	if hasNotGraphicCharacters(rawURL) {
+		return
+	}
+
+	safeURL := u.String()
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
-		cmd = exec.Command("cmd", "/c", "start", "", url)
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", safeURL) //nolint:gosec
 	case "darwin":
-		cmd = exec.Command("open", url)
+		cmd = exec.Command("open", safeURL) //nolint:gosec
 	default:
-		cmd = exec.Command("xdg-open", url)
+		cmd = exec.Command("xdg-open", safeURL) //nolint:gosec
 	}
 	_ = cmd.Start()
 }
+
 func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
