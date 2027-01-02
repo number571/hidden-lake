@@ -36,11 +36,11 @@ type sHTTPAdapter struct {
 	fCache       cache.ICache
 	fHTTPClient  *http.Client
 
-	fShortName  string
-	fLogger     logger.ILogger
-	fDataBroker broker.IDataBroker
-	fHandlers   map[string]http.HandlerFunc
-	fMiddleware func(http.Handler) http.Handler
+	fShortName   string
+	fLogger      logger.ILogger
+	fDataBroker  broker.IDataBroker
+	fHandlers    map[string]http.HandlerFunc
+	fMiddlewares []func(http.Handler) http.Handler
 }
 
 type sOnlines struct {
@@ -75,8 +75,8 @@ func NewHTTPAdapter(
 	}
 }
 
-func (p *sHTTPAdapter) WithMiddleware(pMiddleware func(http.Handler) http.Handler) IHTTPAdapter {
-	p.fMiddleware = pMiddleware
+func (p *sHTTPAdapter) WithMiddlewares(pMiddlewares ...func(http.Handler) http.Handler) IHTTPAdapter {
+	p.fMiddlewares = pMiddlewares
 	return p
 }
 
@@ -116,8 +116,8 @@ func (p *sHTTPAdapter) Run(pCtx context.Context) error {
 	handleTimeout := (p.fSettings.GetHandleTimeout() << 1)
 
 	handler := http.TimeoutHandler(mux, handleTimeout, "handle timeout")
-	if p.fMiddleware != nil {
-		handler = p.fMiddleware(handler)
+	for _, middleware := range p.fMiddlewares {
+		handler = middleware(handler)
 	}
 
 	httpServer := &http.Server{

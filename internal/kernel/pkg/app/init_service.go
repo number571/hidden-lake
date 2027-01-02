@@ -52,11 +52,16 @@ func (p *sApp) initServiceHTTP(pCtx context.Context, pAuthToken string) {
 	callbackTimeout := buildSettings.GetHttpCallbackTimeout()
 	timeoutHandler := http.TimeoutHandler(mux, callbackTimeout, "handle timeout")
 
-	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fServiceHTTP = &http.Server{
 		Addr:         fmt.Sprintf("localhost:%d", cfg.GetAddress().GetInternal()),
-		Handler:      authHandler,
+		Handler:      p.withMiddlewaresHandler(timeoutHandler, pAuthToken),
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: callbackTimeout,
 	}
+}
+
+func (p *sApp) withMiddlewaresHandler(h http.Handler, pAuthToken string) http.Handler {
+	port := p.fCfgW.GetConfig().GetAddress().GetInternal()
+	nh := middleware.LocalSecurityMiddleware(port, h)
+	return middleware.AuthMiddlewareHandler(pAuthToken, nh)
 }

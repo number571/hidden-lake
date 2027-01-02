@@ -31,10 +31,9 @@ func (p *sApp) initExternalServiceHTTP(
 	buildSettings := build.GetSettings()
 	timeoutHandler := http.TimeoutHandler(mux, buildSettings.GetHttpHandleTimeout(), "handle timeout")
 
-	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fExtServiceHTTP = &http.Server{
 		Addr:         fmt.Sprintf("localhost:%d", p.fConfig.GetAddress().GetExternal()),
-		Handler:      authHandler,
+		Handler:      p.withMiddlewaresHandler(timeoutHandler, true, pAuthToken),
 		ReadTimeout:  buildSettings.GetHttpReadTimeout(),
 		WriteTimeout: buildSettings.GetHttpHandleTimeout(),
 	}
@@ -67,11 +66,19 @@ func (p *sApp) initInternalServiceHTTP(
 	callbackTimeout := buildSettings.GetHttpCallbackTimeout()
 	timeoutHandler := http.TimeoutHandler(mux, callbackTimeout, "handle timeout")
 
-	authHandler := middleware.AuthMiddlewareHandler(pAuthToken, timeoutHandler)
 	p.fIntServiceHTTP = &http.Server{ //nolint: gosec
 		Addr:         fmt.Sprintf("localhost:%d", p.fConfig.GetAddress().GetInternal()),
-		Handler:      authHandler,
+		Handler:      p.withMiddlewaresHandler(timeoutHandler, false, pAuthToken),
 		ReadTimeout:  buildSettings.GetHttpCallbackTimeout(),
 		WriteTimeout: buildSettings.GetHttpCallbackTimeout(),
 	}
+}
+
+func (p *sApp) withMiddlewaresHandler(h http.Handler, isExternal bool, pAuthToken string) http.Handler {
+	port := p.fConfig.GetAddress().GetInternal()
+	if isExternal {
+		port = p.fConfig.GetAddress().GetExternal()
+	}
+	nh := middleware.LocalSecurityMiddleware(port, h)
+	return middleware.AuthMiddlewareHandler(pAuthToken, nh)
 }

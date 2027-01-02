@@ -3,34 +3,31 @@ package middleware
 import (
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
-// TODO:
-func LocalSecurityMiddleware(bindAddr string, next http.Handler) http.Handler {
-	bindHost, allowedPort, _ := net.SplitHostPort(bindAddr)
-	isLoopbackBind := bindHost == "127.0.0.1" || bindHost == "localhost" || bindHost == "::1"
-
-	isLoopbackHost := func(h string) bool {
+func LocalSecurityMiddleware(allowedPort uint16, next http.Handler) http.Handler {
+	isAllowedHost := func(h string) bool {
 		host, port, err := net.SplitHostPort(h)
 		if err != nil {
 			return false
 		}
-		if allowedPort != "" && port != allowedPort {
+		if allowedPort != 0 && port != strconv.Itoa(int(allowedPort)) {
 			return false
 		}
 		return host == "127.0.0.1" || host == "localhost" || host == "::1"
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isLoopbackBind && !isLoopbackHost(r.Host) {
+		if !isAllowedHost(r.Host) {
 			http.Error(w, "forbidden host", http.StatusForbidden)
 			return
 		}
 
 		if origin := r.Header.Get("Origin"); origin != "" {
 			originHost := strings.TrimPrefix(strings.TrimPrefix(origin, "http://"), "https://")
-			if !isLoopbackHost(originHost) && originHost != r.Host {
+			if !isAllowedHost(originHost) {
 				http.Error(w, "forbidden origin", http.StatusForbidden)
 				return
 			}

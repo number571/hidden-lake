@@ -13,7 +13,7 @@ type IHTTPAdapter interface {
 
 	WithLogger(string, logger.ILogger) IHTTPAdapter
 
-	WithMiddleware(func(http.Handler) http.Handler) IHTTPAdapter
+	WithMiddlewares(...func(http.Handler) http.Handler) IHTTPAdapter
 	WithHandlers(map[string]http.HandlerFunc) IHTTPAdapter
 	GetOnlines() []string
 }

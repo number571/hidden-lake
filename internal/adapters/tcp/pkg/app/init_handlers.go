@@ -22,7 +22,11 @@ func (p *sApp) initHandlers(pCtx context.Context) {
 				hla_settings.CHandleNetworkOnlinePath:  handler.HandleNetworkOnlineAPI(p.fHTTPLogger, networkNode),
 			},
 		).
-		WithMiddleware(
+		WithMiddlewares(
+			func(h http.Handler) http.Handler {
+				port := p.fWrapper.GetConfig().GetAddress().GetInternal()
+				return middleware.LocalSecurityMiddleware(port, h)
+			},
 			func(h http.Handler) http.Handler {
 				authToken := os.Getenv(api.CEnvKeyAuthToken)
 				return middleware.AuthMiddlewareHandler(authToken, h)
